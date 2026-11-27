@@ -62,6 +62,17 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = False
     smtp_from: str = "AI Clinical Copilot <no-reply@clinicalcopilot.local>"
 
+    # Object storage (ADR-0012): s3 (MinIO/AWS/compatible) or memory (tests)
+    storage_backend: Literal["s3", "memory"] = "s3"
+    s3_endpoint: str = "http://127.0.0.1:9010"
+    s3_bucket: str = "clinical-copilot"
+    s3_access_key: str = "minio_dev"
+    s3_secret_key: str = "minio_dev_secret"
+    s3_region: str = "us-east-1"
+
+    # Background jobs: celery (worker process) or inline (in-process task; tests/single-process dev)
+    job_runner: Literal["celery", "inline"] = "celery"
+
     # Product
     supported_languages: str = "en,kn,hi"
     ai_allow_mock: bool = True

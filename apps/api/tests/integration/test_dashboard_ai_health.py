@@ -15,9 +15,11 @@ async def test_dashboard_counts_and_pending_widgets(doctor: Account) -> None:
     widgets = {w["key"]: w for w in r.json()["widgets"]}
     assert widgets["total_patients"]["value"] == 2
     assert widgets["patients_today"]["value"] == 2
+    assert widgets["consultations_today"]["available"] is True  # phase 3
+    assert widgets["consultations_today"]["value"] == 0
     # Not-yet-built features never show fake numbers.
-    assert widgets["consultations_today"]["available"] is False
-    assert widgets["consultations_today"]["value"] is None
+    assert widgets["prescriptions_generated"]["available"] is False
+    assert widgets["prescriptions_generated"]["value"] is None
     assert widgets["prescriptions_generated"]["available_from_phase"] == 4
 
 

@@ -5,6 +5,8 @@ from app.core.db import Base
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.consent.models import ConsentRecord
+from app.modules.consultations.models import Consultation, Encounter
+from app.modules.documents.models import ClinicalDocumentVersion, MedicalDocument
 from app.modules.organizations.models import Department, Organization, OrgSequence
 from app.modules.patients.models import (
     Patient,
@@ -13,6 +15,7 @@ from app.modules.patients.models import (
     PatientIdentifier,
     PatientMedication,
 )
+from app.modules.scribe.models import ClinicalNote
 from app.modules.translation.models import (
     AudioSession,
     Transcript,
@@ -39,10 +42,16 @@ RLS_TABLES: tuple[str, ...] = (
     "transcripts",
     "translations",
     "translation_glossary",
+    # Phase 3
+    "encounters",
+    "consultations",
+    "clinical_notes",
+    "clinical_document_versions",
+    "medical_documents",
 )
 
 # Append-only tables: app role gets INSERT + SELECT only.
-APPEND_ONLY_TABLES: tuple[str, ...] = ("audit_logs",)
+APPEND_ONLY_TABLES: tuple[str, ...] = ("audit_logs", "clinical_document_versions")
 
 __all__ = [
     "APPEND_ONLY_TABLES",
@@ -54,9 +63,14 @@ __all__ = [
     "AuthSession",
     "AuthToken",
     "Base",
+    "ClinicalDocumentVersion",
+    "ClinicalNote",
     "ConsentRecord",
+    "Consultation",
     "Department",
     "Doctor",
+    "Encounter",
+    "MedicalDocument",
     "OrgSequence",
     "Organization",
     "Patient",

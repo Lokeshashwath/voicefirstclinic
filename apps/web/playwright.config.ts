@@ -54,6 +54,8 @@ export default defineConfig({
         // Repeated E2E runs register many synthetic accounts from one IP.
         RATE_LIMIT_REGISTER_PER_HOUR: "1000",
         RATE_LIMIT_AUTH_STRICT_PER_MINUTE: "100",
+        // Scribe jobs run in-process so the E2E stack needs no Celery worker.
+        JOB_RUNNER: "inline",
       },
     },
     {

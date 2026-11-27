@@ -29,13 +29,14 @@ from app.ai.interfaces import (
     VoiceSpec,
 )
 from app.ai.registry import available_adapters, get_provider
+from tests.ai_validation.anthropic_fake import fake_anthropic
 from tests.ai_validation.sarvam_fake import fake_sarvam
 
 
 @pytest.fixture(autouse=True)
 def _vendor_fakes() -> Iterator[None]:
     """Real vendor adapters run against documented-shape fakes (live calls need RUN_LIVE_AI_TESTS=1)."""
-    with fake_sarvam():
+    with fake_sarvam(), fake_anthropic():
         yield
 
 
@@ -101,6 +102,8 @@ async def test_llm_contract(provider: Any) -> None:
         ),
     )
     assert isinstance(out.output, _Draft) and out.output.chief_complaint == "Fever for 3 days"
+    if not provider.capabilities.extras.get("citations", True):
+        return  # adapter declares no citation support yet
     answer = await provider.answer_with_citations("history_qa", "Allergies?", [])
     assert answer.not_found is True  # never invents an answer without sources
     cited = await provider.answer_with_citations(

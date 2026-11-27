@@ -32,6 +32,7 @@ from app.core.errors import AppError, Conflict, NotFound, ProviderUnavailable
 from app.core.redis import get_redis
 from app.core.tenancy import TenantRepository
 from app.modules.consent import service as consent
+from app.modules.consent.service import ConsentRequired
 from app.modules.translation.models import AudioSession, Transcript, Translation, TranslationSession
 from app.modules.translation.schemas import (
     ProtectedTerm,
@@ -51,10 +52,6 @@ TEXT_CONSENT: list[consent.Purpose] = ["ai_processing"]
 
 # Medical vocabulary hints for ASR (vendors that support key-term boosting use the first 50).
 ASR_KEYTERMS = sorted(d.title() for d in DRUG_LEXICON if " " not in d)[:50]
-
-
-class ConsentRequired(AppError):
-    status_code, code, title = 409, "consent_required", "Patient consent is required"
 
 
 class SessionRepository(TenantRepository[TranslationSession]):
@@ -107,7 +104,7 @@ async def missing_consent(session: AsyncSession, ts: TranslationSession) -> list
         organization_id=ts.organization_id,
         purposes=AUDIO_CONSENT,
         translation_session_id=ts.id,
-        patient_id=ts.patient_id,
+        consultation_id=ts.consultation_id,
     )
 
 
@@ -187,7 +184,7 @@ async def process_turn(
         organization_id=ts.organization_id,
         purposes=AUDIO_CONSENT if turn.audio is not None else TEXT_CONSENT,
         translation_session_id=ts.id,
-        patient_id=ts.patient_id,
+        consultation_id=ts.consultation_id,
     )
     if missing:
         raise ConsentRequired("Record the patient's consent before translating.", extra={"missing": missing})
@@ -247,9 +244,11 @@ async def process_turn(
             f"The detected language ({source}) is not enabled. Select the patient's language manually."
         )
 
-    # 2. Target language
+    # 2. Target language (scribe-only capture keeps the speaker's language)
     target: str | None
-    if patient_side:
+    if ts.mode == "transcribe":
+        target = source
+    elif patient_side:
         target = ts.doctor_language
     else:
         target = ts.patient_language or await _last_patient_language(session, ts)
@@ -295,6 +294,9 @@ async def process_turn(
     )
     session.add(transcript)
     await session.flush()
+
+    if ts.mode == "transcribe":  # scribe-only capture: no translation, no speech output
+        return TurnOut(transcript=transcript_out(transcript), translation=None, latency_ms=timer.marks)
 
     # 4. Translate + safety checks + back-translation confidence
     translation_row: Translation | None = None

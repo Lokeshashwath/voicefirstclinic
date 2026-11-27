@@ -10,19 +10,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { api, errorMessage, unwrap } from "@/lib/api/client";
 
 import { LANGUAGES, type LanguageCode } from "./languages";
 
 /** Shown before any recording: the notice in the patient's language, and an explicit yes/no. */
+type ConsentResult = { consent_missing: string[] };
+
 export function ConsentPanel({
-  sessionId,
   patientLanguage,
+  submit,
   onRecorded,
 }: {
-  sessionId: string;
   patientLanguage: string | null;
-  onRecorded: (session: Schemas["SessionOut"]) => void;
+  /** Records the decision for a translation session or a consultation. */
+  submit: (body: { granted: boolean; language: LanguageCode; witness: string | null }) => Promise<ConsentResult>;
+  onRecorded: (result: ConsentResult) => void;
 }) {
   const notices = useQuery({
     queryKey: ["consent-notice"],
@@ -32,11 +35,7 @@ export function ConsentPanel({
   const [language, setLanguage] = useState<LanguageCode>((patientLanguage as LanguageCode | null) ?? "kn");
   const [witness, setWitness] = useState("");
   const record = useMutation({
-    mutationFn: (granted: boolean) =>
-      unwrap(api.POST("/api/v1/translation/sessions/{session_id}/consent", {
-        params: { path: { session_id: sessionId } },
-        body: { granted, language_presented: language, method: "verbal_witnessed", witness_name: witness || null },
-      })),
+    mutationFn: (granted: boolean) => submit({ granted, language, witness: witness || null }),
     onSuccess: onRecorded,
   });
   const notice = notices.data?.find((n) => n.language === language);

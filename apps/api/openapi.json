@@ -2812,6 +2812,1275 @@
      }
     }
    }
+  },
+  "/api/v1/consultations": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Create",
+    "operationId": "create_api_v1_consultations_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsultationCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsultationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "List Consultations",
+    "operationId": "list_consultations_api_v1_consultations_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "scheduled",
+          "in_progress",
+          "paused",
+          "completed",
+          "cancelled"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "today",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Today"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ConsultationOut"
+         },
+         "title": "Response List Consultations Api V1 Consultations Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}": {
+   "get": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_v1_consultations__consultation_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsultationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/consent": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Consent",
+    "operationId": "consent_api_v1_consultations__consultation_id__consent_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsultationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/start": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Start",
+    "operationId": "start_api_v1_consultations__consultation_id__start_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsultationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/pause": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Pause",
+    "operationId": "pause_api_v1_consultations__consultation_id__pause_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsultationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/resume": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Resume",
+    "operationId": "resume_api_v1_consultations__consultation_id__resume_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsultationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/stop": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Stop",
+    "operationId": "stop_api_v1_consultations__consultation_id__stop_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/StopRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Data"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StopResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/generate": {
+   "post": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Generate",
+    "operationId": "generate_api_v1_scribe_generate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GenerateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/scribe/queue": {
+   "get": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Queue",
+    "operationId": "queue_api_v1_scribe_queue_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/NoteOut"
+         },
+         "type": "array",
+         "title": "Response Queue Api V1 Scribe Queue Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/scribe/{note_id}": {
+   "get": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_v1_scribe__note_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Update",
+    "operationId": "update_api_v1_scribe__note_id__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/sections/{section}/regenerate": {
+   "post": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Regenerate",
+    "operationId": "regenerate_api_v1_scribe__note_id__sections__section__regenerate_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     },
+     {
+      "name": "section",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Section"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/suggestions/{suggestion_id}/accept": {
+   "post": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Accept Suggestion",
+    "operationId": "accept_suggestion_api_v1_scribe__note_id__suggestions__suggestion_id__accept_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     },
+     {
+      "name": "suggestion_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Suggestion Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/suggestions/{suggestion_id}/dismiss": {
+   "post": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Dismiss Suggestion",
+    "operationId": "dismiss_suggestion_api_v1_scribe__note_id__suggestions__suggestion_id__dismiss_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     },
+     {
+      "name": "suggestion_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Suggestion Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/approve": {
+   "post": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Approve",
+    "operationId": "approve_api_v1_scribe__note_id__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/reject": {
+   "post": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Reject",
+    "operationId": "reject_api_v1_scribe__note_id__reject_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RejectRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/amend": {
+   "post": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Amend",
+    "operationId": "amend_api_v1_scribe__note_id__amend_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/versions": {
+   "get": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Versions",
+    "operationId": "versions_api_v1_scribe__note_id__versions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     },
+     {
+      "name": "include_content",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Include Content"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/VersionOut"
+         },
+         "title": "Response Versions Api V1 Scribe  Note Id  Versions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scribe/{note_id}/pdf": {
+   "get": {
+    "tags": [
+     "scribe"
+    ],
+    "summary": "Pdf",
+    "description": "Approved: the stored, final PDF. Draft: rendered on the fly with a DRAFT watermark (never stored).",
+    "operationId": "pdf_api_v1_scribe__note_id__pdf_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "note_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Note Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/pdf": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "List Documents",
+    "operationId": "list_documents_api_v1_documents_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DocumentOut"
+         },
+         "title": "Response List Documents Api V1 Documents Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents/{document_id}/download": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Download",
+    "operationId": "download_api_v1_documents__document_id__download_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/pdf": {},
+       "application/octet-stream": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -3463,6 +4732,53 @@
     ],
     "title": "ConditionOut"
    },
+   "ConsentIn": {
+    "properties": {
+     "granted": {
+      "type": "boolean",
+      "title": "Granted"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "verbal_witnessed",
+       "tap_to_agree",
+       "digital_signature",
+       "written_scanned"
+      ],
+      "title": "Method",
+      "default": "verbal_witnessed"
+     },
+     "language_presented": {
+      "type": "string",
+      "enum": [
+       "en",
+       "kn",
+       "hi"
+      ],
+      "title": "Language Presented"
+     },
+     "witness_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Witness Name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "granted",
+     "language_presented"
+    ],
+    "title": "ConsentIn"
+   },
    "ConsentNotice": {
     "properties": {
      "language": {
@@ -3538,6 +4854,191 @@
     ],
     "title": "ConsentRequest"
    },
+   "ConsultationCreate": {
+    "properties": {
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "doctor_language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "kn",
+       "hi"
+      ],
+      "title": "Doctor Language",
+      "default": "en"
+     },
+     "patient_language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "kn",
+       "hi"
+      ],
+      "title": "Patient Language",
+      "default": "en"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "patient_id"
+    ],
+    "title": "ConsultationCreate"
+   },
+   "ConsultationOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "encounter_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Encounter Id"
+     },
+     "doctor_user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Doctor User Id"
+     },
+     "translation_session_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Translation Session Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "features": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Features"
+     },
+     "doctor_language": {
+      "type": "string",
+      "title": "Doctor Language"
+     },
+     "patient_language": {
+      "type": "string",
+      "title": "Patient Language"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "consent_missing": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Consent Missing",
+      "default": []
+     },
+     "patient": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PatientBrief"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "notes": {
+      "items": {
+       "$ref": "#/components/schemas/NoteBrief"
+      },
+      "type": "array",
+      "title": "Notes",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "patient_id",
+     "encounter_id",
+     "doctor_user_id",
+     "translation_session_id",
+     "status",
+     "features",
+     "doctor_language",
+     "patient_language",
+     "reason",
+     "started_at",
+     "ended_at",
+     "created_at"
+    ],
+    "title": "ConsultationOut"
+   },
    "CorrectionRequest": {
     "properties": {
      "corrected_text": {
@@ -3578,6 +5079,112 @@
      "generated_at"
     ],
     "title": "DashboardSummary"
+   },
+   "DocumentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "consultation_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consultation Id"
+     },
+     "document_type": {
+      "type": "string",
+      "title": "Document Type"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "mime_type": {
+      "type": "string",
+      "title": "Mime Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "source_ref_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Ref Type"
+     },
+     "source_ref_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Ref Id"
+     },
+     "source_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Version"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "patient_id",
+     "consultation_id",
+     "document_type",
+     "title",
+     "mime_type",
+     "size_bytes",
+     "sha256",
+     "source",
+     "source_ref_type",
+     "source_ref_id",
+     "source_version",
+     "created_at"
+    ],
+    "title": "DocumentOut"
    },
    "DuplicateCandidate": {
     "properties": {
@@ -3799,6 +5406,21 @@
      "phone"
     ],
     "title": "EmergencyContact"
+   },
+   "GenerateRequest": {
+    "properties": {
+     "consultation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Consultation Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "consultation_id"
+    ],
+    "title": "GenerateRequest"
    },
    "HTTPValidationError": {
     "properties": {
@@ -4272,6 +5894,284 @@
     ],
     "title": "MessageResponse"
    },
+   "NoteBrief": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "generation_status": {
+      "type": "string",
+      "title": "Generation Status"
+     },
+     "current_version": {
+      "type": "integer",
+      "title": "Current Version"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "generation_status",
+     "current_version",
+     "created_at"
+    ],
+    "title": "NoteBrief"
+   },
+   "NoteItem": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "provenance": {
+      "type": "string",
+      "enum": [
+       "patient_reported",
+       "doctor_observed",
+       "doctor_confirmed",
+       "ai_suggestion"
+      ],
+      "title": "Provenance"
+     },
+     "source_segment_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Source Segment Ids"
+     },
+     "ai_generated": {
+      "type": "boolean",
+      "title": "Ai Generated",
+      "default": true
+     },
+     "edited_by_doctor": {
+      "type": "boolean",
+      "title": "Edited By Doctor",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "provenance"
+    ],
+    "title": "NoteItem"
+   },
+   "NoteOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "consultation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Consultation Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "current_version": {
+      "type": "integer",
+      "title": "Current Version"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "content": {
+      "$ref": "#/components/schemas/ScribeDraft"
+     },
+     "ai_generated": {
+      "type": "boolean",
+      "title": "Ai Generated"
+     },
+     "ai_meta": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Ai Meta"
+     },
+     "generation_status": {
+      "type": "string",
+      "title": "Generation Status"
+     },
+     "generation_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generation Error"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     },
+     "amends_note_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amends Note Id"
+     },
+     "pdf_document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pdf Document Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "consultation_id",
+     "patient_id",
+     "status",
+     "current_version",
+     "language",
+     "content",
+     "ai_generated",
+     "ai_meta",
+     "generation_status",
+     "generation_error",
+     "approved_by",
+     "approved_at",
+     "rejection_reason",
+     "amends_note_id",
+     "pdf_document_id",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "NoteOut"
+   },
+   "NoteSection": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "documented",
+       "not_documented"
+      ],
+      "title": "Status",
+      "default": "not_documented"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/NoteItem"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "title": "NoteSection"
+   },
+   "NoteUpdate": {
+    "properties": {
+     "content": {
+      "$ref": "#/components/schemas/ScribeDraft"
+     },
+     "change_summary": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Summary"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "content"
+    ],
+    "title": "NoteUpdate"
+   },
    "OrganizationOut": {
     "properties": {
      "id": {
@@ -4441,6 +6341,73 @@
     "additionalProperties": false,
     "type": "object",
     "title": "OrganizationUpdate"
+   },
+   "PatientBrief": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "mrn": {
+      "type": "string",
+      "title": "Mrn"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "age_years": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Age Years"
+     },
+     "gender": {
+      "type": "string",
+      "title": "Gender"
+     },
+     "date_of_birth": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Of Birth"
+     },
+     "preferred_language": {
+      "type": "string",
+      "title": "Preferred Language"
+     },
+     "allergies": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Allergies"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "mrn",
+     "full_name",
+     "age_years",
+     "gender",
+     "date_of_birth",
+     "preferred_language",
+     "allergies"
+    ],
+    "title": "PatientBrief"
    },
    "PatientCreate": {
     "properties": {
@@ -5086,6 +7053,22 @@
     ],
     "title": "RegisterRequest"
    },
+   "RejectRequest": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "RejectRequest"
+   },
    "ResetPasswordRequest": {
     "properties": {
      "token": {
@@ -5134,6 +7117,49 @@
      "permissions"
     ],
     "title": "RoleOut"
+   },
+   "ScribeDraft": {
+    "properties": {
+     "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "title": "Schema Version",
+      "default": "1.0"
+     },
+     "sections": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/NoteSection"
+      },
+      "propertyNames": {
+       "enum": [
+        "chief_complaints",
+        "history_of_present_illness",
+        "past_medical_history",
+        "medication_history",
+        "allergy_history",
+        "review_of_systems",
+        "physical_examination",
+        "vitals",
+        "assessment",
+        "diagnosis",
+        "investigations",
+        "treatment_plan",
+        "follow_up_instructions"
+       ]
+      },
+      "type": "object",
+      "title": "Sections"
+     },
+     "ai_suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/Suggestion"
+      },
+      "type": "array",
+      "title": "Ai Suggestions"
+     }
+    },
+    "type": "object",
+    "title": "ScribeDraft"
    },
    "SessionCreate": {
     "properties": {
@@ -5340,6 +7366,111 @@
     "additionalProperties": false,
     "type": "object",
     "title": "SessionUpdate"
+   },
+   "StopRequest": {
+    "properties": {
+     "generate_note": {
+      "type": "boolean",
+      "title": "Generate Note",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "StopRequest"
+   },
+   "StopResult": {
+    "properties": {
+     "consultation": {
+      "$ref": "#/components/schemas/ConsultationOut"
+     },
+     "note_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "consultation",
+     "note_id"
+    ],
+    "title": "StopResult"
+   },
+   "Suggestion": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "section": {
+      "type": "string",
+      "enum": [
+       "chief_complaints",
+       "history_of_present_illness",
+       "past_medical_history",
+       "medication_history",
+       "allergy_history",
+       "review_of_systems",
+       "physical_examination",
+       "vitals",
+       "assessment",
+       "diagnosis",
+       "investigations",
+       "treatment_plan",
+       "follow_up_instructions"
+      ],
+      "title": "Section"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "source_segment_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Source Segment Ids"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "accepted",
+       "dismissed"
+      ],
+      "title": "State",
+      "default": "pending"
+     }
+    },
+    "type": "object",
+    "required": [
+     "section",
+     "text"
+    ],
+    "title": "Suggestion"
    },
    "TextTurnRequest": {
     "properties": {
@@ -5864,6 +7995,75 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "VersionOut": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "change_origin": {
+      "type": "string",
+      "title": "Change Origin"
+     },
+     "changed_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Changed By"
+     },
+     "change_summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Summary"
+     },
+     "content_sha256": {
+      "type": "string",
+      "title": "Content Sha256"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "content": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScribeDraft"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "status",
+     "change_origin",
+     "changed_by",
+     "change_summary",
+     "content_sha256",
+     "created_at"
+    ],
+    "title": "VersionOut"
    },
    "Warning": {
     "properties": {

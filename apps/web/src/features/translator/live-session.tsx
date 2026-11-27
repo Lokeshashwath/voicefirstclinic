@@ -59,8 +59,15 @@ export function LiveSession({ sessionId }: { sessionId: string }) {
 
   if (session.consent_missing.length > 0 && session.status !== "ended") {
     return (
-      <ConsentPanel sessionId={sessionId} patientLanguage={session.patient_language}
-        onRecorded={(s) => qc.setQueryData(["translation-session", sessionId], s)} />
+      <ConsentPanel
+        patientLanguage={session.patient_language}
+        submit={({ granted, language, witness }) =>
+          unwrap(api.POST("/api/v1/translation/sessions/{session_id}/consent", {
+            params: { path: { session_id: sessionId } },
+            body: { granted, language_presented: language, method: "verbal_witnessed", witness_name: witness },
+          }))}
+        onRecorded={(s) => qc.setQueryData(["translation-session", sessionId], s as Session)}
+      />
     );
   }
   return (
@@ -75,20 +82,30 @@ export function LiveSession({ sessionId }: { sessionId: string }) {
   );
 }
 
-function Conversation({
+export function Conversation({
   session,
   initialTurns,
   onSessionChange,
+  statusOverride,
+  embedded = false,
+  highlightIds = [],
 }: {
   session: Session;
   initialTurns: TurnView[];
   onSessionChange: (s: Session) => void;
+  /** Status owned by a parent (e.g. a consultation that pauses/stops its capture session). */
+  statusOverride?: string;
+  /** Inside the consultation workspace: languages and pause/stop are controlled by the consultation. */
+  embedded?: boolean;
+  /** Transcript ids to highlight (sources of a selected note item). */
+  highlightIds?: string[];
 }) {
   const [turns, setTurns] = useState<TurnView[]>(initialTurns);
   const [connected, setConnected] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [active, setActive] = useState<SpeakerRole | null>(null);
-  const [status, setStatus] = useState(session.status);
+  const [ownStatus, setStatus] = useState(session.status);
+  const status = statusOverride ?? ownStatus;
   const [speak, setSpeak] = useState(true);
   const [level, setLevel] = useState(0);
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
@@ -271,6 +288,8 @@ function Conversation({
       {/* Controls */}
       <Card size="sm">
         <CardContent className="flex flex-wrap items-end gap-3">
+          {!embedded ? (
+            <>
           <label className="grid gap-1 text-xs font-medium">
             Doctor speaks
             <NativeSelect value={session.doctor_language} disabled={ended}
@@ -287,6 +306,8 @@ function Conversation({
               {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}
             </NativeSelect>
           </label>
+            </>
+          ) : null}
           {mics.length > 1 ? (
             <label className="grid gap-1 text-xs font-medium">
               Microphone
@@ -302,7 +323,7 @@ function Conversation({
               {speak ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
               {speak ? "Speaking aloud" : "Muted"}
             </Button>
-            {!ended ? (
+            {!ended && !embedded ? (
               <>
                 <Button variant="outline" size="sm" onClick={() => void setSessionStatus(paused ? "resume" : "pause")}>
                   {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />} {paused ? "Resume" : "Pause"}
@@ -331,6 +352,7 @@ function Conversation({
           <ol ref={listRef} className="grid gap-3">
             {turns.map((t) => (
               <TurnBubble key={t.key} turn={t} onReplay={playAudio}
+                highlighted={!!t.transcript && highlightIds.includes(t.transcript.id)}
                 onCorrected={(translation) => setTurns((prev) => prev.map((x) =>
                   x.translation?.id === translation.id ? { ...x, translation } : x))} />
             ))}
@@ -338,7 +360,7 @@ function Conversation({
         )}
       </section>
 
-      {ended ? (
+      {ended && embedded ? null : ended ? (
         <p className="text-center text-sm text-muted-foreground">
           This session has ended. <Link href="/translator" className="text-primary hover:underline">Start a new one</Link>
         </p>

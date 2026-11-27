@@ -17,10 +17,13 @@ from app.core.logging import configure_logging
 from app.core.security import get_jwt_keys
 from app.modules.ai_status.router import router as ai_router
 from app.modules.auth.router import router as auth_router
+from app.modules.consultations.router import router as consultations_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.documents.router import router as documents_router
 from app.modules.health.router import router as health_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.patients.router import router as patients_router
+from app.modules.scribe.router import router as scribe_router
 from app.modules.translation.router import router as translation_router
 from app.modules.users.router import router as users_router
 from app.realtime.translation_ws import router as translation_ws_router
@@ -101,6 +104,9 @@ def create_app() -> FastAPI:
         ai_router,
         translation_router,
         translation_ws_router,
+        consultations_router,
+        scribe_router,
+        documents_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

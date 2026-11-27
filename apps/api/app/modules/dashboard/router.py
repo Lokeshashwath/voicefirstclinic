@@ -12,8 +12,10 @@ from sqlalchemy import func, select
 
 from app.ai.models import AIUsageRecord
 from app.core.deps import CurrentUserDep, TenantSession
+from app.modules.consultations.models import Consultation
 from app.modules.organizations.models import Organization
 from app.modules.patients.models import Patient
+from app.modules.scribe.models import ClinicalNote
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -68,10 +70,30 @@ async def summary(user: CurrentUserDep, session: TenantSession) -> DashboardSumm
             )
         )
     ).scalar_one()
+    consult = (
+        select(func.count()).select_from(Consultation).where(Consultation.organization_id == user.org_id)
+    )
+    today_count = (await session.execute(consult.where(Consultation.created_at >= start_today))).scalar_one()
+    completed_today = (
+        await session.execute(
+            consult.where(Consultation.status == "completed", Consultation.ended_at >= start_today)
+        )
+    ).scalar_one()
+    pending = (
+        await session.execute(
+            select(func.count())
+            .select_from(ClinicalNote)
+            .where(
+                ClinicalNote.organization_id == user.org_id,
+                ClinicalNote.status == "draft",
+                ClinicalNote.generation_status.in_(("succeeded", "failed")),
+            )
+        )
+    ).scalar_one()
     widgets += [
-        _pending("consultations_today", "Today's consultations", 3),
-        _pending("consultations_completed", "Completed consultations", 3),
-        _pending("pending_approvals", "Pending clinical approvals", 3),
+        Widget(key="consultations_today", label="Today's consultations", value=today_count, available=True),
+        Widget(key="consultations_completed", label="Completed today", value=completed_today, available=True),
+        Widget(key="pending_approvals", label="Pending clinical approvals", value=pending, available=True),
         _pending("prescriptions_generated", "Generated prescriptions", 4),
         _pending("discharge_generated", "Generated discharge summaries", 4),
         Widget(

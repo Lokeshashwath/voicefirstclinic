@@ -11,6 +11,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ConsultationTable } from "@/features/consultations/consultation-table";
+import { StartConsultationButton } from "@/features/consultations/start-consultation";
+import { DocumentList } from "@/features/documents/document-list";
 import { AllergyList, ConditionList, MedicationList } from "@/features/patients/clinical-lists";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
@@ -123,6 +126,16 @@ function Timeline({ patientId }: { patientId: string }) {
   );
 }
 
+function PatientConsultations({ patientId }: { patientId: string }) {
+  const q = useQuery({
+    queryKey: ["consultations", { patientId }],
+    queryFn: () => unwrap(api.GET("/api/v1/consultations", { params: { query: { patient_id: patientId } } })),
+  });
+  if (q.isPending) return <Skeleton className="h-24" />;
+  if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
+  return <ConsultationTable rows={q.data} showPatient={false} />;
+}
+
 function AccessHistory({ patientId }: { patientId: string }) {
   const q = useQuery({
     queryKey: ["patient", patientId, "access-history"],
@@ -174,17 +187,23 @@ export default function PatientProfilePage() {
             </div>
             <AllergyBanner patientId={p.id} />
           </div>
-          {canWrite ? (
-            <Link href={`/patients/${p.id}/edit`} className={buttonVariants({ variant: "outline" })}>
-              <Pencil aria-hidden="true" /> Edit
-            </Link>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {can("consultation:conduct") ? (
+              <StartConsultationButton patientId={p.id} patientLanguage={p.preferred_language} />
+            ) : null}
+            {canWrite ? (
+              <Link href={`/patients/${p.id}/edit`} className={buttonVariants({ variant: "outline" })}>
+                <Pencil aria-hidden="true" /> Edit
+              </Link>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
 
       <Tabs defaultValue="overview">
         <TabsList className="flex-wrap">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="consultations">Consultations</TabsTrigger>
           <TabsTrigger value="allergies">Allergies</TabsTrigger>
           <TabsTrigger value="conditions">Conditions</TabsTrigger>
           <TabsTrigger value="medications">Medications</TabsTrigger>
@@ -197,11 +216,8 @@ export default function PatientProfilePage() {
         <TabsContent value="conditions"><ConditionList patientId={p.id} canWrite={canWrite} /></TabsContent>
         <TabsContent value="medications"><MedicationList patientId={p.id} canWrite={canWrite} /></TabsContent>
         <TabsContent value="timeline"><Timeline patientId={p.id} /></TabsContent>
-        <TabsContent value="documents">
-          <p className="text-sm text-muted-foreground">
-            Clinical documents (notes, prescriptions, discharge summaries) arrive with the Medical Scribe in phase 3.
-          </p>
-        </TabsContent>
+        <TabsContent value="consultations"><PatientConsultations patientId={p.id} /></TabsContent>
+        <TabsContent value="documents"><DocumentList patientId={p.id} /></TabsContent>
         {can("audit:read") ? <TabsContent value="access"><AccessHistory patientId={p.id} /></TabsContent> : null}
       </Tabs>
     </div>

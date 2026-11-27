@@ -25,6 +25,7 @@ from app.core.db import Base, TimestampMixin, utcnow
 from app.core.model_helpers import TenantMixin, UUIDPrimaryKey, enum_check
 
 SESSION_STATUSES = ("active", "paused", "ended")
+SESSION_MODES = ("translate", "transcribe")
 SPEAKER_ROLES = ("doctor", "patient", "attendant", "unknown")
 INPUT_MODES = ("voice", "text")
 CONFIDENCE_BANDS = ("high", "medium", "low")
@@ -36,11 +37,15 @@ class TranslationSession(UUIDPrimaryKey, TenantMixin, TimestampMixin, Base):
     """A doctor-patient conversation. Works without a registered patient (standalone mode)."""
 
     __tablename__ = "translation_sessions"
-    __table_args__ = (enum_check("status", SESSION_STATUSES),)
+    __table_args__ = (enum_check("status", SESSION_STATUSES), enum_check("mode", SESSION_MODES))
 
     created_by: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
     patient_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("patients.id", ondelete="SET NULL"))
-    consultation_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)  # FK added in Phase 3
+    consultation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("consultations.id", use_alter=True)
+    )
+    # 'transcribe' = scribe-only capture (no translation or speech output)
+    mode: Mapped[str] = mapped_column(String(10), nullable=False, server_default="translate")
     title: Mapped[str | None] = mapped_column(String(120))
     doctor_language: Mapped[str] = mapped_column(String(16), nullable=False)
     patient_language: Mapped[str | None] = mapped_column(String(16))  # NULL = auto-detect each turn

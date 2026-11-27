@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import utcnow
@@ -13,6 +13,11 @@ from app.core.errors import AppError
 from app.modules.consent.models import ConsentRecord
 
 Purpose = Literal["audio_recording", "audio_retention", "ai_processing", "ehr_sharing"]
+
+
+class ConsentRequired(AppError):
+    status_code, code, title = 409, "consent_required", "Patient consent is required"
+
 
 CONSENT_TEXT_VERSION = "translation-v1"
 
@@ -57,10 +62,11 @@ async def record(
     language_presented: str,
     translation_session_id: uuid.UUID | None = None,
     patient_id: uuid.UUID | None = None,
+    consultation_id: uuid.UUID | None = None,
     witness_name: str | None = None,
 ) -> list[ConsentRecord]:
-    if translation_session_id is None and patient_id is None:
-        raise AppError("Consent must refer to a patient or a translation session.")
+    if translation_session_id is None and patient_id is None and consultation_id is None:
+        raise AppError("Consent must refer to a patient, a consultation or a translation session.")
     now = utcnow()
     rows = []
     for purpose in purposes:
@@ -68,6 +74,7 @@ async def record(
             organization_id=organization_id,
             patient_id=patient_id,
             translation_session_id=translation_session_id,
+            consultation_id=consultation_id,
             purpose=purpose,
             status="granted" if granted else "denied",
             method=method,
@@ -104,17 +111,20 @@ async def missing_purposes(
     organization_id: uuid.UUID,
     purposes: list[Purpose],
     translation_session_id: uuid.UUID | None = None,
-    patient_id: uuid.UUID | None = None,
+    consultation_id: uuid.UUID | None = None,
 ) -> list[str]:
-    """Purposes without a current grant (the latest record per purpose decides)."""
+    """Purposes without a current grant for THIS session/consultation (the latest record per purpose decides).
+
+    Consent is scoped to the encounter it was given for: an earlier session's consent for the same
+    patient never carries over.
+    """
     subject = []
     if translation_session_id:
         subject.append(ConsentRecord.translation_session_id == translation_session_id)
-    if patient_id:
-        subject.append(ConsentRecord.patient_id == patient_id)
+    if consultation_id:
+        subject.append(ConsentRecord.consultation_id == consultation_id)
     if not subject:
         return list(purposes)
-    from sqlalchemy import or_
 
     rows = (
         await session.execute(

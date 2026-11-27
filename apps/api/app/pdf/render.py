@@ -1,0 +1,138 @@
+"""Clinical PDFs with fpdf2 + HarfBuzz shaping (ADR-0010, amended): correct Kannada/Devanagari rendering
+without system libraries. Noto fonts (SIL OFL 1.1) are bundled in ./fonts.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from fpdf import FPDF
+from fpdf.enums import XPos, YPos
+
+FONTS = Path(__file__).with_name("fonts")
+BLUE = (29, 78, 216)
+MUTED = (71, 85, 105)
+RED = (185, 28, 28)
+
+PROVENANCE_LABEL = {
+    "patient_reported": "Patient-reported",
+    "doctor_observed": "Doctor-observed",
+    "doctor_confirmed": "Doctor-confirmed",
+}
+
+
+@dataclass
+class NoteSectionView:
+    title: str
+    items: list[tuple[str, str]]  # (text, provenance)
+
+
+@dataclass
+class NoteView:
+    organization_name: str
+    patient_name: str
+    patient_line: str  # "MRN P000123 · 45 y · Female"
+    consultation_date: datetime
+    doctor_name: str
+    doctor_registration: str | None
+    sections: list[NoteSectionView]
+    status: str
+    version: int
+    content_sha256: str
+    approved_by: str | None
+    approved_at: datetime | None
+    ai_generated: bool
+
+
+class _ClinicalPDF(FPDF):
+    def __init__(self, footer_text: str, watermark: str | None) -> None:
+        super().__init__(format="A4")
+        self.footer_text = footer_text
+        self.watermark = watermark
+        for style, suffix in (("", "Regular"), ("B", "Bold")):
+            self.add_font("NotoSans", style, str(FONTS / f"NotoSans-{suffix}.ttf"))
+            self.add_font("NotoKannada", style, str(FONTS / f"NotoSansKannada-{suffix}.ttf"))
+            self.add_font("NotoDevanagari", style, str(FONTS / f"NotoSansDevanagari-{suffix}.ttf"))
+        self.set_fallback_fonts(["NotoKannada", "NotoDevanagari"])
+        self.set_text_shaping(use_shaping_engine=True)
+        self.set_auto_page_break(auto=True, margin=22)
+        self.set_margins(18, 16, 18)
+
+    def header(self) -> None:
+        if self.watermark:
+            with self.local_context(text_color=(240, 200, 200)):
+                self.set_font("NotoSans", "B", 46)
+                with self.rotation(35, x=self.w / 2, y=self.h / 2):
+                    self.text(x=self.w / 2 - 95, y=self.h / 2, text=self.watermark)
+
+    def footer(self) -> None:
+        self.set_y(-18)
+        self.set_font("NotoSans", "", 7.5)
+        self.set_text_color(*MUTED)
+        self.multi_cell(0, 3.6, self.footer_text, align="L", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.cell(0, 3.6, f"Page {self.page_no()}/{{nb}}", align="R")
+
+
+def render_clinical_note(note: NoteView) -> bytes:
+    approved = note.status == "approved"
+    if approved and note.approved_at:
+        statement = (
+            f"{'AI-assisted documentation' if note.ai_generated else 'Documentation'} "
+            "reviewed and approved by "
+            f"{note.approved_by} on {note.approved_at:%d %b %Y %H:%M} UTC."
+        )
+    else:
+        statement = "DRAFT: not reviewed or approved by a clinician. Not valid as a clinical record."
+    footer = f"{statement}  Version {note.version} · SHA-256 {note.content_sha256[:16]}…"
+    pdf = _ClinicalPDF(footer, watermark=None if approved else "DRAFT, NOT APPROVED")
+    pdf.alias_nb_pages()
+    pdf.add_page()
+
+    pdf.set_font("NotoSans", "B", 14)
+    pdf.set_text_color(*BLUE)
+    pdf.cell(0, 8, note.organization_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font("NotoSans", "B", 11)
+    pdf.set_text_color(15, 23, 42)
+    pdf.cell(0, 6, "Clinical consultation note", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.ln(2)
+
+    pdf.set_draw_color(226, 232, 240)
+    pdf.set_font("NotoSans", "B", 10)
+    pdf.cell(0, 6, note.patient_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font("NotoSans", "", 9)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 5, note.patient_line, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    reg = f" (Reg. {note.doctor_registration})" if note.doctor_registration else ""
+    pdf.cell(
+        0,
+        5,
+        f"Consultation {note.consultation_date:%d %b %Y} · Dr {note.doctor_name.removeprefix('Dr ')}{reg}",
+        new_x=XPos.LMARGIN,
+        new_y=YPos.NEXT,
+    )
+    pdf.line(pdf.l_margin, pdf.get_y() + 2, pdf.w - pdf.r_margin, pdf.get_y() + 2)
+    pdf.ln(5)
+
+    for section in note.sections:
+        pdf.set_font("NotoSans", "B", 10)
+        pdf.set_text_color(*BLUE)
+        pdf.cell(0, 6, section.title, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_text_color(15, 23, 42)
+        if not section.items:
+            pdf.set_font("NotoSans", "", 9)
+            pdf.set_text_color(*MUTED)
+            pdf.cell(0, 5, "Not documented", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.set_text_color(15, 23, 42)
+        for text, provenance in section.items:
+            pdf.set_font("NotoSans", "", 9.5)
+            label = PROVENANCE_LABEL.get(provenance, provenance)
+            pdf.multi_cell(0, 5, f"•  {text}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.set_font("NotoSans", "", 7)
+            pdf.set_text_color(*MUTED)
+            pdf.cell(0, 3.8, f"     {label}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.set_text_color(15, 23, 42)
+        pdf.ln(2)
+
+    return bytes(pdf.output())

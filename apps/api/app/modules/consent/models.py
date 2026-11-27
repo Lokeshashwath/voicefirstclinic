@@ -34,7 +34,9 @@ class ConsentRecord(UUIDPrimaryKey, TenantMixin, TimestampMixin, Base):
     translation_session_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("translation_sessions.id", ondelete="CASCADE")
     )
-    consultation_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)  # FK added with consultations (Phase 3)
+    consultation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("consultations.id", ondelete="CASCADE"), index=True
+    )
     purpose: Mapped[str] = mapped_column(String(20), nullable=False)
     status: Mapped[str] = mapped_column(String(10), nullable=False)
     method: Mapped[str] = mapped_column(String(20), nullable=False)

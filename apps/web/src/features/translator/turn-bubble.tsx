@@ -42,10 +42,12 @@ export function TurnBubble({
   turn,
   onReplay,
   onCorrected,
+  highlighted = false,
 }: {
   turn: TurnView;
   onReplay: (url: string) => void;
   onCorrected: (translation: Translation) => void;
+  highlighted?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -84,7 +86,9 @@ export function TurnBubble({
           "w-full max-w-2xl rounded-xl border p-3 shadow-xs",
           isPatient ? "bg-background" : "border-primary/20 bg-secondary",
           tr?.confidence_band === "low" && "border-destructive/40",
+          highlighted && "ring-2 ring-primary",
         )}
+        data-highlighted={highlighted || undefined}
       >
         <header className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground">{isPatient ? "Patient" : "Doctor"}</span>

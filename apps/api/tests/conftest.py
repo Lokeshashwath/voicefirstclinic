@@ -24,6 +24,8 @@ os.environ.update(
     {
         "APP_ENV": "test",
         "EMAIL_BACKEND": "memory",
+        "STORAGE_BACKEND": "memory",
+        "JOB_RUNNER": "inline",
         "DATABASE_URL": f"postgresql+asyncpg://app_user:app_dev_pw@{_PG_HOST}/clinicalcopilot_test",
         "DATABASE_OWNER_URL": f"postgresql+asyncpg://app_owner:{_OWNER_PW}@{_PG_HOST}/clinicalcopilot_test",
         "REDIS_URL": _REDIS,
