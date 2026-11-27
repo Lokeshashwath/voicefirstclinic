@@ -18,6 +18,9 @@ Super-admin operations use a separate DB role and code path, fully audited.
 - **Schema-per-tenant:** migration fan-out and connection complexity.
 - **Database-per-tenant:** strongest isolation, but heavy operations at SaaS scale. Kept as an enterprise deployment option (a dedicated stack).
 
+## Amendment (2026-11-27, Phase 1 implementation)
+Identity-layer tables (`organizations`, `users`, roles/permissions, `auth_sessions`, `auth_tokens`, `org_sequences`) are **not** RLS-scoped. Login, token refresh and emailed links must find a user before any tenant is known. These tables hold no clinical data. The service layer filters them by `organization_id` explicitly, and the tenant-isolation suite covers the staff endpoints. `audit_logs` is likewise app-scoped and append-only, because failed logins have no tenant. Every clinical table is RLS-protected (see DATABASE_SCHEMA.md § 2).
+
 ## Consequences
 - Requires care with connection pooling (always `SET LOCAL` inside a transaction) and with Celery tasks (they must carry and set the org).
 - A tenant isolation test suite is mandatory in CI.

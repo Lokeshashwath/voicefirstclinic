@@ -1,0 +1,105 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+import structlog
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.ai.registry import get_routing
+from app.core.config import get_settings
+from app.core.errors import install_error_handlers
+from app.core.logging import configure_logging
+from app.core.security import get_jwt_keys
+from app.modules.ai_status.router import router as ai_router
+from app.modules.auth.router import router as auth_router
+from app.modules.dashboard.router import router as dashboard_router
+from app.modules.health.router import router as health_router
+from app.modules.organizations.router import router as organizations_router
+from app.modules.patients.router import router as patients_router
+from app.modules.users.router import router as users_router
+
+API_PREFIX = "/api/v1"
+log = structlog.get_logger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    # Fail fast on unsafe configuration (e.g. mock AI providers in production).
+    get_routing().validate(production=settings.is_production)
+    get_jwt_keys()
+    log.info("startup", app_env=settings.app_env, ai_mock=get_routing().uses_mock())
+    yield
+    from app.core.db import get_engine
+
+    await get_engine().dispose()
+
+
+async def _request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    incoming = request.headers.get("x-request-id", "")
+    request_id = (
+        incoming if 8 <= len(incoming) <= 64 and incoming.replace("-", "").isalnum() else uuid.uuid4().hex
+    )
+    request.state.request_id = request_id
+    structlog.contextvars.clear_contextvars()
+    structlog.contextvars.bind_contextvars(
+        request_id=request_id, path=request.url.path, method=request.method
+    )
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.path.startswith(API_PREFIX) and "/docs" not in request.url.path:
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging(settings.log_level, json_output=settings.app_env != "development")
+    docs = settings.expose_api_docs and not settings.is_production
+    app = FastAPI(
+        title="AI Clinical Copilot API",
+        version="0.1.0",
+        description="Voice-first clinical assistant. AI output is draft content for clinician review.",
+        lifespan=lifespan,
+        docs_url=f"{API_PREFIX}/docs" if docs else None,
+        redoc_url=f"{API_PREFIX}/redoc" if docs else None,
+        openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
+    )
+    app.middleware("http")(_request_context)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-CSRF-Token",
+            "X-Request-ID",
+            "If-Match",
+            "Idempotency-Key",
+        ],
+    )
+    install_error_handlers(app)
+    for router in (
+        health_router,
+        auth_router,
+        organizations_router,
+        users_router,
+        patients_router,
+        dashboard_router,
+        ai_router,
+    ):
+        app.include_router(router, prefix=API_PREFIX)
+    return app
+
+
+app = create_app()

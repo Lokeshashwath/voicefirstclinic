@@ -3,7 +3,7 @@
 Update this file as work progresses. Detailed sub-tasks live in each phase build file.
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason)
 
-**Current phase:** Phase 1: Foundation (not started)
+**Current phase:** Phase 1: Foundation, implemented on branch `phase-1-foundation` and awaiting owner review. Next: Phase 2.
 
 ## Phase 0: Planning
 - [x] Master specification reviewed
@@ -13,16 +13,17 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [ ] Owner review of planning docs (decisions to confirm are listed below)
 
 ## Phase 1: Foundation → [build file](docs/phases/PHASE_1_FOUNDATION.md)
-- [ ] 1.1 Repository, tooling, Docker dev stack, CI skeleton
-- [ ] 1.2 Backend core (config, logging, errors, db, tenancy, security, permissions, rate limit, crypto, health)
-- [ ] 1.3 Database: Phase 1 migrations, RLS, roles, seeds
-- [ ] 1.4 Auth + organizations + staff invites
-- [ ] 1.5 Patients (CRUD, search, duplicates, allergies/conditions/meds, timeline, access history)
-- [ ] 1.6 AI provider framework (interfaces, registry/routing, mocks, prod guard, metering, contracts)
-- [ ] 1.7 Dashboard v0
-- [ ] 1.8 Frontend shell, auth, patients, settings, dashboard
-- [ ] 1.9 Tests: unit, integration, tenant isolation, E2E; CI green
-- [ ] 1.10 Docs + phase report → tag `v0.1.0`
+- [x] 1.1 Repository, tooling, Docker dev stack, CI skeleton
+- [x] 1.2 Backend core (config, logging, errors, db, tenancy, security, permissions, rate limit, crypto, health)
+- [x] 1.3 Database: Phase 1 migrations, RLS, roles, seeds
+- [x] 1.4 Auth + organizations + staff invites
+- [x] 1.5 Patients (CRUD, search, duplicates, allergies/conditions/meds, timeline, access history)
+- [x] 1.6 AI provider framework (interfaces, registry/routing, mocks, prod guard, metering, contracts)
+- [x] 1.7 Dashboard v0
+- [x] 1.8 Frontend shell, auth, patients, settings, dashboard
+- [~] 1.9 Tests: unit, integration, tenant isolation, E2E (all passing locally); CI workflow written, not yet run on GitHub
+- [~] 1.10 Docs + phase report done; tag `v0.1.0` after owner review and a green CI run
+- [ ] Phase 1 follow-ups: wire `next-intl` (Kannada/Hindi UI strings), role-editing UI for staff (API exists), patient merge workflow (column exists)
 
 ## Phase 2: Standalone Voice Translator (Priority 1) → [build file](docs/phases/PHASE_2_VOICE_TRANSLATION.md)
 - [ ] 2.0 Golden set + ≥2 candidate adapters per capability + eval → ADR-0013 provider selection

@@ -86,26 +86,43 @@ build file for the current phase in [docs/phases/](docs/phases/).
 - Frontend: Vitest + Testing Library. E2E: Playwright.
 - A feature is not done until its tests pass in CI. See [docs/TESTING.md](docs/TESTING.md).
 
-## 4. Common commands (established in Phase 1)
+## 4. Common commands
 
 ```bash
-# Whole stack (dev)
-docker compose -f infra/compose/docker-compose.yml up --build
+# Infrastructure (dev): Postgres 5442, Redis 6389, Mailpit 8035/1035, MinIO 9010
+docker compose -f infra/compose/docker-compose.yml --env-file .env up -d postgres redis mailpit minio
+# Full stack in containers (Nginx on http://localhost:8090)
+docker compose -f infra/compose/docker-compose.yml --env-file .env --profile app up -d --build
 
-# Backend
-cd apps/api && uv sync && uv run pytest -q
+# Backend (apps/api)
+uv sync && uv run pytest -q
 uv run alembic upgrade head
-uv run alembic revision --autogenerate -m "<message>"   # then review by hand
-uv run ruff check . && uv run mypy app
+uv run alembic revision --autogenerate -m "<message>"   # then review by hand; add RLS/grants via migrations/helpers.py
+uv run alembic check                                       # models and migrations must not drift
+uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run lint-imports
+uv run uvicorn app.main:app --reload --port 8010
 
-# Frontend
-cd apps/web && pnpm install && pnpm test && pnpm lint && pnpm typecheck
-pnpm gen:api            # regenerate API client from http://localhost:8000/api/openapi.json
-pnpm e2e                # Playwright
+# Frontend (apps/web)
+pnpm install && pnpm dev              # http://localhost:3010, proxies /api/* to 127.0.0.1:8010
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm e2e                              # Playwright; starts the API and the web dev server itself
+# Regenerate the typed API client after any backend API change:
+(cd ../api && uv run python -c "import json; from app.main import app; open('openapi.json','w',encoding='utf-8').write(json.dumps(app.openapi(), indent=1, ensure_ascii=False))")
+pnpm gen:api
 ```
 
-On this Windows machine, use `python` (not `python3`) for any one-off scripts outside
-the containers, with `PYTHONIOENCODING=utf-8` set so Kannada and Hindi text prints correctly.
+### Environment gotchas (learned in Phase 1)
+- **Use `127.0.0.1`, not `localhost`,** for local service URLs on this Windows machine. `localhost` tries IPv6 first
+  and the containers bind IPv4 only, which adds about 2 seconds to every new connection.
+- **Next.js 16 differs from older versions.** Read `apps/web/node_modules/next/dist/docs/` before using a Next
+  API (see `apps/web/AGENTS.md`). Cache Components is on: components that read URL data (`useSearchParams`,
+  `usePathname`, `useParams`) must render inside `<Suspense>`.
+- **shadcn/ui here is the Base UI variant** (`@base-ui/react`, not Radix). Check the generated component's props
+  before use. Forms use the native `NativeSelect` for react-hook-form compatibility.
+- If `next build` fails on `/_global-error` with "Cannot read properties of null (reading 'useContext')", check
+  for duplicate `next@*` folders in `node_modules/.pnpm` and reinstall `node_modules` from the lockfile.
+- On Windows, run Python one-off scripts with `python` (not `python3`) and `PYTHONIOENCODING=utf-8` so Kannada and
+  Hindi text prints correctly.
 
 ## 5. When credentials are missing
 

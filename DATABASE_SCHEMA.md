@@ -30,6 +30,8 @@ CREATE POLICY tenant_isolation ON patients
   WITH CHECK (organization_id = current_setting('app.current_org_id', true)::uuid);
 ```
 
+- **RLS-protected tables (Phase 1):** `departments`, `doctors`, `patients`, `patient_identifiers`, `patient_allergies`, `patient_conditions`, `patient_medications`, `ai_usage_records`. Every later clinical table is added to this list.
+- **Identity-layer tables without RLS:** `organizations`, `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `auth_sessions`, `auth_tokens`, `org_sequences`. These must be read before a tenant is known (login, token refresh, email links). The service layer always filters them by `organization_id` explicitly, and the tenant-isolation test suite covers them. `audit_logs` is also not RLS-scoped, because failed logins have no tenant. It is append-only, and reads are always filtered by organization.
 - The app connects as role `app_user` (no ownership, no `BYPASSRLS`). Migrations run as `app_owner`.
 - Each request transaction runs `SET LOCAL app.current_org_id = '<org uuid>'`.
 - Super-admin cross-tenant operations use a separate `app_admin` role and code path, and are fully audited.
@@ -92,7 +94,7 @@ clinical_document_versions ── (clinical_notes | prescriptions | discharge_su
 | full_name | text NOT NULL | |
 | phone_enc / phone_hash | bytea / bytea | |
 | preferred_language | text DEFAULT 'en' | |
-| status | text | `pending_verification`, `active`, `disabled` |
+| status | text | `pending_verification`, `invited`, `active`, `disabled` |
 | email_verified_at, last_login_at | timestamptz | |
 | failed_login_count | int DEFAULT 0 | |
 | locked_until | timestamptz | lockout after repeated failures |
@@ -121,7 +123,9 @@ clinical_document_versions ── (clinical_notes | prescriptions | discharge_su
 
 **auth_sessions**: `id, user_id, refresh_token_hash, family_id, user_agent, ip, created_at, last_used_at, expires_at, revoked_at, revoked_reason`. If a rotated token is reused, the whole `family_id` is revoked.
 
-**auth_tokens**: `id, user_id, purpose ('email_verify'|'password_reset'), token_hash, expires_at, used_at`. Single use, short expiry.
+**auth_tokens**: `id, user_id, purpose ('email_verify'|'password_reset'|'invite'), token_hash, expires_at, used_at`. Single use, short expiry. Issuing a new token invalidates older unused tokens for the same purpose.
+
+**org_sequences**: `organization_id, name, last_value` (PK on the first two). Per-organization counters incremented atomically with `INSERT … ON CONFLICT DO UPDATE … RETURNING`. Used for MRNs (`P000001`, `P000002`, …).
 
 ### 4.2 Patients (Phase 1)
 
@@ -148,7 +152,7 @@ clinical_document_versions ── (clinical_notes | prescriptions | discharge_su
 
 Indexes: UNIQUE `(organization_id, mrn)`; `(organization_id, phone_hash)`; `(organization_id, date_of_birth)`; GIN `(full_name_search gin_trgm_ops)`.
 
-**Duplicate detection** (service layer): on create/update, score candidates on exact `phone_hash` (+40), trigram name similarity > 0.6 (+30), same DOB (+30), same gender (+5) and identifier match (+100). A score of 70 or more returns `409 possible_duplicate` with the candidates. The user can confirm "create anyway" (audited) or open the existing record.
+**Duplicate detection** (service layer): on create/update, score candidates on exact `phone_hash` (+40), trigram name similarity > 0.8 (+40) or > 0.6 (+30), same DOB (+30), same gender (+5) and identifier match (+100). A score of 70 or more returns `409 possible_duplicate` with the candidates. The user can confirm "create anyway" (audited) or open the existing record.
 
 **patient_identifiers**: `id, organization_id, patient_id, system, value_enc, value_hash, is_primary, created_at`. `system` ∈ `mrn`, `abha_number`, `abha_address`, `ehr:<connection_id>`, `other`. UNIQUE `(organization_id, system, value_hash)`. **Aadhaar numbers are never stored.**
 

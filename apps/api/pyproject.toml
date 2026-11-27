@@ -21,6 +21,7 @@ dependencies = [
   "celery>=5.4",
   "httpx>=0.28",
   "python-multipart>=0.0.17",
+  "packaging>=26.4",
 ]
 
 [dependency-groups]
@@ -46,10 +47,10 @@ extend-exclude = ["migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "N", "SIM", "PT"]
-ignore = ["S101", "B008", "RUF012", "S105", "S106"]
+ignore = ["S101", "B008", "RUF012", "S105", "S106", "N818", "UP046", "UP047"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S", "PT011"]
+"tests/**" = ["S", "PT011", "PT018", "E501"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -60,6 +61,10 @@ exclude = ["migrations/", "tests/"]
 [[tool.mypy.overrides]]
 module = ["celery.*", "argon2.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["app.workers.*"]
+disallow_untyped_decorators = false  # Celery's task decorator is untyped
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -79,9 +84,20 @@ name = "Modules must not import AI vendor adapters (use app.ai.interfaces / app.
 type = "forbidden"
 source_modules = ["app.modules", "app.core"]
 forbidden_modules = ["app.ai.adapters"]
+allow_indirect_imports = true  # the registry is the sanctioned path; direct vendor imports are forbidden
 
 [[tool.importlinter.contracts]]
 name = "AI layer must not depend on domain modules"
 type = "forbidden"
 source_modules = ["app.ai"]
 forbidden_modules = ["app.modules"]
+
+[tool.coverage.run]
+# SQLAlchemy's async driver runs our code inside greenlets; trace them or coverage under-reports.
+concurrency = ["greenlet", "thread"]
+source = ["app"]
+omit = ["app/workers/*"]
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = false

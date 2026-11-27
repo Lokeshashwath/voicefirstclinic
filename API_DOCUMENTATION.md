@@ -47,7 +47,7 @@ Standard codes: `validation_error` (422), `unauthorized` (401), `forbidden` (403
 
 ## 2. Endpoint inventory
 
-### Phase 1: Auth, organizations, users, patients, dashboard, AI meta
+### Phase 1: Auth, organizations, users, patients, dashboard, AI meta ✅ implemented
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
@@ -59,23 +59,24 @@ Standard codes: `validation_error` (422), `unauthorized` (401), `forbidden` (403
 | POST | `/auth/logout` | auth | Revokes the session |
 | POST | `/auth/forgot-password` | public | Always returns 202 (no account enumeration) |
 | POST | `/auth/reset-password` | public | `{token, new_password}`. Revokes all sessions. |
+| POST | `/auth/accept-invite` | public | `{token, password, full_name?}`. Activates an invited staff account. |
 | GET | `/auth/me` | auth | Current user, org, roles, permissions |
 | GET/PUT | `/organizations/current` | `org:manage` for PUT | Org profile, operating mode, retention settings |
 | GET/POST | `/users` | `user:manage` | List or invite staff (doctor, nurse, receptionist, org_admin) |
 | GET/PUT/DELETE | `/users/{id}` | `user:manage` | DELETE = disable (soft) |
 | GET | `/roles` | `user:manage` | Roles + permissions |
-| GET | `/patients` | `patient:read` | `?q=` (name/MRN/phone), `?dob=`, cursor pagination |
+| GET | `/patients` | `patient:read` | `?q=` (name, MRN like `P000123`, or phone), `?dob=`. Plain listing uses cursor pagination. Name searches return the 50 best matches ranked by similarity, with no cursor. |
 | POST | `/patients` | `patient:write` | Duplicate check. `?confirm_not_duplicate=true` overrides (audited). |
 | GET | `/patients/{id}` | `patient:read` | Profile + allergies, conditions, medications (audited read) |
 | PUT | `/patients/{id}` | `patient:write` | |
 | POST | `/patients/duplicates/check` | `patient:write` | Pre-check while typing |
 | GET/POST | `/patients/{id}/allergies` · `/conditions` · `/medications` | read/write | Sub-resources (+ PUT/DELETE on `/{sub_id}`) |
-| GET | `/patients/{id}/timeline` | `patient:read` | Merged chronological events |
+| GET | `/patients/{id}/timeline` | `patient:read` | Merged chronological events (registration, allergies, conditions, medications; consultations and documents from Phase 3) |
 | GET | `/patients/{id}/access-history` | `audit:read` | Who accessed this patient's data |
 | GET | `/dashboard/summary` | auth | Widget counts (scoped to role) |
 | GET | `/ai/capabilities` | auth | Configured provider per capability and language, `is_mock` flags |
 | GET | `/audit-logs` | `audit:read` | Filter by actor, patient, action, date |
-| GET | `/health/live` · `/health/ready` | public (no details in prod) | Liveness/readiness |
+| GET | `/health/live` · `/health/ready` | public (no details in prod) | Liveness; readiness checks the database, migrations at head, and Redis |
 
 ### Phase 2: Translation (standalone-capable; patient optional)
 

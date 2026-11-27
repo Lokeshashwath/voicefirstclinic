@@ -6,9 +6,10 @@ into structured clinical notes, drafts prescriptions and discharge summaries fro
 and syncs doctor-approved documents to existing EHR/HMS systems. It also runs fully on
 its own, with no EHR at all.
 
-> **Status:** Pre-development. This repository currently contains the planning and
-> architecture documents that drive a phase-by-phase build. See
-> [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) and [TASKS.md](TASKS.md) for progress.
+> **Status:** Phase 1 (Foundation) is implemented on the `phase-1-foundation` branch: auth, multi-tenancy
+> with PostgreSQL RLS, patients, dashboard, audit log, and the provider-independent AI framework
+> (mock providers only). Phase 2 (voice translator) is next. See [TASKS.md](TASKS.md) and
+> [docs/phases/REPORTS.md](docs/phases/REPORTS.md).
 
 > **Clinical safety notice:** This software produces *drafts* for a licensed clinician
 > to review. It does not diagnose, prescribe, or sign anything by itself. No
@@ -99,19 +100,39 @@ voicefirstclinic/
 
 Full module layout: [ARCHITECTURE.md § Repository structure](ARCHITECTURE.md#4-repository-structure).
 
-## Quick start (available from Phase 1)
+## Quick start
+
+Requirements: Docker, plus (for local development) Python with [uv](https://docs.astral.sh/uv/) and Node 24 with pnpm.
 
 ```bash
-cp .env.example .env              # fill in secrets; AI keys optional (mock providers used otherwise)
-docker compose -f infra/compose/docker-compose.yml up --build
-# Web:      http://localhost:3000
-# API docs: http://localhost:8000/api/docs
-# Mailpit:  http://localhost:8025   (dev email inbox)
+infra/scripts/dev-setup.sh          # creates .env with generated secrets (never commit it)
+
+# Option A: everything in containers
+docker compose -f infra/compose/docker-compose.yml --env-file .env --profile app up -d --build
+#   App:      http://localhost:8090      (Nginx → web + API on one origin)
+#   API docs: http://localhost:8090/api/v1/docs
+#   Mailpit:  http://localhost:8035      (verification and invite emails land here)
+
+# Option B: infrastructure in containers, API and web running locally (hot reload)
+docker compose -f infra/compose/docker-compose.yml --env-file .env up -d postgres redis mailpit minio
+cd apps/api && uv sync && uv run alembic upgrade head && uv run uvicorn app.main:app --reload --port 8010
+cd apps/web && pnpm install && pnpm dev   # http://localhost:3010 (proxies /api to :8010)
 ```
+
+Host ports (127.0.0.1 only): Postgres 5442, Redis 6389, API 8010, web 3010, Nginx 8090,
+Mailpit 8035/1035, MinIO 9010/9011. They avoid clashing with other local projects.
 
 With no AI credentials set, the system uses **mock providers** that are clearly labelled
 `DEVELOPMENT ONLY — NOT REAL AI` in the UI and in API responses. Production startup
 refuses to boot with mock providers enabled.
+
+### Tests
+
+```bash
+cd apps/api && uv run pytest            # 80 tests: unit, integration, security, AI contracts (needs postgres+redis)
+cd apps/web && pnpm test                # component and validation tests
+cd apps/web && pnpm e2e                 # Playwright: register → verify → login → patients (starts API + web)
+```
 
 ## Data policy
 
