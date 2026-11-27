@@ -4,6 +4,7 @@ from app.ai.models import AIPricing, AIUsageRecord
 from app.core.db import Base
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, AuthToken
+from app.modules.consent.models import ConsentRecord
 from app.modules.organizations.models import Department, Organization, OrgSequence
 from app.modules.patients.models import (
     Patient,
@@ -11,6 +12,13 @@ from app.modules.patients.models import (
     PatientCondition,
     PatientIdentifier,
     PatientMedication,
+)
+from app.modules.translation.models import (
+    AudioSession,
+    Transcript,
+    Translation,
+    TranslationGlossary,
+    TranslationSession,
 )
 from app.modules.users.models import Doctor, Permission, Role, RolePermission, User, UserRole
 
@@ -24,6 +32,13 @@ RLS_TABLES: tuple[str, ...] = (
     "patient_conditions",
     "patient_medications",
     "ai_usage_records",
+    # Phase 2
+    "consent_records",
+    "translation_sessions",
+    "audio_sessions",
+    "transcripts",
+    "translations",
+    "translation_glossary",
 )
 
 # Append-only tables: app role gets INSERT + SELECT only.
@@ -34,10 +49,12 @@ __all__ = [
     "RLS_TABLES",
     "AIPricing",
     "AIUsageRecord",
+    "AudioSession",
     "AuditLog",
     "AuthSession",
     "AuthToken",
     "Base",
+    "ConsentRecord",
     "Department",
     "Doctor",
     "OrgSequence",
@@ -50,6 +67,10 @@ __all__ = [
     "Permission",
     "Role",
     "RolePermission",
+    "Transcript",
+    "Translation",
+    "TranslationGlossary",
+    "TranslationSession",
     "User",
     "UserRole",
 ]

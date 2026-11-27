@@ -78,7 +78,15 @@ Standard codes: `validation_error` (422), `unauthorized` (401), `forbidden` (403
 | GET | `/audit-logs` | `audit:read` | Filter by actor, patient, action, date |
 | GET | `/health/live` · `/health/ready` | public (no details in prod) | Liveness; readiness checks the database, migrations at head, and Redis |
 
-### Phase 2: Translation (standalone-capable; patient optional)
+### Phase 2: Translation (standalone-capable; patient optional) ✅ implemented
+
+As built (differences from the original plan): consent is recorded per session at
+`POST /translation/sessions/{id}/consent` (a generic `/consents` API arrives with patients' consultations in
+Phase 3). `PATCH /translation/sessions/{id}` changes languages. `GET /translation/consent-notice` returns the
+notice text per language (Kannada/Hindi flagged `reviewed: false` until reviewed). The glossary endpoints are
+not built yet: the `translation_glossary` table exists, but Sarvam's API has no glossary input, so glossary
+use waits for the eval results.
+
 
 | Method | Path | Permission | Description |
 |---|---|---|---|

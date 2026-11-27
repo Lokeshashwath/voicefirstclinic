@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import wave
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -28,6 +29,14 @@ from app.ai.interfaces import (
     VoiceSpec,
 )
 from app.ai.registry import available_adapters, get_provider
+from tests.ai_validation.sarvam_fake import fake_sarvam
+
+
+@pytest.fixture(autouse=True)
+def _vendor_fakes() -> Iterator[None]:
+    """Real vendor adapters run against documented-shape fakes (live calls need RUN_LIVE_AI_TESTS=1)."""
+    with fake_sarvam():
+        yield
 
 
 def _providers(cap: Capability) -> list[Any]:
@@ -52,7 +61,7 @@ async def test_langid_contract(provider: Any) -> None:
     assert isinstance(provider, LanguageIdProvider)
     result = await provider.detect_text("ನನಗೆ ಜ್ವರ ಇದೆ", ["kn", "en"])
     assert result.language in ("kn", "en")
-    assert 0.0 <= result.confidence <= 1.0
+    assert result.confidence is None or 0.0 <= result.confidence <= 1.0  # vendors may not score
     hindi = await provider.detect_text("मुझे बुखार है", ["hi", "en"])
     assert hindi.language == "hi"
 

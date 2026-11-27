@@ -32,8 +32,9 @@ describe("Sidebar", () => {
   it("links built features and disables future ones (no fake screens)", () => {
     render(<Sidebar items={all} />);
     expect(screen.getByRole("link", { name: "Patients" })).toHaveAttribute("href", "/patients");
-    expect(screen.queryByRole("link", { name: /Live Translator/ })).toBeNull();
-    expect(screen.getByText("Live Translator").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("link", { name: "Live Translator" })).toHaveAttribute("href", "/translator"); // phase 2
+    expect(screen.queryByRole("link", { name: /Medical Scribe/ })).toBeNull();
+    expect(screen.getByText("Medical Scribe").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
   });
 
   it("marks the current section", () => {

@@ -203,6 +203,12 @@ Index `(organization_id, doctor_id, started_at DESC)`, `(organization_id, patien
 
 ### 4.4 Voice: translation and transcription (Phase 2)
 
+> **As built (Phase 2, migration `0002`):** all tables below are RLS-protected. `transcripts` also has
+> `input_mode` (`voice`|`text`) and `created_by`. `translations` also has `back_translation`. Spoken output
+> (TTS) is cached **encrypted in Redis for 24 h** instead of in object storage. Raw input audio is **not stored**:
+> `audio_sessions` rows hold metadata only (`retained=false`). Storing audio under retention consent arrives with
+> object storage in Phase 3.
+
 **translation_sessions**: `id, organization_id, created_by, consultation_id NULL, patient_id NULL, doctor_language, patient_language, auto_detect bool, status ('active'|'paused'|'ended'), started_at, ended_at`. Standalone translation needs **no patient**.
 
 **audio_sessions**: stored separately from clinical data

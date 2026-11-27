@@ -509,6 +509,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/translation/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Languages */
+        get: operations["languages_api_v1_translation_languages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/consent-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consent Notices */
+        get: operations["consent_notices_api_v1_translation_consent_notice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sessions */
+        get: operations["list_sessions_api_v1_translation_sessions_get"];
+        put?: never;
+        /** Create Session */
+        post: operations["create_session_api_v1_translation_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["get_session_api_v1_translation_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Session */
+        patch: operations["update_session_api_v1_translation_sessions__session_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause */
+        post: operations["pause_api_v1_translation_sessions__session_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_translation_sessions__session_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End */
+        post: operations["end_api_v1_translation_sessions__session_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Consent */
+        post: operations["record_consent_api_v1_translation_sessions__session_id__consent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/ws-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ws Ticket */
+        post: operations["ws_ticket_api_v1_translation_sessions__session_id__ws_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Text Turn */
+        post: operations["text_turn_api_v1_translation_sessions__session_id__text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Audio Turn
+         * @description Non-streaming fallback for poor networks: upload one utterance.
+         */
+        post: operations["audio_turn_api_v1_translation_sessions__session_id__process_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/sessions/{session_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transcript */
+        get: operations["transcript_api_v1_translation_sessions__session_id__transcript_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/transcripts/{transcript_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct Transcript */
+        patch: operations["correct_transcript_api_v1_translation_transcripts__transcript_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/translation/translations/{translation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct Translation */
+        patch: operations["correct_translation_api_v1_translation_translations__translation_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/translation/translations/{translation_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Translation Audio */
+        get: operations["translation_audio_api_v1_translation_translations__translation_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -621,6 +881,21 @@ export interface components {
              */
             created_at: string;
         };
+        /** Body_audio_turn_api_v1_translation_sessions__session_id__process_post */
+        Body_audio_turn_api_v1_translation_sessions__session_id__process_post: {
+            /**
+             * File
+             * @description One utterance: WAV, WebM/Ogg Opus, MP3 or raw PCM16 16 kHz
+             */
+            file: string;
+            /**
+             * Speaker Role
+             * @enum {string}
+             */
+            speaker_role: "doctor" | "patient";
+            /** Language */
+            language?: ("en" | "kn" | "hi") | null;
+        };
         /** CapabilitiesResponse */
         CapabilitiesResponse: {
             /** Supported Languages */
@@ -715,6 +990,40 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ConsentNotice */
+        ConsentNotice: {
+            /** Language */
+            language: string;
+            /** Version */
+            version: string;
+            /** Text */
+            text: string;
+            /** Reviewed */
+            reviewed: boolean;
+        };
+        /** ConsentRequest */
+        ConsentRequest: {
+            /** Granted */
+            granted: boolean;
+            /**
+             * Method
+             * @default verbal_witnessed
+             * @enum {string}
+             */
+            method: "verbal_witnessed" | "tap_to_agree" | "digital_signature" | "written_scanned";
+            /**
+             * Language Presented
+             * @enum {string}
+             */
+            language_presented: "en" | "kn" | "hi";
+            /** Witness Name */
+            witness_name?: string | null;
+        };
+        /** CorrectionRequest */
+        CorrectionRequest: {
+            /** Corrected Text */
+            corrected_text?: string | null;
         };
         /** DashboardSummary */
         DashboardSummary: {
@@ -837,6 +1146,23 @@ export interface components {
             roles: ("org_admin" | "doctor" | "nurse" | "receptionist")[];
             /** Registration Number */
             registration_number?: string | null;
+        };
+        /** LanguageCoverage */
+        LanguageCoverage: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Native Name */
+            native_name: string;
+            /** Asr */
+            asr: string;
+            /** Mt */
+            mt: string;
+            /** Tts */
+            tts: string;
+            /** Is Mock */
+            is_mock: boolean;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1137,6 +1463,13 @@ export interface components {
             /** Medical History Summary */
             medical_history_summary?: string | null;
         };
+        /** ProtectedTerm */
+        ProtectedTerm: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+        };
         /** ProviderInfo */
         ProviderInfo: {
             /** Provider */
@@ -1192,6 +1525,79 @@ export interface components {
             /** Permissions */
             permissions: string[];
         };
+        /** SessionCreate */
+        SessionCreate: {
+            /**
+             * Doctor Language
+             * @default en
+             * @enum {string}
+             */
+            doctor_language: "en" | "kn" | "hi";
+            /**
+             * Patient Language
+             * @description null = auto-detect each patient turn
+             */
+            patient_language?: ("en" | "kn" | "hi") | null;
+            /** Patient Id */
+            patient_id?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string | null;
+            /** Patient Id */
+            patient_id: string | null;
+            /** Doctor Language */
+            doctor_language: string;
+            /** Patient Language */
+            patient_language: string | null;
+            /** Auto Detect */
+            auto_detect: boolean;
+            /** Status */
+            status: string;
+            /** Turn Count */
+            turn_count: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Consent Missing
+             * @default []
+             */
+            consent_missing: string[];
+        };
+        /** SessionUpdate */
+        SessionUpdate: {
+            /** Doctor Language */
+            doctor_language?: ("en" | "kn" | "hi") | null;
+            /** Patient Language */
+            patient_language?: ("en" | "kn" | "hi") | null;
+            /** Auto Detect */
+            auto_detect?: boolean | null;
+        };
+        /** TextTurnRequest */
+        TextTurnRequest: {
+            /**
+             * Speaker Role
+             * @enum {string}
+             */
+            speaker_role: "doctor" | "patient";
+            /** Text */
+            text: string;
+            /** Language */
+            language?: ("en" | "kn" | "hi") | null;
+        };
         /** TimelineEvent */
         TimelineEvent: {
             /**
@@ -1229,6 +1635,87 @@ export interface components {
             /** Expires In */
             expires_in: number;
             user: components["schemas"]["MeResponse"];
+        };
+        /** TranscriptOut */
+        TranscriptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sequence */
+            sequence: number;
+            /** Speaker Role */
+            speaker_role: string;
+            /** Input Mode */
+            input_mode: string;
+            /** Language */
+            language: string;
+            /** Language Confidence */
+            language_confidence: number | null;
+            /** Text */
+            text: string;
+            /** Corrected Text */
+            corrected_text: string | null;
+            /** Asr Confidence */
+            asr_confidence: number | null;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Provider */
+            provider: string | null;
+            /** Is Mock */
+            is_mock: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TranslationOut */
+        TranslationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Source Language */
+            source_language: string;
+            /** Target Language */
+            target_language: string;
+            /** Translated Text */
+            translated_text: string;
+            /** Corrected Text */
+            corrected_text: string | null;
+            /** Back Translation */
+            back_translation: string | null;
+            /** Confidence */
+            confidence: number | null;
+            /** Confidence Band */
+            confidence_band: string;
+            /** Warnings */
+            warnings: components["schemas"]["Warning"][];
+            /** Protected Terms */
+            protected_terms: components["schemas"]["ProtectedTerm"][];
+            /** Provider */
+            provider: string | null;
+            /** Is Mock */
+            is_mock: boolean;
+        };
+        /** TurnOut */
+        TurnOut: {
+            transcript: components["schemas"]["TranscriptOut"];
+            translation: components["schemas"]["TranslationOut"] | null;
+            /** Audio Url */
+            audio_url?: string | null;
+            /** Tts Error */
+            tts_error?: string | null;
+            /**
+             * Latency Ms
+             * @default {}
+             */
+            latency_ms: {
+                [key: string]: number;
+            };
         };
         /** UserOut */
         UserOut: {
@@ -1273,6 +1760,17 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Warning */
+        Warning: {
+            /** Code */
+            code: string;
+            /** Severity */
+            severity: string;
+            /** Message */
+            message: string;
+            /** Detail */
+            detail?: string | null;
+        };
         /** Widget */
         Widget: {
             /** Key */
@@ -1291,6 +1789,15 @@ export interface components {
              * @enum {string}
              */
             unit: "count" | "requests";
+        };
+        /** WsTicket */
+        WsTicket: {
+            /** Ticket */
+            ticket: string;
+            /** Expires In */
+            expires_in: number;
+            /** Url */
+            url: string;
         };
     };
     responses: never;
@@ -2542,6 +3049,538 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilitiesResponse"];
+                };
+            };
+        };
+    };
+    languages_api_v1_translation_languages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageCoverage"][];
+                };
+            };
+        };
+    };
+    consent_notices_api_v1_translation_consent_notice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentNotice"][];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_translation_sessions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_session_api_v1_translation_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_translation_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_session_api_v1_translation_sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_api_v1_translation_sessions__session_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_v1_translation_sessions__session_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_api_v1_translation_sessions__session_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_consent_api_v1_translation_sessions__session_id__consent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ws_ticket_api_v1_translation_sessions__session_id__ws_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WsTicket"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    text_turn_api_v1_translation_sessions__session_id__text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_turn_api_v1_translation_sessions__session_id__process_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_audio_turn_api_v1_translation_sessions__session_id__process_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcript_api_v1_translation_sessions__session_id__transcript_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_transcript_api_v1_translation_transcripts__transcript_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transcript_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_translation_api_v1_translation_translations__translation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                translation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    translation_audio_api_v1_translation_translations__translation_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                translation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
+                    "audio/wav": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

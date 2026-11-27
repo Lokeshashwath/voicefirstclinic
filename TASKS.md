@@ -3,7 +3,7 @@
 Update this file as work progresses. Detailed sub-tasks live in each phase build file.
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason)
 
-**Current phase:** Phase 1: Foundation, implemented on branch `phase-1-foundation` and awaiting owner review. Next: Phase 2.
+**Current phase:** Phase 2: Voice translator, implemented on branch `phase-2-translator` (built on `phase-1-foundation`). It runs on mocks until `SARVAM_API_KEY` is set. Workflow A acceptance with real Sarvam audio is pending the key.
 
 ## Phase 0: Planning
 - [x] Master specification reviewed
@@ -26,15 +26,16 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [ ] Phase 1 follow-ups: wire `next-intl` (Kannada/Hindi UI strings), role-editing UI for staff (API exists), patient merge workflow (column exists)
 
 ## Phase 2: Standalone Voice Translator (Priority 1) → [build file](docs/phases/PHASE_2_VOICE_TRANSLATION.md)
-- [ ] 2.0 Golden set + ≥2 candidate adapters per capability + eval → ADR-0013 provider selection
-- [ ] 2.1 Translation/audio/transcript/consent tables + retention purge
-- [ ] 2.2 Real ASR, LangID, MT, TTS adapters (kn/en/hi)
-- [ ] 2.3 Medical-term safety layer + confidence/warnings
-- [ ] 2.4 Realtime WS gateway + VAD + pipeline + degradation
-- [ ] 2.5 REST endpoints (sessions, process, text, corrections, replay, glossary)
-- [ ] 2.6 Live Translator UI
-- [ ] 2.7 Tests incl. E2E with fake audio; eval thresholds
-- [ ] Workflow A accepted with real providers → tag `v0.2.0`
+- [~] 2.0 Owner chose Sarvam AI (ADR-0013). Synthetic golden set + eval harness (`python -m app.ai.eval mt|asr`) built. Live eval pending the API key
+- [x] 2.1 Translation/audio/transcript/consent tables (migration 0002, RLS). Audio is not stored, so there is nothing to purge yet
+- [x] 2.2 Sarvam adapters: ASR, LangID, MT, TTS (tested against a documented-shape fake; live test pending key)
+- [x] 2.3 Medical-term safety layer: numeric/dose fidelity, medicine names, back-translation confidence, warnings
+- [x] 2.4 WebSocket gateway, turn pipeline, graceful degradation (TTS failure keeps text). Server-side VAD/hands-free mode not built: push-to-talk turns only
+- [x] 2.5 REST endpoints (sessions, consent, process, text, transcript, corrections, replay). Glossary deferred
+- [x] 2.6 Live Translator UI (consent, mic select, turn buttons + shortcuts, REC indicator, bubbles, warnings, replay, correction, pause/end, history)
+- [x] 2.7 Tests: 123 backend, 24 frontend, Playwright E2E with fake microphone. Eval thresholds to be set from the first live run
+- [ ] Workflow A accepted with real providers (needs SARVAM_API_KEY + Sarvam data settings) → tag `v0.2.0`
+- [ ] Phase 2 follow-ups: hands-free VAD mode, glossary, next-intl UI strings, native-speaker review of the kn/hi consent notice and golden set
 
 ## Phase 3: AI Medical Scribe (Priority 2) → [build file](docs/phases/PHASE_3_MEDICAL_SCRIBE.md)
 - [ ] 3.1 Encounter/consultation/note/version/document tables + ClinicalDocumentService
@@ -80,7 +81,9 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 
 ## Decisions for the owner to confirm
 - [ ] Product/brand name and domain (working name: "AI Clinical Copilot")
-- [ ] Which AI vendors to trial in Phase 2 (accounts and API keys for ≥2 per capability)
+- [x] AI vendor for Phase 2: **Sarvam AI** (owner decision 2026-11-27)
+- [ ] Provide `SARVAM_API_KEY` (add it to `.env`; never paste it in chat or commit it)
+- [ ] Sarvam workspace: set Model API retention to 0 days, turn model training off, request the DPA (ADR-0013)
 - [ ] LLM vendor and data-retention terms acceptable for clinical data
 - [ ] Licensed drug-interaction data source (Phase 4)
 - [ ] VPS provider and region (data residency in India?)

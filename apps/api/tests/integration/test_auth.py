@@ -151,7 +151,7 @@ async def test_logout_revokes_session(client: AsyncClient) -> None:
 
 async def test_tampered_token_rejected(client: AsyncClient, doctor: Account) -> None:
     head, payload, sig = doctor.access_token.split(".")
-    tampered = f"{head}.{payload}.{sig[:-2]}AA"
+    tampered = f"{head}.{payload}.{sig[10:]}{sig[:10]}"  # rotated: always a different signature
     r = await client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {tampered}"})
     assert r.status_code == 401
 

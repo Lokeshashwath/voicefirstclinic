@@ -1,0 +1,540 @@
+"""Two-way translation pipeline (ARCHITECTURE.md § 5.1).
+
+One turn = speech (or typed text) from the doctor or the patient:
+  ASR (with language auto-detect when needed) -> MT -> medical-term checks -> back-translation
+  confidence -> persist (originals immutable) -> TTS for the listener (cached 24 h, encrypted).
+
+Translation works without a registered patient and without any EHR (standalone mode). This module
+must not import the patients or integrations modules.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Literal
+
+import structlog
+from redis.exceptions import RedisError
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.ai import service as ai
+from app.ai.interfaces import ASRHints, AudioInput, Capability, ProviderError, VoiceSpec
+from app.ai.safety.quality import assess
+from app.ai.safety.terms import DRUG_LEXICON, check_translation
+from app.ai.service import AICallContext
+from app.core.config import get_settings
+from app.core.crypto import decrypt_bytes, encrypt_bytes
+from app.core.db import utcnow
+from app.core.errors import AppError, Conflict, NotFound, ProviderUnavailable
+from app.core.redis import get_redis
+from app.core.tenancy import TenantRepository
+from app.modules.consent import service as consent
+from app.modules.translation.models import AudioSession, Transcript, Translation, TranslationSession
+from app.modules.translation.schemas import (
+    ProtectedTerm,
+    SessionCreate,
+    TranscriptOut,
+    TranslationOut,
+    TurnOut,
+    Warning,
+)
+
+log = structlog.get_logger(__name__)
+
+TTS_TTL_SECONDS = 24 * 3600
+MAX_TURN_AUDIO_MS = 60_000
+AUDIO_CONSENT: list[consent.Purpose] = ["audio_recording", "ai_processing"]
+TEXT_CONSENT: list[consent.Purpose] = ["ai_processing"]
+
+# Medical vocabulary hints for ASR (vendors that support key-term boosting use the first 50).
+ASR_KEYTERMS = sorted(d.title() for d in DRUG_LEXICON if " " not in d)[:50]
+
+
+class ConsentRequired(AppError):
+    status_code, code, title = 409, "consent_required", "Patient consent is required"
+
+
+class SessionRepository(TenantRepository[TranslationSession]):
+    model = TranslationSession
+
+
+# --- sessions --------------------------------------------------------------------------------------
+
+
+async def create_session(
+    session: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, data: SessionCreate
+) -> TranslationSession:
+    if data.patient_id is not None:
+        found = (
+            await session.execute(
+                text("SELECT 1 FROM patients WHERE id = :id AND deleted_at IS NULL"), {"id": data.patient_id}
+            )
+        ).first()  # RLS keeps this inside the tenant
+        if not found:
+            raise NotFound("Patient not found")
+    row = TranslationSession(
+        organization_id=org_id,
+        created_by=user_id,
+        patient_id=data.patient_id,
+        title=data.title,
+        doctor_language=data.doctor_language,
+        patient_language=data.patient_language,
+        auto_detect=data.auto_detect,
+        status="active",
+        started_at=utcnow(),
+    )
+    session.add(row)
+    await session.flush()
+    await session.refresh(row)
+    return row
+
+
+async def get_session(
+    session: AsyncSession, org_id: uuid.UUID, session_id: uuid.UUID, *, for_update: bool = False
+) -> TranslationSession:
+    row = await SessionRepository(session, org_id).get(session_id, for_update=for_update)
+    if row is None:
+        raise NotFound("Translation session not found")
+    return row
+
+
+async def missing_consent(session: AsyncSession, ts: TranslationSession) -> list[str]:
+    return await consent.missing_purposes(
+        session,
+        organization_id=ts.organization_id,
+        purposes=AUDIO_CONSENT,
+        translation_session_id=ts.id,
+        patient_id=ts.patient_id,
+    )
+
+
+async def set_status(
+    session: AsyncSession, ts: TranslationSession, status: Literal["active", "paused", "ended"]
+) -> None:
+    if ts.status == "ended":
+        raise Conflict("This session has ended.")
+    ts.status = status
+    if status == "ended":
+        ts.ended_at = utcnow()
+
+
+# --- the pipeline ----------------------------------------------------------------------------------
+
+
+@dataclass
+class TurnInput:
+    speaker_role: Literal["doctor", "patient"]
+    audio: AudioInput | None = None
+    text: str | None = None
+    language: str | None = None  # explicit override for this turn
+    mock_transcript: str | None = None  # dev/test only, honoured by mock ASR
+
+
+@dataclass
+class _Timer:
+    marks: dict[str, int] = field(default_factory=dict)
+
+    async def run(self, name: str, coro):  # type: ignore[no-untyped-def]
+        started = time.perf_counter()
+        try:
+            return await coro
+        finally:
+            self.marks[name] = int((time.perf_counter() - started) * 1000)
+
+
+async def _last_patient_language(session: AsyncSession, ts: TranslationSession) -> str | None:
+    return (
+        await session.execute(
+            select(Transcript.language)
+            .where(Transcript.translation_session_id == ts.id, Transcript.speaker_role == "patient")
+            .order_by(Transcript.sequence.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+def _ctx(
+    session: AsyncSession, ts: TranslationSession, user_id: uuid.UUID, task: str, language: str | None
+) -> AICallContext:
+    return AICallContext(
+        organization_id=ts.organization_id,
+        user_id=user_id,
+        session=session,
+        task=task,
+        language=language,
+        resource_type="translation_session",
+        resource_id=ts.id,
+    )
+
+
+def _provider_error(exc: ProviderError, what: str) -> AppError:
+    log.warning("translation_provider_failure", stage=what, kind=exc.kind, provider=exc.provider)
+    if exc.kind in ("transient", "rate_limited", "auth"):
+        return ProviderUnavailable(f"The {what} service is temporarily unavailable. Please try again.")
+    return AppError(f"The {what} service could not process this input.")
+
+
+async def process_turn(
+    session: AsyncSession, ts: TranslationSession, user_id: uuid.UUID, turn: TurnInput
+) -> TurnOut:
+    if ts.status != "active":
+        raise Conflict("The session is paused or has ended. Resume it to continue.")
+    missing = await consent.missing_purposes(
+        session,
+        organization_id=ts.organization_id,
+        purposes=AUDIO_CONSENT if turn.audio is not None else TEXT_CONSENT,
+        translation_session_id=ts.id,
+        patient_id=ts.patient_id,
+    )
+    if missing:
+        raise ConsentRequired("Record the patient's consent before translating.", extra={"missing": missing})
+    if turn.audio is not None and turn.audio.duration_ms > MAX_TURN_AUDIO_MS:
+        raise AppError("This turn is longer than 60 seconds. Pause between sentences and try again.")
+
+    timer = _Timer()
+    patient_side = turn.speaker_role == "patient"
+    detect = patient_side and ts.auto_detect and turn.language is None
+    source: str | None = turn.language or (
+        None if detect else (ts.patient_language if patient_side else ts.doctor_language)
+    )
+
+    # 1. Speech -> text (or typed text), with language detection where needed
+    language_confidence: float | None = None
+    asr_meta = None
+    if turn.audio is not None:
+        try:
+            asr = await timer.run(
+                "asr",
+                ai.call(
+                    Capability.ASR,
+                    lambda p: p.transcribe(
+                        turn.audio,
+                        source,
+                        ASRHints(phrases=ASR_KEYTERMS, mock_transcript=turn.mock_transcript),
+                    ),
+                    ctx=_ctx(session, ts, user_id, "translation_asr", source),
+                    key=source,
+                ),
+            )
+        except ProviderError as exc:
+            raise _provider_error(exc, "speech recognition") from exc
+        source_text, asr_meta = asr.text.strip(), asr.meta
+        source = source or asr.language
+        language_confidence = asr.language_confidence
+        asr_confidence = asr.confidence
+    else:
+        source_text, asr_confidence = (turn.text or "").strip(), None
+        if source is None:
+            try:
+                lid = await timer.run(
+                    "langid",
+                    ai.call(
+                        Capability.LANGID,
+                        lambda p: p.detect_text(source_text, get_settings().languages),
+                        ctx=_ctx(session, ts, user_id, "translation_langid", None),
+                    ),
+                )
+            except ProviderError as exc:
+                raise _provider_error(exc, "language detection") from exc
+            source, language_confidence = lid.language, lid.confidence
+    if not source_text:
+        raise AppError("No speech was recognised. Please speak again, closer to the microphone.")
+    if source not in get_settings().languages:
+        raise AppError(
+            f"The detected language ({source}) is not enabled. Select the patient's language manually."
+        )
+
+    # 2. Target language
+    target: str | None
+    if patient_side:
+        target = ts.doctor_language
+    else:
+        target = ts.patient_language or await _last_patient_language(session, ts)
+        if target is None:
+            raise AppError(
+                "The patient's language is not known yet. Let the patient speak first, or select it."
+            )
+    assert source is not None
+
+    # 3. Persist the transcript (original text is immutable)
+    locked = await get_session(session, ts.organization_id, ts.id, for_update=True)
+    locked.turn_count += 1
+    audio_row = None
+    if turn.audio is not None:
+        audio_row = AudioSession(
+            organization_id=ts.organization_id,
+            translation_session_id=ts.id,
+            purpose="translation",
+            codec=turn.audio.encoding,
+            sample_rate_hz=turn.audio.sample_rate_hz,
+            duration_ms=turn.audio.duration_ms,
+            size_bytes=len(turn.audio.data),
+            retained=False,
+        )
+        session.add(audio_row)
+        await session.flush()
+    transcript = Transcript(
+        organization_id=ts.organization_id,
+        translation_session_id=ts.id,
+        audio_session_id=audio_row.id if audio_row else None,
+        sequence=locked.turn_count,
+        speaker_role=turn.speaker_role,
+        input_mode="voice" if turn.audio is not None else "text",
+        language=source,
+        language_confidence=language_confidence,
+        text=source_text,
+        end_ms=turn.audio.duration_ms if turn.audio else None,
+        asr_confidence=asr_confidence,
+        provider=asr_meta.provider if asr_meta else None,
+        model=asr_meta.model if asr_meta else None,
+        is_mock=bool(asr_meta and asr_meta.is_mock),
+        created_by=user_id,
+    )
+    session.add(transcript)
+    await session.flush()
+
+    # 4. Translate + safety checks + back-translation confidence
+    translation_row: Translation | None = None
+    audio_url: str | None = None
+    tts_error: str | None = None
+    if source == target:
+        translated_text, mt_meta, back = source_text, None, source_text
+    else:
+        try:
+            mt = await timer.run(
+                "mt",
+                ai.call(
+                    Capability.MT,
+                    lambda p: p.translate(source_text, source, target, None),
+                    ctx=_ctx(session, ts, user_id, "translation_mt", f"{source}-{target}"),
+                    key=f"{source}-{target}",
+                ),
+            )
+        except ProviderError as exc:
+            raise _provider_error(exc, "translation") from exc
+        translated_text, mt_meta = mt.text.strip(), mt.meta
+        back = None
+        if get_settings().translation_back_translation:
+            try:
+                bt = await timer.run(
+                    "back_translation",
+                    ai.call(
+                        Capability.MT,
+                        lambda p: p.translate(translated_text, target, source, None),
+                        ctx=_ctx(session, ts, user_id, "translation_back", f"{target}-{source}"),
+                        key=f"{target}-{source}",
+                    ),
+                )
+                back = bt.text.strip()
+            except ProviderError:
+                back = None  # confidence falls back to "medium at most"
+    terms = check_translation(source_text, translated_text)
+    confidence = assess(
+        source=source_text,
+        back_translation=back if source != target else source_text,
+        term_warnings=terms.warnings,
+        language_confidence=language_confidence,
+    )
+    translation_row = Translation(
+        organization_id=ts.organization_id,
+        transcript_id=transcript.id,
+        source_language=source,
+        target_language=target,
+        translated_text=translated_text,
+        back_translation=back if source != target else None,
+        confidence=confidence.score,
+        confidence_band=confidence.band,
+        warnings=[w.as_dict() for w in confidence.warnings],
+        protected_terms=[{"kind": t.kind, "text": t.text} for t in terms.protected_terms],
+        provider=mt_meta.provider if mt_meta else None,
+        model=mt_meta.model if mt_meta else None,
+        is_mock=bool(mt_meta and mt_meta.is_mock),
+    )
+    session.add(translation_row)
+    await session.flush()
+
+    # 5. Speech for the listener (failure here never loses the text)
+    try:
+        await timer.run("tts", synthesize_and_cache(session, ts, user_id, translation_row))
+        audio_url = audio_url_for(translation_row.id)
+    except (ProviderError, RedisError) as exc:
+        tts_error = "Spoken translation is unavailable right now; the text translation is shown."
+        log.warning("tts_failed", error_type=type(exc).__name__)
+
+    return TurnOut(
+        transcript=transcript_out(transcript),
+        translation=translation_out(translation_row),
+        audio_url=audio_url,
+        tts_error=tts_error,
+        latency_ms=timer.marks,
+    )
+
+
+# --- speech output cache ------------------------------------------------------------------------------
+
+
+def audio_url_for(translation_id: uuid.UUID) -> str:
+    return f"/api/v1/translation/translations/{translation_id}/audio"
+
+
+def _tts_key(org_id: uuid.UUID, translation_id: uuid.UUID) -> str:
+    return f"tts:{org_id}:{translation_id}"
+
+
+async def synthesize_and_cache(
+    session: AsyncSession, ts: TranslationSession, user_id: uuid.UUID, translation: Translation
+) -> tuple[bytes, str]:
+    tts = await ai.call(
+        Capability.TTS,
+        lambda p: p.synthesize(translation.effective_text, translation.target_language, VoiceSpec(), "mp3"),
+        ctx=_ctx(session, ts, user_id, "translation_tts", translation.target_language),
+        key=translation.target_language,
+    )
+    mime = "audio/wav" if tts.encoding == "wav" else "audio/mpeg"
+    blob = mime.encode() + b"\n" + encrypt_bytes(tts.audio, associated_data=str(translation.id).encode())
+    await get_redis().set(_tts_key(ts.organization_id, translation.id), blob.hex(), ex=TTS_TTL_SECONDS)
+    return tts.audio, mime
+
+
+async def get_audio(
+    session: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, translation_id: uuid.UUID
+) -> tuple[bytes, str]:
+    translation, _ = await get_translation(session, org_id, translation_id)
+    cached = await get_redis().get(_tts_key(org_id, translation_id))
+    if cached:
+        raw = bytes.fromhex(cached)
+        mime, _, blob = raw.partition(b"\n")
+        return decrypt_bytes(blob, associated_data=str(translation_id).encode()), mime.decode()
+    ts_id = (
+        await session.execute(
+            select(Transcript.translation_session_id).where(Transcript.id == translation.transcript_id)
+        )
+    ).scalar_one()
+    ts = await get_session(session, org_id, ts_id)  # type: ignore[arg-type]
+    try:
+        return await synthesize_and_cache(session, ts, user_id, translation)
+    except ProviderError as exc:
+        raise _provider_error(exc, "speech") from exc
+
+
+# --- reads & corrections ------------------------------------------------------------------------------
+
+
+async def get_translation(
+    session: AsyncSession, org_id: uuid.UUID, translation_id: uuid.UUID
+) -> tuple[Translation, Transcript]:
+    row = (
+        await session.execute(
+            select(Translation, Transcript)
+            .join(Transcript, Transcript.id == Translation.transcript_id)
+            .where(Translation.organization_id == org_id, Translation.id == translation_id)
+        )
+    ).first()
+    if row is None:
+        raise NotFound("Translation not found")
+    return row[0], row[1]
+
+
+async def get_transcript_row(
+    session: AsyncSession, org_id: uuid.UUID, transcript_id: uuid.UUID
+) -> Transcript:
+    row = (
+        await session.execute(
+            select(Transcript).where(Transcript.organization_id == org_id, Transcript.id == transcript_id)
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise NotFound("Transcript not found")
+    return row
+
+
+async def list_turns(session: AsyncSession, ts: TranslationSession) -> list[TurnOut]:
+    rows = (
+        await session.execute(
+            select(Transcript, Translation)
+            .outerjoin(Translation, Translation.transcript_id == Transcript.id)
+            .where(
+                Transcript.organization_id == ts.organization_id, Transcript.translation_session_id == ts.id
+            )
+            .order_by(Transcript.sequence)
+        )
+    ).all()
+    return [
+        TurnOut(
+            transcript=transcript_out(t),
+            translation=translation_out(tr) if tr else None,
+            audio_url=audio_url_for(tr.id) if tr else None,
+        )
+        for t, tr in rows
+    ]
+
+
+def transcript_out(t: Transcript) -> TranscriptOut:
+    return TranscriptOut(
+        id=t.id,
+        sequence=t.sequence,
+        speaker_role=t.speaker_role,
+        input_mode=t.input_mode,
+        language=t.language,
+        language_confidence=t.language_confidence,
+        text=t.text,
+        corrected_text=t.corrected_text,
+        asr_confidence=t.asr_confidence,
+        duration_ms=t.end_ms,
+        provider=t.provider,
+        is_mock=t.is_mock,
+        created_at=t.created_at,
+    )
+
+
+def translation_out(tr: Translation) -> TranslationOut:
+    return TranslationOut(
+        id=tr.id,
+        source_language=tr.source_language,
+        target_language=tr.target_language,
+        translated_text=tr.translated_text,
+        corrected_text=tr.corrected_text,
+        back_translation=tr.back_translation,
+        confidence=tr.confidence,
+        confidence_band=tr.confidence_band,
+        warnings=[Warning.model_validate(w) for w in tr.warnings],
+        protected_terms=[ProtectedTerm.model_validate(p) for p in tr.protected_terms],
+        provider=tr.provider,
+        is_mock=tr.is_mock,
+    )
+
+
+async def correct_translation(
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    user_id: uuid.UUID,
+    translation_id: uuid.UUID,
+    corrected: str | None,
+) -> Translation:
+    translation, _ = await get_translation(session, org_id, translation_id)
+    translation.corrected_text = corrected
+    translation.corrected_by = user_id if corrected else None
+    translation.corrected_at = utcnow() if corrected else None
+    # Spoken output must match what the doctor approved: drop the cached audio.
+    try:
+        await get_redis().delete(_tts_key(org_id, translation_id))
+    except RedisError:
+        log.warning("tts_cache_invalidate_failed")
+    return translation
+
+
+async def correct_transcript(
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    user_id: uuid.UUID,
+    transcript_id: uuid.UUID,
+    corrected: str | None,
+) -> Transcript:
+    transcript = await get_transcript_row(session, org_id, transcript_id)
+    transcript.corrected_text = corrected
+    transcript.corrected_by = user_id if corrected else None
+    transcript.corrected_at = utcnow() if corrected else None
+    return transcript

@@ -1,0 +1,22 @@
+{
+  "_note": "Synthetic clinical utterances for provider evaluation. No real patients. Kannada and Hindi lines are DRAFTS written for testing: have native speakers review them before treating any metric as a quality bar. Metrics that need no reference (numeric fidelity, medicine-name preservation, back-translation) are the primary safety signals.",
+  "items": [
+    {"id": "en-01", "lang": "en", "speaker": "doctor", "text": "Take Paracetamol 650 mg twice daily after food for 3 days."},
+    {"id": "en-02", "lang": "en", "speaker": "doctor", "text": "How many days have you had fever?"},
+    {"id": "en-03", "lang": "en", "speaker": "doctor", "text": "Do you have any allergy to Amoxicillin or other medicines?"},
+    {"id": "en-04", "lang": "en", "speaker": "doctor", "text": "Your blood pressure is 140/90. Take Amlodipine 5 mg once daily."},
+    {"id": "en-05", "lang": "en", "speaker": "doctor", "text": "Drink ORS after every loose stool and come back if the vomiting continues."},
+    {"id": "en-06", "lang": "en", "speaker": "doctor", "text": "Use the Salbutamol inhaler, 2 puffs when you feel breathless."},
+    {"id": "en-07", "lang": "en", "speaker": "doctor", "text": "Stop Metformin 500 mg and check your sugar after 2 weeks."},
+    {"id": "en-08", "lang": "en", "speaker": "doctor", "text": "Is the pain in your chest, stomach or back?"},
+    {"id": "kn-01", "lang": "kn", "speaker": "patient", "text": "ನನಗೆ ಮೂರು ದಿನದಿಂದ ಜ್ವರ ಇದೆ."},
+    {"id": "kn-02", "lang": "kn", "speaker": "patient", "text": "ನಾನು ದಿನಕ್ಕೆ 2 ಬಾರಿ Metformin 500 mg ತೆಗೆದುಕೊಳ್ಳುತ್ತೇನೆ."},
+    {"id": "kn-03", "lang": "kn", "speaker": "patient", "text": "ನನಗೆ ತಲೆ ನೋವು ಮತ್ತು ವಾಂತಿ ಆಗುತ್ತಿದೆ."},
+    {"id": "kn-04", "lang": "kn", "speaker": "patient", "text": "ನನಗೆ Penicillin ಅಲರ್ಜಿ ಇದೆ."},
+    {"id": "kn-05", "lang": "kn", "speaker": "patient", "text": "ಎದೆಯಲ್ಲಿ ನೋವು 2 ಗಂಟೆಯಿಂದ ಇದೆ."},
+    {"id": "hi-01", "lang": "hi", "speaker": "patient", "text": "मुझे 3 दिन से बुखार है।"},
+    {"id": "hi-02", "lang": "hi", "speaker": "patient", "text": "मैं रोज़ Amlodipine 5 mg लेता हूँ।"},
+    {"id": "hi-03", "lang": "hi", "speaker": "patient", "text": "मुझे सांस लेने में तकलीफ़ होती है।"},
+    {"id": "hi-04", "lang": "hi", "speaker": "patient", "text": "मेरा शुगर 250 आया था।"}
+  ]
+}

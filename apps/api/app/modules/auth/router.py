@@ -30,9 +30,10 @@ REFRESH_COOKIE = "cc_refresh"
 CSRF_COOKIE = "cc_csrf"
 REFRESH_PATH = "/api/v1/auth"
 
-_strict = rate_limit("auth_strict", limit=5, window_seconds=60)
-_login = rate_limit("auth_login", limit=10, window_seconds=60)
-_register = rate_limit("auth_register", limit=5, window_seconds=3600)
+_settings = get_settings()
+_strict = rate_limit("auth_strict", limit=_settings.rate_limit_auth_strict_per_minute, window_seconds=60)
+_login = rate_limit("auth_login", limit=_settings.rate_limit_login_per_minute, window_seconds=60)
+_register = rate_limit("auth_register", limit=_settings.rate_limit_register_per_hour, window_seconds=3600)
 
 
 def _set_session_cookies(response: Response, refresh_token: str) -> None:

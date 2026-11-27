@@ -22,7 +22,7 @@ from app.core.config import get_settings
 from app.core.db import set_tenant, utcnow
 from app.core.email import send_email
 from app.core.errors import AppError, Unauthorized
-from app.core.rate_limit import client_ip
+from app.core.rate_limit import client_ip_address
 from app.core.security import (
     create_access_token,
     hash_password,
@@ -258,7 +258,7 @@ async def _new_session(
         family_id=family_id or uuid.uuid4(),
         refresh_token_hash=hash_token(raw_refresh),
         user_agent=(request.headers.get("user-agent") or "")[:400] or None,
-        ip=client_ip(request),
+        ip=client_ip_address(request),
         last_used_at=utcnow(),
         expires_at=utcnow() + timedelta(days=settings.refresh_token_ttl_days),
     )

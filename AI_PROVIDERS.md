@@ -131,6 +131,16 @@ interface (Phase 4) wraps a validated, licensed source. With no source configure
 says "Interaction check unavailable: no validated source configured". It never shows
 "no interactions found".
 
+## 4a. Implemented adapters
+
+| Adapter | Capabilities | Status |
+|---|---|---|
+| `mock` | all six | Development only, labelled everywhere, refused in production |
+| `sarvam` | ASR (`saaras:v4`), language ID (text), MT (`mayura:v1`), TTS (`bulbul:v4-flash`) | Phase 2. See [ADR-0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) for configuration, limits and the data-handling actions required before real patient data |
+
+To route a capability to Sarvam: `AI_ASR_PROVIDER=sarvam` (and/or `AI_LANGID_PROVIDER`, `AI_MT_PROVIDER`,
+`AI_TTS_PROVIDER`) plus `SARVAM_API_KEY`. Startup fails with a clear message if a routed adapter has no key.
+
 ## 5. Development-only mock providers
 
 `app/ai/adapters/mock/` implements every interface deterministically for tests and local dev:

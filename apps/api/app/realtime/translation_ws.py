@@ -1,0 +1,299 @@
+"""WebSocket gateway for live translation (ADR-0008, protocol in API_DOCUMENTATION.md).
+
+Client -> server: binary PCM16LE mono 16 kHz frames for the current turn, plus JSON control messages
+  {"type":"turn.start","speaker_role":"patient","language":"kn"|null}, {"type":"turn.end"},
+  {"type":"turn.cancel"}, {"type":"text","speaker_role":..,"text":..},
+  {"type":"session.pause"|"session.resume"},
+  {"type":"ping"}
+Server -> client: session.ready, turn.started, turn.processing, transcript.final, translation.final,
+  tts.ready, error, session.status, pong
+
+Auth: one-time 60 s ticket from POST /translation/sessions/{id}/ws-ticket (no tokens in URLs or logs).
+Turns are processed sequentially in the background so audio capture of the next turn never blocks.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import uuid
+from typing import Any
+
+import structlog
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from sqlalchemy import select
+
+from app.ai.interfaces import AudioInput
+from app.ai.registry import get_routing
+from app.core.config import get_settings
+from app.core.db import get_sessionmaker, set_tenant
+from app.core.errors import AppError, ProviderUnavailable
+from app.core.redis import get_redis
+from app.modules.audit.service import audit
+from app.modules.translation import service
+from app.modules.users.models import User
+
+router = APIRouter()
+log = structlog.get_logger(__name__)
+
+SAMPLE_RATE = 16000
+MAX_TURN_BYTES = service.MAX_TURN_AUDIO_MS * SAMPLE_RATE * 2 // 1000
+MIN_TURN_BYTES = int(0.3 * SAMPLE_RATE * 2)  # 300 ms
+
+
+class _Connection:
+    def __init__(self, ws: WebSocket, user_id: uuid.UUID, org_id: uuid.UUID, session_id: uuid.UUID) -> None:
+        self.ws = ws
+        self.user_id = user_id
+        self.org_id = org_id
+        self.session_id = session_id
+        self.buffer = bytearray()
+        self.in_turn = False
+        self.speaker: str | None = None
+        self.language: str | None = None
+        self.mock_transcript: str | None = None
+        self.turn_id = 0
+        self.lock = asyncio.Lock()
+        self.tasks: set[asyncio.Task[None]] = set()
+        self.send_lock = asyncio.Lock()
+
+    async def send(self, payload: dict[str, Any]) -> None:
+        async with self.send_lock:
+            with contextlib.suppress(RuntimeError, WebSocketDisconnect):
+                await self.ws.send_json(payload)
+
+    async def error(
+        self, code: str, message: str, *, retryable: bool = False, turn_id: int | None = None
+    ) -> None:
+        await self.send(
+            {"type": "error", "code": code, "message": message, "retryable": retryable, "turn_id": turn_id}
+        )
+
+    def spawn(self, coro: Any) -> None:
+        task = asyncio.create_task(coro)
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    async def run_turn(self, turn_id: int, turn: service.TurnInput) -> None:
+        async with self.lock:  # strict turn order, one pipeline at a time per connection
+            await self.send({"type": "turn.processing", "turn_id": turn_id})
+            try:
+                async with get_sessionmaker()() as db:
+                    await set_tenant(db, self.org_id)
+                    ts = await service.get_session(db, self.org_id, self.session_id)
+                    out = await service.process_turn(db, ts, self.user_id, turn)
+                    await audit(
+                        db,
+                        action="translation.turn",
+                        organization_id=self.org_id,
+                        actor_user_id=self.user_id,
+                        resource_type="translation_session",
+                        resource_id=ts.id,
+                        patient_id=ts.patient_id,
+                        metadata={
+                            "mode": "voice_ws" if turn.audio else "text_ws",
+                            "speaker": turn.speaker_role,
+                        },
+                    )
+                    await db.commit()
+            except AppError as exc:
+                await self.error(
+                    exc.code, exc.detail, retryable=isinstance(exc, ProviderUnavailable), turn_id=turn_id
+                )
+                return
+            except Exception:  # never leak internals; log and tell the user
+                log.exception("translation_turn_failed")
+                await self.error(
+                    "internal_error",
+                    "Something went wrong with this turn. Please try again.",
+                    retryable=True,
+                    turn_id=turn_id,
+                )
+                return
+            await self.send(
+                {
+                    "type": "transcript.final",
+                    "turn_id": turn_id,
+                    "transcript": out.transcript.model_dump(mode="json"),
+                }
+            )
+            if out.translation:
+                await self.send(
+                    {
+                        "type": "translation.final",
+                        "turn_id": turn_id,
+                        "translation": out.translation.model_dump(mode="json"),
+                        "latency_ms": out.latency_ms,
+                    }
+                )
+            if out.audio_url and out.translation:
+                await self.send(
+                    {
+                        "type": "tts.ready",
+                        "turn_id": turn_id,
+                        "translation_id": str(out.translation.id),
+                        "audio_url": out.audio_url,
+                        "speaker_role": turn.speaker_role,
+                    }
+                )
+            elif out.tts_error:
+                await self.error("tts_unavailable", out.tts_error, retryable=True, turn_id=turn_id)
+
+
+async def _authenticate(
+    ws: WebSocket, session_id: uuid.UUID, ticket: str
+) -> tuple[uuid.UUID, uuid.UUID] | None:
+    origin = ws.headers.get("origin")
+    settings = get_settings()
+    if origin and origin not in settings.origins:
+        return None
+    raw = await get_redis().getdel(f"wsticket:{ticket}") if ticket else None
+    if not raw:
+        return None
+    data = json.loads(raw)
+    if data.get("session_id") != str(session_id):
+        return None
+    user_id, org_id = uuid.UUID(data["user_id"]), uuid.UUID(data["org_id"])
+    async with get_sessionmaker()() as db:
+        user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+        if user is None or user.status != "active" or user.organization_id != org_id:
+            return None
+    return user_id, org_id
+
+
+@router.websocket("/ws/translation/{session_id}")
+async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str = "") -> None:
+    auth = await _authenticate(ws, session_id, ticket)
+    if auth is None:
+        await ws.close(code=4401, reason="unauthorized")
+        return
+    await ws.accept()
+    conn = _Connection(ws, auth[0], auth[1], session_id)
+    structlog.contextvars.bind_contextvars(organization_id=str(conn.org_id), user_id=str(conn.user_id))
+
+    async with get_sessionmaker()() as db:
+        await set_tenant(db, conn.org_id)
+        ts = await service.get_session(db, conn.org_id, session_id)
+        paused = ts.status != "active"
+        await conn.send(
+            {
+                "type": "session.ready",
+                "session_id": str(ts.id),
+                "status": ts.status,
+                "doctor_language": ts.doctor_language,
+                "patient_language": ts.patient_language,
+                "auto_detect": ts.auto_detect,
+                "consent_missing": await service.missing_consent(db, ts),
+                "is_mock": get_routing().uses_mock(),
+                "sample_rate": SAMPLE_RATE,
+            }
+        )
+
+    try:
+        while True:
+            message = await ws.receive()
+            if message["type"] == "websocket.disconnect":
+                break
+            if message.get("bytes") is not None:
+                if conn.in_turn and not paused:
+                    conn.buffer.extend(message["bytes"])
+                    if len(conn.buffer) > MAX_TURN_BYTES:
+                        conn.in_turn = False
+                        conn.buffer.clear()
+                        await conn.error(
+                            "turn_too_long",
+                            "Turns are limited to 60 seconds. Please speak again.",
+                            turn_id=conn.turn_id,
+                        )
+                continue
+            try:
+                msg = json.loads(message.get("text") or "{}")
+            except json.JSONDecodeError:
+                await conn.error("bad_message", "Malformed message.")
+                continue
+            kind = msg.get("type")
+
+            if kind == "ping":
+                await conn.send({"type": "pong"})
+            elif kind == "turn.start":
+                if paused:
+                    await conn.error("session_paused", "The session is paused. Resume to continue.")
+                    continue
+                role = msg.get("speaker_role")
+                if role not in ("doctor", "patient"):
+                    await conn.error("bad_message", "speaker_role must be 'doctor' or 'patient'.")
+                    continue
+                language = msg.get("language")
+                if language is not None and language not in get_settings().languages:
+                    await conn.error("unsupported_language", f"Language '{language}' is not enabled.")
+                    continue
+                conn.turn_id += 1
+                conn.in_turn, conn.speaker, conn.language = True, role, language
+                conn.mock_transcript = (
+                    msg.get("mock_transcript") if not get_settings().is_production else None
+                )
+                conn.buffer.clear()
+                await conn.send({"type": "turn.started", "turn_id": conn.turn_id, "speaker_role": role})
+            elif kind == "turn.cancel":
+                conn.in_turn = False
+                conn.buffer.clear()
+            elif kind == "turn.end":
+                if not conn.in_turn:
+                    continue
+                conn.in_turn = False
+                pcm = bytes(conn.buffer)
+                conn.buffer.clear()
+                if len(pcm) < MIN_TURN_BYTES:
+                    await conn.error(
+                        "turn_too_short",
+                        "No speech captured. Hold the button while speaking.",
+                        turn_id=conn.turn_id,
+                    )
+                    continue
+                conn.spawn(
+                    conn.run_turn(
+                        conn.turn_id,
+                        service.TurnInput(
+                            speaker_role=conn.speaker,  # type: ignore[arg-type]
+                            audio=AudioInput(data=pcm, encoding="pcm16", sample_rate_hz=SAMPLE_RATE),
+                            language=conn.language,
+                            mock_transcript=conn.mock_transcript,
+                        ),
+                    )
+                )
+            elif kind == "text":
+                role, content = msg.get("speaker_role"), (msg.get("text") or "").strip()
+                if role not in ("doctor", "patient") or not content or len(content) > 2000:
+                    await conn.error("bad_message", "Send speaker_role and 1-2000 characters of text.")
+                    continue
+                conn.turn_id += 1
+                conn.spawn(
+                    conn.run_turn(
+                        conn.turn_id,
+                        service.TurnInput(speaker_role=role, text=content, language=msg.get("language")),
+                    )
+                )
+            elif kind in ("session.pause", "session.resume"):
+                new_status = "paused" if kind == "session.pause" else "active"
+                async with get_sessionmaker()() as db:
+                    await set_tenant(db, conn.org_id)
+                    ts = await service.get_session(db, conn.org_id, session_id, for_update=True)
+                    try:
+                        await service.set_status(db, ts, new_status)  # type: ignore[arg-type]
+                    except AppError as exc:
+                        await conn.error(exc.code, exc.detail)
+                        continue
+                    await db.commit()
+                paused = new_status == "paused"
+                conn.in_turn = False
+                conn.buffer.clear()
+                await conn.send({"type": "session.status", "status": new_status})
+            else:
+                await conn.error("bad_message", f"Unknown message type: {kind!r}")
+    except WebSocketDisconnect:
+        pass
+    finally:
+        # Let in-flight turns finish persisting (their sends are no-ops once closed).
+        if conn.tasks:
+            await asyncio.gather(*conn.tasks, return_exceptions=True)

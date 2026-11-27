@@ -1,0 +1,419 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Mic, MicOff, Pause, Play, Send, Square, Volume2, VolumeX } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { ErrorState } from "@/components/page-header";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { listMicrophones, MicCapture } from "@/lib/audio/mic-capture";
+import { cn } from "@/lib/utils";
+import { type ServerMessage, type SpeakerRole, TranslationSocket } from "@/lib/ws/translation-socket";
+
+import { ConsentPanel } from "./consent-panel";
+import { LANGUAGES } from "./languages";
+import { type TurnView, TurnBubble } from "./turn-bubble";
+import { useAudioQueue } from "./use-audio-queue";
+
+type Session = Schemas["SessionOut"];
+
+function useElapsed(running: boolean): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const started = Date.now();
+    const t = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 250);
+    return () => {
+      clearInterval(t);
+      setSeconds(0);
+    };
+  }, [running]);
+  return seconds;
+}
+
+export function LiveSession({ sessionId }: { sessionId: string }) {
+  const qc = useQueryClient();
+  const sessionQuery = useQuery({
+    queryKey: ["translation-session", sessionId],
+    queryFn: () => unwrap(api.GET("/api/v1/translation/sessions/{session_id}", {
+      params: { path: { session_id: sessionId } } })),
+  });
+  const history = useQuery({
+    queryKey: ["translation-transcript", sessionId],
+    queryFn: () => unwrap(api.GET("/api/v1/translation/sessions/{session_id}/transcript", {
+      params: { path: { session_id: sessionId } } })),
+  });
+
+  const session = sessionQuery.data;
+  if (sessionQuery.isPending || history.isPending) return <Skeleton className="h-96" />;
+  if (sessionQuery.isError) return <ErrorState message={errorMessage(sessionQuery.error)} />;
+  if (history.isError) return <ErrorState message={errorMessage(history.error)} />;
+  if (!session) return null;
+
+  if (session.consent_missing.length > 0 && session.status !== "ended") {
+    return (
+      <ConsentPanel sessionId={sessionId} patientLanguage={session.patient_language}
+        onRecorded={(s) => qc.setQueryData(["translation-session", sessionId], s)} />
+    );
+  }
+  return (
+    <Conversation
+      session={session}
+      initialTurns={history.data.map((t) => ({
+        key: t.transcript.id, speaker: t.transcript.speaker_role as SpeakerRole, status: "done" as const,
+        transcript: t.transcript, translation: t.translation ?? undefined, audioUrl: t.audio_url,
+      }))}
+      onSessionChange={(s) => qc.setQueryData(["translation-session", sessionId], s)}
+    />
+  );
+}
+
+function Conversation({
+  session,
+  initialTurns,
+  onSessionChange,
+}: {
+  session: Session;
+  initialTurns: TurnView[];
+  onSessionChange: (s: Session) => void;
+}) {
+  const [turns, setTurns] = useState<TurnView[]>(initialTurns);
+  const [connected, setConnected] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [active, setActive] = useState<SpeakerRole | null>(null);
+  const [status, setStatus] = useState(session.status);
+  const [speak, setSpeak] = useState(true);
+  const [level, setLevel] = useState(0);
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
+  const [micId, setMicId] = useState<string>("");
+  const [typed, setTyped] = useState("");
+  const [typedRole, setTypedRole] = useState<SpeakerRole>("doctor");
+  const socket = useRef<TranslationSocket | null>(null);
+  const mic = useRef<MicCapture | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const { enqueue: playAudio, stop: stopAudio, error: audioError } = useAudioQueue();
+  const elapsed = useElapsed(active !== null);
+  const speakRef = useRef(speak);
+  useEffect(() => {
+    speakRef.current = speak;
+  }, [speak]);
+
+  const upsert = useCallback((key: string, patch: Partial<TurnView> & { speaker?: SpeakerRole }) => {
+    setTurns((prev) => {
+      const i = prev.findIndex((t) => t.key === key);
+      if (i === -1) return [...prev, { key, speaker: patch.speaker ?? "doctor", status: "processing", ...patch }];
+      const next = [...prev];
+      next[i] = { ...next[i]!, ...patch };
+      return next;
+    });
+  }, []);
+
+  const onMessage = useCallback((msg: ServerMessage) => {
+    switch (msg.type) {
+      case "session.ready":
+        setConnected(true);
+        break;
+      case "turn.started":
+        upsert(`ws-${msg.turn_id}`, { speaker: msg.speaker_role, status: "recording" });
+        break;
+      case "turn.processing":
+        upsert(`ws-${msg.turn_id}`, { status: "processing" });
+        break;
+      case "transcript.final":
+        upsert(`ws-${msg.turn_id}`, { transcript: msg.transcript, speaker: msg.transcript.speaker_role as SpeakerRole });
+        break;
+      case "translation.final":
+        upsert(`ws-${msg.turn_id}`, { translation: msg.translation, status: "done" });
+        break;
+      case "tts.ready":
+        upsert(`ws-${msg.turn_id}`, { audioUrl: msg.audio_url });
+        if (speakRef.current) playAudio(msg.audio_url);
+        break;
+      case "session.status":
+        setStatus(msg.status);
+        break;
+      case "error":
+        if (msg.turn_id !== null && msg.turn_id !== undefined) {
+          upsert(`ws-${msg.turn_id}`, { status: "error", error: msg.message });
+        } else {
+          setNotice(msg.message);
+        }
+        break;
+      default:
+        break;
+    }
+  }, [upsert, playAudio]);
+
+  // Connect (one-time ticket) and reconnect if the socket drops. Pausing keeps the connection.
+  const sessionEnded = session.status === "ended";
+  useEffect(() => {
+    let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    async function connect() {
+      try {
+        const ticket = await unwrap(api.POST("/api/v1/translation/sessions/{session_id}/ws-ticket", {
+          params: { path: { session_id: session.id } } }));
+        if (cancelled) return;
+        const ws = new TranslationSocket({
+          onMessage,
+          onClose: (code) => {
+            setConnected(false);
+            if (!cancelled && code !== 1000) retry = setTimeout(() => void connect(), 2000);
+          },
+        });
+        await ws.connect(ticket.url);
+        socket.current = ws;
+        setNotice(null);
+      } catch (err) {
+        setNotice(errorMessage(err) || "Could not connect to the translation service. Retrying…");
+        if (!cancelled) retry = setTimeout(() => void connect(), 3000);
+      }
+    }
+    if (!sessionEnded) void connect();
+    return () => {
+      cancelled = true;
+      if (retry) clearTimeout(retry);
+      socket.current?.close();
+      socket.current = null;
+    };
+  }, [session.id, sessionEnded, onMessage]);
+
+  // Microphone lifecycle (recreated when the device changes).
+  useEffect(() => {
+    const capture = new MicCapture({
+      deviceId: micId || undefined,
+      onFrame: (pcm) => socket.current?.sendAudio(pcm),
+      onLevel: setLevel,
+    });
+    mic.current = capture;
+    return () => {
+      void capture.close();
+      mic.current = null;
+    };
+  }, [micId]);
+
+  useEffect(() => {
+    listRef.current?.lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [turns.length]);
+
+  const startTurn = useCallback(async (role: SpeakerRole) => {
+    if (!socket.current?.open || !mic.current) return;
+    try {
+      await mic.current.open();
+      if (mics.length === 0) setMics(await listMicrophones());
+      stopAudio(); // never record over our own playback
+      socket.current.send({ type: "turn.start", speaker_role: role });
+      await mic.current.start();
+      setActive(role);
+    } catch {
+      setNotice("Microphone access was blocked. Allow the microphone in the browser and try again.");
+    }
+  }, [stopAudio, mics.length]);
+
+  const endTurn = useCallback(() => {
+    mic.current?.stop();
+    socket.current?.send({ type: "turn.end" });
+    setActive(null);
+  }, []);
+
+  const toggle = useCallback((role: SpeakerRole) => {
+    if (active === role) endTurn();
+    else if (active === null) void startTurn(role);
+  }, [active, endTurn, startTurn]);
+
+  // Keyboard: D = doctor, P = patient (toggle), unless typing in a field.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement | null;
+      if (el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
+      if (e.key === "d" || e.key === "D") toggle("doctor");
+      if (e.key === "p" || e.key === "P") toggle("patient");
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+
+  async function updateLanguages(body: Schemas["SessionUpdate"]) {
+    try {
+      const s = await unwrap(api.PATCH("/api/v1/translation/sessions/{session_id}", {
+        params: { path: { session_id: session.id } }, body }));
+      onSessionChange(s);
+    } catch (err) {
+      setNotice(errorMessage(err));
+    }
+  }
+
+  async function setSessionStatus(action: "pause" | "resume" | "end") {
+    if (active) endTurn();
+    const path = `/api/v1/translation/sessions/{session_id}/${action}` as "/api/v1/translation/sessions/{session_id}/pause";
+    try {
+      const s = await unwrap(api.POST(path, { params: { path: { session_id: session.id } } }));
+      setStatus(s.status);
+      onSessionChange(s);
+    } catch (err) {
+      setNotice(errorMessage(err));
+    }
+  }
+
+  const ended = status === "ended";
+  const paused = status === "paused";
+  const canSpeak = connected && !ended && !paused;
+
+  return (
+    <div className="grid gap-3">
+      {/* Controls */}
+      <Card size="sm">
+        <CardContent className="flex flex-wrap items-end gap-3">
+          <label className="grid gap-1 text-xs font-medium">
+            Doctor speaks
+            <NativeSelect value={session.doctor_language} disabled={ended}
+              onChange={(e) => void updateLanguages({ doctor_language: e.target.value as "en" })}>
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+            </NativeSelect>
+          </label>
+          <label className="grid gap-1 text-xs font-medium">
+            Patient speaks
+            <NativeSelect value={session.auto_detect ? "auto" : (session.patient_language ?? "auto")} disabled={ended}
+              onChange={(e) => void updateLanguages(
+                e.target.value === "auto" ? { auto_detect: true } : { patient_language: e.target.value as "kn" })}>
+              <option value="auto">Auto-detect</option>
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}
+            </NativeSelect>
+          </label>
+          {mics.length > 1 ? (
+            <label className="grid gap-1 text-xs font-medium">
+              Microphone
+              <NativeSelect value={micId} onChange={(e) => setMicId(e.target.value)} disabled={active !== null}>
+                <option value="">System default</option>
+                {mics.map((m) => <option key={m.deviceId} value={m.deviceId}>{m.label || "Microphone"}</option>)}
+              </NativeSelect>
+            </label>
+          ) : null}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <RecordingIndicator active={active !== null} paused={paused} elapsed={elapsed} level={level} />
+            <Button variant="outline" size="sm" onClick={() => setSpeak((v) => !v)} aria-pressed={speak}>
+              {speak ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+              {speak ? "Speaking aloud" : "Muted"}
+            </Button>
+            {!ended ? (
+              <>
+                <Button variant="outline" size="sm" onClick={() => void setSessionStatus(paused ? "resume" : "pause")}>
+                  {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />} {paused ? "Resume" : "Pause"}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => void setSessionStatus("end")}>
+                  <Square aria-hidden="true" /> End
+                </Button>
+              </>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      {notice ? <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert> : null}
+      {audioError ? <Alert><AlertDescription>{audioError}</AlertDescription></Alert> : null}
+
+      {/* Conversation */}
+      <section aria-label="Conversation" aria-live="polite" className="min-h-64 rounded-xl border bg-muted/50 p-3">
+        {turns.length === 0 ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">
+            {session.auto_detect
+              ? "Let the patient speak first so their language can be detected."
+              : "Press a speaker button and start talking."}
+          </p>
+        ) : (
+          <ol ref={listRef} className="grid gap-3">
+            {turns.map((t) => (
+              <TurnBubble key={t.key} turn={t} onReplay={playAudio}
+                onCorrected={(translation) => setTurns((prev) => prev.map((x) =>
+                  x.translation?.id === translation.id ? { ...x, translation } : x))} />
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {ended ? (
+        <p className="text-center text-sm text-muted-foreground">
+          This session has ended. <Link href="/translator" className="text-primary hover:underline">Start a new one</Link>
+        </p>
+      ) : (
+        <>
+          {/* Speaker turn buttons */}
+          <div className="grid grid-cols-2 gap-3">
+            <SpeakerButton role="patient" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="P" />
+            <SpeakerButton role="doctor" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="D" />
+          </div>
+          {/* Typed fallback */}
+          <form className="flex gap-2" onSubmit={(e) => {
+            e.preventDefault();
+            if (!typed.trim() || !socket.current?.open) return;
+            socket.current.send({ type: "text", speaker_role: typedRole, text: typed.trim() });
+            setTyped("");
+          }}>
+            <label htmlFor="typed-role" className="sr-only">Typed message from</label>
+            <NativeSelect id="typed-role" className="w-32" value={typedRole}
+              onChange={(e) => setTypedRole(e.target.value as SpeakerRole)}>
+              <option value="doctor">Doctor</option>
+              <option value="patient">Patient</option>
+            </NativeSelect>
+            <label htmlFor="typed-text" className="sr-only">Type a message to translate</label>
+            <Input id="typed-text" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={2000}
+              placeholder="Or type a message to translate" disabled={!canSpeak} />
+            <Button type="submit" variant="secondary" disabled={!canSpeak || !typed.trim()}>
+              <Send aria-hidden="true" /> Translate
+            </Button>
+          </form>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SpeakerButton({ role, active, disabled, onToggle, shortcut }: {
+  role: SpeakerRole; active: SpeakerRole | null; disabled: boolean; onToggle: (r: SpeakerRole) => void;
+  shortcut: string;
+}) {
+  const recording = active === role;
+  const label = role === "patient" ? "Patient speaking" : "Doctor speaking";
+  return (
+    <Button
+      size="lg"
+      variant={recording ? "destructive" : "outline"}
+      className={cn("h-20 text-base", recording && "ring-2 ring-recording")}
+      disabled={disabled || (active !== null && !recording)}
+      aria-pressed={recording}
+      aria-keyshortcuts={shortcut}
+      onClick={() => onToggle(role)}
+    >
+      {recording ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
+      {recording ? `Stop & translate (${shortcut})` : `${label} (${shortcut})`}
+    </Button>
+  );
+}
+
+function RecordingIndicator({ active, paused, elapsed, level }: {
+  active: boolean; paused: boolean; elapsed: number; level: number;
+}) {
+  if (paused) {
+    return <span role="status" className="rounded-md bg-warning/20 px-2 py-1 text-xs font-semibold">PAUSED</span>;
+  }
+  if (!active) return null;
+  const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+  const ss = String(elapsed % 60).padStart(2, "0");
+  return (
+    <span role="status" aria-live="assertive"
+      className="inline-flex items-center gap-2 rounded-md bg-recording/10 px-2 py-1 text-xs font-semibold text-recording">
+      <span className="size-2.5 rounded-full bg-recording" aria-hidden="true" />
+      REC {mm}:{ss}
+      <span className="h-2 w-12 overflow-hidden rounded bg-recording/20" aria-hidden="true">
+        <span className="block h-full bg-recording" style={{ width: `${Math.min(100, level * 140)}%` }} />
+      </span>
+    </span>
+  );
+}

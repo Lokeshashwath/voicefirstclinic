@@ -1,0 +1,214 @@
+"""Medical-term detection and fidelity checks around machine translation (AI_PROVIDERS.md § 6).
+
+Vendor-independent: runs on (source, translation) pairs whichever MT provider produced them.
+The rule is "never guess": anything that cannot be verified becomes a visible warning.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Literal
+
+Severity = Literal["high", "medium", "low"]
+
+# --- digits ---------------------------------------------------------------------------------------
+
+_DIGIT_MAP = {ord(c): str(i) for i, c in enumerate("೦೧೨೩೪೫೬೭೮೯")}  # Kannada
+_DIGIT_MAP |= {ord(c): str(i) for i, c in enumerate("०१२३४५६७८९")}  # Devanagari
+
+
+def normalize_digits(text: str) -> str:
+    return text.translate(_DIGIT_MAP)
+
+
+_NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?(?:/\d+)?(?![\w.]*\d)")
+_UNIT = r"(?:mg|mcg|µg|ug|g|kg|ml|mL|l|IU|units?|%|mmHg|bpm|drops?|puffs?)"
+_DOSE = re.compile(rf"(?<![\w.])(\d+(?:\.\d+)?)\s?({_UNIT})(?![a-zA-Z])", re.IGNORECASE)
+_FREQ = re.compile(r"\b(?:OD|BD|BID|TDS|TID|QID|QDS|HS|SOS|PRN|STAT)\b|\b\d-\d-\d(?:-\d)?\b")
+
+# Seed lexicon for Phase 2 (synthetic/dev). Phase 4 replaces this with the medicine catalogue.
+DRUG_LEXICON: frozenset[str] = frozenset(
+    {
+        "paracetamol",
+        "acetaminophen",
+        "ibuprofen",
+        "diclofenac",
+        "aceclofenac",
+        "aspirin",
+        "naproxen",
+        "tramadol",
+        "amoxicillin",
+        "amoxiclav",
+        "azithromycin",
+        "ciprofloxacin",
+        "levofloxacin",
+        "ofloxacin",
+        "cefixime",
+        "cefuroxime",
+        "ceftriaxone",
+        "doxycycline",
+        "metronidazole",
+        "nitrofurantoin",
+        "metformin",
+        "glimepiride",
+        "gliclazide",
+        "sitagliptin",
+        "insulin",
+        "amlodipine",
+        "telmisartan",
+        "losartan",
+        "enalapril",
+        "ramipril",
+        "atenolol",
+        "metoprolol",
+        "hydrochlorothiazide",
+        "furosemide",
+        "spironolactone",
+        "atorvastatin",
+        "rosuvastatin",
+        "clopidogrel",
+        "warfarin",
+        "heparin",
+        "pantoprazole",
+        "omeprazole",
+        "rabeprazole",
+        "esomeprazole",
+        "ranitidine",
+        "famotidine",
+        "ondansetron",
+        "domperidone",
+        "metoclopramide",
+        "loperamide",
+        "cetirizine",
+        "levocetirizine",
+        "fexofenadine",
+        "montelukast",
+        "salbutamol",
+        "levosalbutamol",
+        "budesonide",
+        "prednisolone",
+        "dexamethasone",
+        "hydrocortisone",
+        "levothyroxine",
+        "thyroxine",
+        "folic acid",
+        "iron",
+        "calcium",
+        "vitamin d",
+        "ors",
+        "zinc",
+        "albendazole",
+        "ivermectin",
+        "fluconazole",
+        "clotrimazole",
+        "acyclovir",
+        "oseltamivir",
+        "chloroquine",
+        "hydroxychloroquine",
+        "artemether",
+        "lumefantrine",
+        "dolo",
+        "crocin",
+        "calpol",
+        "combiflam",
+    }
+)
+_DRUG_PATTERN = re.compile(
+    r"\b(" + "|".join(sorted((re.escape(d) for d in DRUG_LEXICON), key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class ProtectedTerm:
+    kind: Literal["number", "dose", "drug", "frequency"]
+    text: str
+
+
+@dataclass(frozen=True)
+class Warning:
+    code: str
+    severity: Severity
+    message: str
+    detail: str | None = None
+
+    def as_dict(self) -> dict[str, str | None]:
+        return {"code": self.code, "severity": self.severity, "message": self.message, "detail": self.detail}
+
+
+@dataclass
+class TermReport:
+    protected_terms: list[ProtectedTerm] = field(default_factory=list)
+    warnings: list[Warning] = field(default_factory=list)
+
+    @property
+    def has_high(self) -> bool:
+        return any(w.severity == "high" for w in self.warnings)
+
+
+def numbers_in(text: str) -> Counter[str]:
+    normalized = normalize_digits(text).replace(",", "")
+    return Counter(n.rstrip("0").rstrip(".") if "." in n else n for n in _NUMBER.findall(normalized))
+
+
+def find_terms(text: str) -> list[ProtectedTerm]:
+    normalized = normalize_digits(text)
+    terms: list[ProtectedTerm] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(kind: Literal["number", "dose", "drug", "frequency"], value: str) -> None:
+        key = (kind, value.lower())
+        if key not in seen:
+            seen.add(key)
+            terms.append(ProtectedTerm(kind, value))
+
+    for m in _DRUG_PATTERN.finditer(normalized):
+        add("drug", m.group(1))
+    for m in _DOSE.finditer(normalized):
+        add("dose", f"{m.group(1)} {m.group(2)}")
+    for m in _FREQ.finditer(normalized):
+        add("frequency", m.group(0))
+    dose_numbers = {t.text.split()[0] for t in terms if t.kind == "dose"}
+    for n in numbers_in(normalized):
+        if n not in dose_numbers:
+            add("number", n)
+    return terms
+
+
+def check_translation(source: str, translated: str) -> TermReport:
+    """Verify medically significant tokens survived translation."""
+    report = TermReport(protected_terms=find_terms(source))
+
+    src_numbers, tgt_numbers = numbers_in(source), numbers_in(translated)
+    missing = src_numbers - tgt_numbers
+    extra = tgt_numbers - src_numbers
+    if missing or extra:
+        parts = []
+        if missing:
+            parts.append("missing " + ", ".join(sorted(missing.elements())))
+        if extra:
+            parts.append("added " + ", ".join(sorted(extra.elements())))
+        report.warnings.append(
+            Warning(
+                "numeric_mismatch",
+                "high",
+                "Numbers differ between the original and the translation. "
+                "Confirm doses and values before relying on it.",
+                "; ".join(parts),
+            )
+        )
+
+    drugs = [t.text for t in report.protected_terms if t.kind == "drug"]
+    unverified = [d for d in drugs if d.lower() not in normalize_digits(translated).lower()]
+    if unverified:
+        report.warnings.append(
+            Warning(
+                "drug_name_unverified",
+                "medium",
+                "Medicine names could not be verified in the translation. Check them in the original text.",
+                ", ".join(unverified),
+            )
+        )
+    return report

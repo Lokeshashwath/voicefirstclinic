@@ -8,7 +8,7 @@ from typing import Any, Literal
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.rate_limit import client_ip
+from app.core.rate_limit import client_ip_address
 from app.modules.audit.models import AuditLog
 
 
@@ -36,7 +36,7 @@ async def audit(
             resource_id=resource_id,
             patient_id=patient_id,
             outcome=outcome,
-            ip=client_ip(request) if request else None,
+            ip=client_ip_address(request) if request else None,
             user_agent=(request.headers.get("user-agent", "")[:400] or None) if request else None,
             request_id=getattr(request.state, "request_id", None) if request else None,
             metadata_=metadata or {},

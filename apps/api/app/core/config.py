@@ -65,9 +65,15 @@ class Settings(BaseSettings):
     # Product
     supported_languages: str = "en,kn,hi"
     ai_allow_mock: bool = True
+    # Second MT call (target -> source) used to estimate translation confidence. Doubles MT cost.
+    translation_back_translation: bool = True
 
     # Security policy
     login_max_failures: int = 5
+    # Per-IP request limits on auth endpoints (raise only for automated end-to-end test servers).
+    rate_limit_register_per_hour: int = 5
+    rate_limit_login_per_minute: int = 10
+    rate_limit_auth_strict_per_minute: int = 5
     email_token_ttl_minutes: int = 60 * 24
     password_reset_ttl_minutes: int = 30
     invite_ttl_hours: int = 72

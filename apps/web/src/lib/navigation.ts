@@ -26,7 +26,7 @@ export interface NavItem {
   permission?: string;
 }
 
-export const CURRENT_PHASE = 1;
+export const CURRENT_PHASE = 2;
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/", icon: LayoutDashboard, phase: 1 },

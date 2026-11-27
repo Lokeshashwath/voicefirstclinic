@@ -1972,6 +1972,846 @@
      }
     ]
    }
+  },
+  "/api/v1/translation/languages": {
+   "get": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Languages",
+    "operationId": "languages_api_v1_translation_languages_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/LanguageCoverage"
+         },
+         "type": "array",
+         "title": "Response Languages Api V1 Translation Languages Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/translation/consent-notice": {
+   "get": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Consent Notices",
+    "operationId": "consent_notices_api_v1_translation_consent_notice_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ConsentNotice"
+         },
+         "type": "array",
+         "title": "Response Consent Notices Api V1 Translation Consent Notice Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/translation/sessions": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Create Session",
+    "operationId": "create_session_api_v1_translation_sessions_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SessionCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "List Sessions",
+    "operationId": "list_sessions_api_v1_translation_sessions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SessionOut"
+         },
+         "title": "Response List Sessions Api V1 Translation Sessions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}": {
+   "get": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Get Session",
+    "operationId": "get_session_api_v1_translation_sessions__session_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Update Session",
+    "operationId": "update_session_api_v1_translation_sessions__session_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SessionUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/pause": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Pause",
+    "operationId": "pause_api_v1_translation_sessions__session_id__pause_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/resume": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Resume",
+    "operationId": "resume_api_v1_translation_sessions__session_id__resume_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/end": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "End",
+    "operationId": "end_api_v1_translation_sessions__session_id__end_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/consent": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Record Consent",
+    "operationId": "record_consent_api_v1_translation_sessions__session_id__consent_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/ws-ticket": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Ws Ticket",
+    "operationId": "ws_ticket_api_v1_translation_sessions__session_id__ws_ticket_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WsTicket"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/text": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Text Turn",
+    "operationId": "text_turn_api_v1_translation_sessions__session_id__text_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TextTurnRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TurnOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/process": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Audio Turn",
+    "description": "Non-streaming fallback for poor networks: upload one utterance.",
+    "operationId": "audio_turn_api_v1_translation_sessions__session_id__process_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_audio_turn_api_v1_translation_sessions__session_id__process_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TurnOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/sessions/{session_id}/transcript": {
+   "get": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Transcript",
+    "operationId": "transcript_api_v1_translation_sessions__session_id__transcript_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TurnOut"
+         },
+         "title": "Response Transcript Api V1 Translation Sessions  Session Id  Transcript Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/transcripts/{transcript_id}": {
+   "patch": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Correct Transcript",
+    "operationId": "correct_transcript_api_v1_translation_transcripts__transcript_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "transcript_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Transcript Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TranscriptOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/translations/{translation_id}": {
+   "patch": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Correct Translation",
+    "operationId": "correct_translation_api_v1_translation_translations__translation_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "translation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Translation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TranslationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/translations/{translation_id}/audio": {
+   "get": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Translation Audio",
+    "operationId": "translation_audio_api_v1_translation_translations__translation_id__audio_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "translation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Translation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "audio/mpeg": {},
+       "audio/wav": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2285,6 +3125,46 @@
     ],
     "title": "AllergyOut"
    },
+   "Body_audio_turn_api_v1_translation_sessions__session_id__process_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "description": "One utterance: WAV, WebM/Ogg Opus, MP3 or raw PCM16 16 kHz"
+     },
+     "speaker_role": {
+      "type": "string",
+      "enum": [
+       "doctor",
+       "patient"
+      ],
+      "title": "Speaker Role"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "en",
+         "kn",
+         "hi"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "speaker_role"
+    ],
+    "title": "Body_audio_turn_api_v1_translation_sessions__session_id__process_post"
+   },
    "CapabilitiesResponse": {
     "properties": {
      "supported_languages": {
@@ -2582,6 +3462,100 @@
      "created_at"
     ],
     "title": "ConditionOut"
+   },
+   "ConsentNotice": {
+    "properties": {
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "reviewed": {
+      "type": "boolean",
+      "title": "Reviewed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "language",
+     "version",
+     "text",
+     "reviewed"
+    ],
+    "title": "ConsentNotice"
+   },
+   "ConsentRequest": {
+    "properties": {
+     "granted": {
+      "type": "boolean",
+      "title": "Granted"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "verbal_witnessed",
+       "tap_to_agree",
+       "digital_signature",
+       "written_scanned"
+      ],
+      "title": "Method",
+      "default": "verbal_witnessed"
+     },
+     "language_presented": {
+      "type": "string",
+      "enum": [
+       "en",
+       "kn",
+       "hi"
+      ],
+      "title": "Language Presented"
+     },
+     "witness_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Witness Name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "granted",
+     "language_presented"
+    ],
+    "title": "ConsentRequest"
+   },
+   "CorrectionRequest": {
+    "properties": {
+     "corrected_text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrected Text"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "CorrectionRequest"
    },
    "DashboardSummary": {
     "properties": {
@@ -2959,6 +3933,49 @@
      "roles"
     ],
     "title": "InviteRequest"
+   },
+   "LanguageCoverage": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "native_name": {
+      "type": "string",
+      "title": "Native Name"
+     },
+     "asr": {
+      "type": "string",
+      "title": "Asr"
+     },
+     "mt": {
+      "type": "string",
+      "title": "Mt"
+     },
+     "tts": {
+      "type": "string",
+      "title": "Tts"
+     },
+     "is_mock": {
+      "type": "boolean",
+      "title": "Is Mock"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "native_name",
+     "asr",
+     "mt",
+     "tts",
+     "is_mock"
+    ],
+    "title": "LanguageCoverage"
    },
    "LoginRequest": {
     "properties": {
@@ -3946,6 +4963,24 @@
     ],
     "title": "PatientUpdate"
    },
+   "ProtectedTerm": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "text"
+    ],
+    "title": "ProtectedTerm"
+   },
    "ProviderInfo": {
     "properties": {
      "provider": {
@@ -4100,6 +5135,253 @@
     ],
     "title": "RoleOut"
    },
+   "SessionCreate": {
+    "properties": {
+     "doctor_language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "kn",
+       "hi"
+      ],
+      "title": "Doctor Language",
+      "default": "en"
+     },
+     "patient_language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "en",
+         "kn",
+         "hi"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patient Language",
+      "description": "null = auto-detect each patient turn"
+     },
+     "patient_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patient Id"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "SessionCreate"
+   },
+   "SessionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "patient_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patient Id"
+     },
+     "doctor_language": {
+      "type": "string",
+      "title": "Doctor Language"
+     },
+     "patient_language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patient Language"
+     },
+     "auto_detect": {
+      "type": "boolean",
+      "title": "Auto Detect"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "turn_count": {
+      "type": "integer",
+      "title": "Turn Count"
+     },
+     "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Started At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     },
+     "consent_missing": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Consent Missing",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "patient_id",
+     "doctor_language",
+     "patient_language",
+     "auto_detect",
+     "status",
+     "turn_count",
+     "started_at",
+     "ended_at"
+    ],
+    "title": "SessionOut"
+   },
+   "SessionUpdate": {
+    "properties": {
+     "doctor_language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "en",
+         "kn",
+         "hi"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doctor Language"
+     },
+     "patient_language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "en",
+         "kn",
+         "hi"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patient Language"
+     },
+     "auto_detect": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto Detect"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "SessionUpdate"
+   },
+   "TextTurnRequest": {
+    "properties": {
+     "speaker_role": {
+      "type": "string",
+      "enum": [
+       "doctor",
+       "patient"
+      ],
+      "title": "Speaker Role"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "en",
+         "kn",
+         "hi"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "speaker_role",
+     "text"
+    ],
+    "title": "TextTurnRequest"
+   },
    "TimelineEvent": {
     "properties": {
      "at": {
@@ -4178,6 +5460,272 @@
      "user"
     ],
     "title": "TokenResponse"
+   },
+   "TranscriptOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "sequence": {
+      "type": "integer",
+      "title": "Sequence"
+     },
+     "speaker_role": {
+      "type": "string",
+      "title": "Speaker Role"
+     },
+     "input_mode": {
+      "type": "string",
+      "title": "Input Mode"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "language_confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language Confidence"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "corrected_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrected Text"
+     },
+     "asr_confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asr Confidence"
+     },
+     "duration_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Ms"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "is_mock": {
+      "type": "boolean",
+      "title": "Is Mock"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "sequence",
+     "speaker_role",
+     "input_mode",
+     "language",
+     "language_confidence",
+     "text",
+     "corrected_text",
+     "asr_confidence",
+     "duration_ms",
+     "provider",
+     "is_mock",
+     "created_at"
+    ],
+    "title": "TranscriptOut"
+   },
+   "TranslationOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "source_language": {
+      "type": "string",
+      "title": "Source Language"
+     },
+     "target_language": {
+      "type": "string",
+      "title": "Target Language"
+     },
+     "translated_text": {
+      "type": "string",
+      "title": "Translated Text"
+     },
+     "corrected_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrected Text"
+     },
+     "back_translation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Back Translation"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "confidence_band": {
+      "type": "string",
+      "title": "Confidence Band"
+     },
+     "warnings": {
+      "items": {
+       "$ref": "#/components/schemas/Warning"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "protected_terms": {
+      "items": {
+       "$ref": "#/components/schemas/ProtectedTerm"
+      },
+      "type": "array",
+      "title": "Protected Terms"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "is_mock": {
+      "type": "boolean",
+      "title": "Is Mock"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "source_language",
+     "target_language",
+     "translated_text",
+     "corrected_text",
+     "back_translation",
+     "confidence",
+     "confidence_band",
+     "warnings",
+     "protected_terms",
+     "provider",
+     "is_mock"
+    ],
+    "title": "TranslationOut"
+   },
+   "TurnOut": {
+    "properties": {
+     "transcript": {
+      "$ref": "#/components/schemas/TranscriptOut"
+     },
+     "translation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TranslationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "audio_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Audio Url"
+     },
+     "tts_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tts Error"
+     },
+     "latency_ms": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Latency Ms",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "required": [
+     "transcript",
+     "translation"
+    ],
+    "title": "TurnOut"
    },
    "UserOut": {
     "properties": {
@@ -4317,6 +5865,40 @@
     ],
     "title": "ValidationError"
    },
+   "Warning": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "severity": {
+      "type": "string",
+      "title": "Severity"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "severity",
+     "message"
+    ],
+    "title": "Warning"
+   },
    "Widget": {
     "properties": {
      "key": {
@@ -4371,6 +5953,29 @@
      "available"
     ],
     "title": "Widget"
+   },
+   "WsTicket": {
+    "properties": {
+     "ticket": {
+      "type": "string",
+      "title": "Ticket"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ticket",
+     "expires_in",
+     "url"
+    ],
+    "title": "WsTicket"
    }
   },
   "securitySchemes": {

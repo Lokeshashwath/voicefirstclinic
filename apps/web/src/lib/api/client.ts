@@ -148,3 +148,17 @@ export function errorMessage(err: unknown): string {
   }
   return "Something went wrong. Please try again.";
 }
+
+/** fetch() for non-JSON endpoints (e.g. audio) with the in-memory token and one refresh-and-retry. */
+export async function authorizedFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const attempt = (token: string | null) =>
+    fetch(url, {
+      ...init,
+      credentials: "same-origin",
+      headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+  const first = await attempt(accessToken);
+  if (first.status !== 401) return first;
+  const session = await refreshSession();
+  return session ? attempt(session.access_token) : first;
+}

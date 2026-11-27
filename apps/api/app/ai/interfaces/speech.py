@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import wave
 from collections.abc import AsyncIterator
 from typing import Literal, Protocol, runtime_checkable
 
@@ -20,9 +22,16 @@ class AudioInput(BaseModel):
 
     @property
     def duration_ms(self) -> int:
-        if self.encoding != "pcm16":
-            return 0
-        return int(len(self.data) / (2 * self.channels) / self.sample_rate_hz * 1000)
+        """Exact for PCM16 and WAV; 0 (unknown) for compressed formats."""
+        if self.encoding == "pcm16":
+            return int(len(self.data) / (2 * self.channels) / self.sample_rate_hz * 1000)
+        if self.encoding == "wav":
+            try:
+                with wave.open(io.BytesIO(self.data)) as w:
+                    return int(w.getnframes() / w.getframerate() * 1000)
+            except (wave.Error, EOFError):
+                return 0
+        return 0
 
 
 class ASRHints(BaseModel):
@@ -42,6 +51,7 @@ class ASRResult(ProviderResult):
     text: str
     language: LanguageCode | None
     confidence: float | None = None
+    language_confidence: float | None = None  # when the language was auto-detected
     words: list[WordConfidence] = Field(default_factory=list)
 
 
@@ -72,7 +82,7 @@ class LanguageScore(BaseModel):
 
 class LanguageIdResult(ProviderResult):
     language: LanguageCode
-    confidence: float
+    confidence: float | None = None  # some vendors return no score
     alternatives: list[LanguageScore] = Field(default_factory=list)
 
 

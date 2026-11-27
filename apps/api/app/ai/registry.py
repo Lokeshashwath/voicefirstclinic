@@ -44,7 +44,8 @@ def available_adapters(capability: Capability) -> list[str]:
 
 def _load_builtin_adapters() -> None:
     # Importing registers them. Real vendor adapters are added here as they are implemented.
-    import app.ai.adapters.mock  # noqa: F401
+    import app.ai.adapters.mock
+    import app.ai.adapters.sarvam  # noqa: F401
 
 
 class AIConfigError(RuntimeError):
@@ -124,6 +125,8 @@ class RoutingConfig:
                     )
                 elif cls.is_mock and (production or not self.allow_mock):
                     problems.append(f"{cap.value}: mock provider configured but mocks are not allowed")
+                else:
+                    problems.extend(f"{cap.value}/{name}: {p}" for p in cls.config_problems())
         if production and self.allow_mock:
             problems.append("AI_ALLOW_MOCK must be false in production")
         if problems:

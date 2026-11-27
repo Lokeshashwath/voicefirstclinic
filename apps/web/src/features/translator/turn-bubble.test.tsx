@@ -1,0 +1,63 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { wsUrl } from "@/lib/ws/translation-socket";
+
+import { type TurnView, TurnBubble } from "./turn-bubble";
+
+const transcript = {
+  id: "t1", sequence: 1, speaker_role: "doctor", input_mode: "voice", language: "en", language_confidence: null,
+  text: "Take Paracetamol 650 mg twice daily", corrected_text: null, asr_confidence: null, duration_ms: 1800,
+  provider: "sarvam", is_mock: false, created_at: "2026-11-27T10:00:00Z",
+};
+const translation = {
+  id: "tr1", source_language: "en", target_language: "kn",
+  translated_text: "ಪ್ಯಾರಸಿಟಮಾಲ್ 65 mg ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ", corrected_text: null, back_translation: null,
+  confidence: 0.4, confidence_band: "low",
+  warnings: [{ code: "numeric_mismatch", severity: "high", message: "Numbers differ between the original and the translation.", detail: "missing 650; added 65" }],
+  protected_terms: [{ kind: "drug", text: "Paracetamol" }, { kind: "dose", text: "650 mg" }],
+  provider: "sarvam", is_mock: false,
+};
+
+function renderTurn(patch: Partial<TurnView> = {}) {
+  const turn: TurnView = { key: "k", speaker: "doctor", status: "done", transcript, translation, audioUrl: "/a", ...patch };
+  return render(<ul><TurnBubble turn={turn} onReplay={vi.fn()} onCorrected={vi.fn()} /></ul>);
+}
+
+describe("TurnBubble", () => {
+  it("shows original, translation, low confidence and the numeric warning with detail", () => {
+    renderTurn();
+    expect(screen.getByTestId("original-text")).toHaveTextContent("Paracetamol 650 mg");
+    expect(screen.getByTestId("translated-text")).toHaveTextContent("65 mg");
+    expect(screen.getByTestId("confidence")).toHaveTextContent("Low confidence: please confirm");
+    expect(screen.getByRole("list", { name: "Translation warnings" })).toHaveTextContent("missing 650; added 65");
+  });
+
+  it("lists medicines and doses so the doctor can verify them", () => {
+    renderTurn();
+    expect(screen.getByText("Medicines and doses mentioned:")).toBeInTheDocument();
+    expect(screen.getByText("Paracetamol")).toBeInTheDocument();
+    expect(screen.getByText("650 mg")).toBeInTheDocument();
+  });
+
+  it("shows the doctor's correction while keeping the machine translation available", () => {
+    renderTurn({ translation: { ...translation, corrected_text: "ಪ್ಯಾರಸಿಟಮಾಲ್ 650 mg ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ" } });
+    expect(screen.getByTestId("translated-text")).toHaveTextContent("650 mg");
+    expect(screen.getByText(/Corrected by doctor/)).toBeInTheDocument();
+    expect(screen.getByText("ಪ್ಯಾರಸಿಟಮಾಲ್ 65 mg ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ")).toBeInTheDocument();
+  });
+
+  it("renders processing and error states", () => {
+    const { unmount } = renderTurn({ status: "processing", transcript: undefined, translation: undefined });
+    expect(screen.getByText("Translating…")).toBeInTheDocument();
+    unmount();
+    renderTurn({ status: "error", error: "No speech captured.", transcript: undefined, translation: undefined });
+    expect(screen.getByRole("alert")).toHaveTextContent("No speech captured.");
+  });
+});
+
+describe("wsUrl", () => {
+  it("uses the page origin with ws/wss", () => {
+    expect(wsUrl("/api/v1/ws/translation/x?ticket=y")).toBe(`ws://${window.location.host}/api/v1/ws/translation/x?ticket=y`);
+  });
+});

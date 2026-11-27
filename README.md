@@ -6,10 +6,9 @@ into structured clinical notes, drafts prescriptions and discharge summaries fro
 and syncs doctor-approved documents to existing EHR/HMS systems. It also runs fully on
 its own, with no EHR at all.
 
-> **Status:** Phase 1 (Foundation) is implemented on the `phase-1-foundation` branch: auth, multi-tenancy
-> with PostgreSQL RLS, patients, dashboard, audit log, and the provider-independent AI framework
-> (mock providers only). Phase 2 (voice translator) is next. See [TASKS.md](TASKS.md) and
-> [docs/phases/REPORTS.md](docs/phases/REPORTS.md).
+> **Status:** Phase 1 (Foundation) and Phase 2 (standalone voice translator, Sarvam AI) are implemented on
+> branches `phase-1-foundation` and `phase-2-translator`. The translator runs on development mocks until a
+> `SARVAM_API_KEY` is configured. See [TASKS.md](TASKS.md) and [docs/phases/REPORTS.md](docs/phases/REPORTS.md).
 
 > **Clinical safety notice:** This software produces *drafts* for a licensed clinician
 > to review. It does not diagnose, prescribe, or sign anything by itself. No

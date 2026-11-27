@@ -121,6 +121,11 @@ pnpm gen:api
   before use. Forms use the native `NativeSelect` for react-hook-form compatibility.
 - If `next build` fails on `/_global-error` with "Cannot read properties of null (reading 'useContext')", check
   for duplicate `next@*` folders in `node_modules/.pnpm` and reinstall `node_modules` from the lockfile.
+- **WebSockets in local dev:** the Next dev server does not proxy WebSockets. Set `NEXT_PUBLIC_WS_ORIGIN=ws://127.0.0.1:8010`
+  (the Playwright config does this) and include the web origin in `ALLOWED_ORIGINS`. Through Nginx (port 8090) no
+  override is needed.
+- **Microphone capture:** the AudioWorklet must be connected to the destination (through a muted gain node), or Chrome
+  never calls `process()` and no frames are produced.
 - On Windows, run Python one-off scripts with `python` (not `python3`) and `PYTHONIOENCODING=utf-8` so Kannada and
   Hindi text prints correctly.
 

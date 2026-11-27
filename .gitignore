@@ -50,3 +50,6 @@ Thumbs.db
 backups/
 *.dump
 *.age
+
+# Playwright synthetic fixtures (generated)
+apps/web/e2e/.fixtures/

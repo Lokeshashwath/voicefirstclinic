@@ -6,6 +6,7 @@ lock every clinician out; account lockout in the database still protects logins.
 
 from __future__ import annotations
 
+import ipaddress
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -24,6 +25,14 @@ log = structlog.get_logger(__name__)
 def client_ip(request: Request) -> str:
     # Uvicorn's --proxy-headers sets request.client from X-Forwarded-For behind Nginx.
     return request.client.host if request.client else "unknown"
+
+
+def client_ip_address(request: Request) -> str | None:
+    """The client IP for INET columns, or None when the peer is not an IP (proxies, test clients)."""
+    try:
+        return str(ipaddress.ip_address(client_ip(request)))
+    except ValueError:
+        return None
 
 
 def rate_limit(

@@ -1,0 +1,154 @@
+"""Shared HTTP client, configuration and error mapping for Sarvam AI (https://docs.sarvam.ai).
+
+Plain httpx against the documented REST API (no vendor SDK). Vendor error bodies are never
+propagated upward: only the vendor error code and request id are kept, for support tickets.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from functools import lru_cache
+from typing import Any
+
+import httpx
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.ai.interfaces.common import ProviderError
+
+PROVIDER = "sarvam"
+
+# Our language codes -> Sarvam BCP-47 codes. Extend as languages are added.
+_TO_SARVAM = {
+    "en": "en-IN",
+    "hi": "hi-IN",
+    "kn": "kn-IN",
+    "ta": "ta-IN",
+    "te": "te-IN",
+    "ml": "ml-IN",
+    "mr": "mr-IN",
+    "bn": "bn-IN",
+    "gu": "gu-IN",
+    "pa": "pa-IN",
+    "od": "od-IN",
+}
+SUPPORTED_LANGUAGES = sorted(_TO_SARVAM)
+
+
+def to_sarvam(lang: str) -> str:
+    try:
+        return _TO_SARVAM[lang]
+    except KeyError as exc:
+        raise ProviderError(
+            "unsupported", f"Language '{lang}' is not configured for Sarvam", provider=PROVIDER
+        ) from exc
+
+
+def from_sarvam(code: str | None) -> str | None:
+    if not code:
+        return None
+    return code.split("-")[0].lower()
+
+
+class SarvamSettings(BaseSettings):
+    """SARVAM_* environment variables. Defaults follow Sarvam's documented recommendations (2026-11)."""
+
+    model_config = SettingsConfigDict(env_prefix="SARVAM_", env_file=(".env", "../../.env"), extra="ignore")
+
+    api_key: str = ""
+    base_url: str = "https://api.sarvam.ai"
+    timeout_s: float = 30.0
+    stt_model: str = "saaras:v4"
+    mt_model: str = "mayura:v1"
+    # formal | modern-colloquial | classic-colloquial | code-mixed (mayura:v1).
+    # Formal is the safest clinical default.
+    mt_mode: str = "formal"
+    tts_model: str = "bulbul:v4-flash"
+    tts_codec: str = "mp3"
+    tts_sample_rate: int = 24000
+    tts_pace: float = Field(default=0.95, ge=0.5, le=2.0)
+    tts_preprocessing: bool = True
+    # Voice per language (bulbul:v4-flash voice IDs). Override with SARVAM_TTS_VOICES='{"kn":"..."}'.
+    tts_voices: dict[str, str] = {
+        "kn": "chaitra_kn_conversation",
+        "hi": "shubh_hi_customer",
+        "en": "simran_en_customer",
+    }
+
+
+@lru_cache
+def get_sarvam_settings() -> SarvamSettings:
+    return SarvamSettings()
+
+
+def config_problems() -> list[str]:
+    return [] if get_sarvam_settings().api_key else ["SARVAM_API_KEY is not set"]
+
+
+# Tests replace this to inject httpx.MockTransport.
+TransportFactory = Callable[[], httpx.AsyncBaseTransport | None]
+transport_factory: TransportFactory = lambda: None  # noqa: E731
+
+
+def _client() -> httpx.AsyncClient:
+    s = get_sarvam_settings()
+    return httpx.AsyncClient(
+        base_url=s.base_url,
+        timeout=httpx.Timeout(s.timeout_s, connect=5.0),
+        headers={"api-subscription-key": s.api_key},
+        transport=transport_factory(),
+    )
+
+
+def _error_from_response(resp: httpx.Response) -> ProviderError:
+    try:
+        err = resp.json().get("error", {})
+    except ValueError:
+        err = {}
+    code = str(err.get("code") or "unknown")
+    request_id = err.get("request_id")
+    detail = f"Sarvam API error {resp.status_code} ({code})" + (
+        f", request {request_id}" if request_id else ""
+    )
+    if resp.status_code in (401, 403) or code in ("invalid_api_key_error", "authentication_error"):
+        return ProviderError("auth", detail, provider=PROVIDER)
+    if code == "insufficient_quota_error":
+        return ProviderError("auth", detail + ": quota exhausted", provider=PROVIDER)
+    if resp.status_code == 429:
+        retry = resp.headers.get("retry-after")
+        return ProviderError(
+            "rate_limited",
+            detail,
+            provider=PROVIDER,
+            retry_after_s=float(retry) if retry and retry.isdigit() else None,
+        )
+    if resp.status_code in (400, 404, 413, 422):
+        return ProviderError("invalid_input", detail, provider=PROVIDER)
+    return ProviderError("transient", detail, provider=PROVIDER)
+
+
+async def post(
+    path: str,
+    *,
+    json: dict[str, Any] | None = None,
+    data: dict[str, Any] | None = None,
+    files: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if not get_sarvam_settings().api_key:
+        raise ProviderError("auth", "SARVAM_API_KEY is not set", provider=PROVIDER)
+    try:
+        async with _client() as client:
+            resp = await client.post(path, json=json, data=data, files=files)
+    except httpx.TimeoutException as exc:
+        raise ProviderError("transient", "Sarvam API timed out", provider=PROVIDER) from exc
+    except httpx.TransportError as exc:
+        raise ProviderError("transient", "Could not reach Sarvam API", provider=PROVIDER) from exc
+    if resp.status_code >= 400:
+        raise _error_from_response(resp)
+    try:
+        body: dict[str, Any] = resp.json()
+    except ValueError as exc:
+        raise ProviderError(
+            "transient", "Sarvam API returned a non-JSON response", provider=PROVIDER
+        ) from exc
+    return body

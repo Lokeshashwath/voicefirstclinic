@@ -6,6 +6,62 @@ The newest report goes at the top.
 
 ---
 
+## Phase 2 report: Standalone voice translator (2026-11-27)
+
+Branch: `phase-2-translator` (built on `phase-1-foundation`). Vendor: **Sarvam AI** (owner decision, ADR-0013).
+
+### 1. Features completed
+- **Two-way translation** between doctor and patient (Kannada, Hindi, English), by voice or typed text. No patient record or EHR is required. Patient language can be fixed or auto-detected; the doctor's replies go back in the patient's detected language.
+- **Sarvam adapters** for speech-to-text (with language auto-detection), text language ID, translation and text-to-speech, behind the existing independent interfaces. The mock adapters remain for development.
+- **Safety layer:** every number and dose must survive translation (a hard warning otherwise, including Kannada/Devanagari digits), medicine names are listed for verification, and confidence comes from back-translation (Sarvam returns no confidence score).
+- **Consent** before any recording or translation (the notice is shown in the patient's language). A refusal blocks both voice and text.
+- **Originals immutable:** recognised text and machine translations are never overwritten; doctor corrections are stored alongside, and corrected translations are re-spoken.
+- **Real-time path:** WebSocket with one-time tickets, Origin check, 40 ms PCM16 frames, ordered background processing. **Fallbacks:** `/process` upload and `/text`.
+- **Privacy:** raw audio is not stored. Spoken output is cached encrypted for 24 h for replay.
+- **UI:** consent, microphone selection with browser echo cancellation and noise suppression, doctor/patient buttons (keys D/P), REC indicator with level meter, confidence chips, warnings, medicine list, replay, correct, pause/resume/end, history.
+- **Evaluation harness** for translation and speech round trip on a synthetic clinical set.
+
+### 2. Key files
+`apps/api/app/ai/adapters/sarvam/`, `apps/api/app/ai/safety/`, `apps/api/app/ai/eval/`, `apps/api/app/modules/translation/`,
+`apps/api/app/modules/consent/`, `apps/api/app/realtime/translation_ws.py`, `apps/api/migrations/versions/*0002*`,
+`apps/web/src/features/translator/`, `apps/web/src/lib/audio/`, `apps/web/src/lib/ws/`, `apps/web/public/worklets/`,
+`apps/web/e2e/phase2-translator.spec.ts`, `docs/adr/0013-sarvam-ai-voice-and-translation.md`.
+
+### 3. Database changes
+Migration `0002`: `consent_records`, `translation_sessions`, `audio_sessions` (metadata only), `transcripts`, `translations`, `translation_glossary`, all with RLS (14 policies total). `alembic check` reports no drift.
+
+### 4. APIs implemented
+`/translation/languages`, `/translation/consent-notice`, `/translation/sessions` (create/list/get/patch), `/sessions/{id}/pause|resume|end|consent|ws-ticket|text|process|transcript`, `PATCH /translation/transcripts/{id}`, `PATCH /translation/translations/{id}`, `GET /translation/translations/{id}/audio`, and WebSocket `/api/v1/ws/translation/{id}`.
+
+### 5. Tests executed and results
+| Suite | Result |
+|---|---|
+| Backend pytest (incl. Sarvam adapter against a documented-shape fake, safety layer, translation REST, WebSocket protocol, tenant isolation) | **123 passed** |
+| ruff, mypy --strict, import-linter, `alembic check` | clean |
+| Frontend: ESLint, tsc, Vitest | clean; **24 passed** |
+| `next build` | success |
+| Playwright E2E with fake microphone: Phase 1 workflow + Workflow A on mocks | **2 passed** |
+| Live Sarvam calls | **not run: no `SARVAM_API_KEY` yet** |
+
+### 6. External credentials required
+- `SARVAM_API_KEY` in `.env`, and route the capabilities: `AI_ASR_PROVIDER=sarvam`, `AI_LANGID_PROVIDER=sarvam`, `AI_MT_PROVIDER=sarvam`, `AI_TTS_PROVIDER=sarvam`.
+- **Before real patient data** (ADR-0013): Sarvam Model API retention set to 0 days, model training turned off, and the DPA signed.
+
+### 7. Outstanding issues / known limitations
+- **Workflow A is not accepted yet.** It has run end to end on mocks only. Acceptance needs live Sarvam runs and the eval report.
+- **Speaker turns** are push-to-talk only; a hands-free (VAD) mode is not built.
+- **ASR confidence:** Sarvam provides no word-level ASR confidence, so `[unclear]` token marking is unavailable. The medicine/dose list and numeric checks are the safeguards.
+- **Glossary:** not used, because Sarvam's API has no glossary input.
+- **Review needed:** the Kannada and Hindi consent notices and the eval set are drafts that need native-speaker review.
+- **Remote telemedicine:** WebRTC peer-to-peer for remote consultations is out of scope (ADR-0008).
+
+### 8. Recommended next tasks
+1. Add `SARVAM_API_KEY`, apply the Sarvam data settings, and run `python -m app.ai.eval mt --provider sarvam` and `... asr --provider sarvam`. Record the results in ADR-0013.
+2. A live bilingual demo with synthetic scripts (Kannada and Hindi) to accept Workflow A, then tag `v0.2.0`.
+3. Phase 3 (Medical Scribe) reuses this audio pipeline. Start with the shared ClinicalDocumentService.
+
+---
+
 ## Phase 1 report: Foundation (2026-11-27)
 
 Branch: `phase-1-foundation`. Not yet tagged `v0.1.0`: that waits for owner review and a green CI run on GitHub.

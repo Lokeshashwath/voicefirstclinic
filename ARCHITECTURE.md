@@ -302,3 +302,4 @@ behaviour. It never changes the data model:
 | [0010](docs/adr/0010-pdf-generation.md) | WeasyPrint for PDFs |
 | [0011](docs/adr/0011-authentication-sessions.md) | JWT access + rotating refresh cookie, server-side sessions |
 | [0012](docs/adr/0012-object-storage-encryption.md) | S3-compatible storage with app-level envelope encryption |
+| [0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) | Sarvam AI for speech, translation and voices (Phase 2), plus data-handling actions |

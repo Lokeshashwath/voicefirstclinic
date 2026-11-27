@@ -5,6 +5,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added (Phase 2: Standalone voice translator)
+- Sarvam AI adapters for ASR (`saaras:v4`, auto language detection), text language ID, translation
+  (`mayura:v1`, formal, international numerals) and TTS (`bulbul:v4-flash`), with error mapping and chunking.
+- Medical-term safety layer: Kannada/Devanagari digit normalisation, dose/number fidelity (hard warning),
+  medicine-name verification, back-translation chrF confidence bands.
+- Translation sessions without a patient or EHR; per-session consent (notice in en/kn/hi; kn/hi drafts flagged);
+  immutable original transcripts and machine translations with doctor corrections stored alongside.
+- WebSocket gateway (one-time tickets, Origin check, ordered background turn processing) and REST fallbacks
+  (`/process` upload, `/text`); encrypted 24 h TTS cache in Redis; no raw audio stored.
+- Live Translator UI: consent, microphone selection with echo cancellation and noise suppression, AudioWorklet
+  16 kHz PCM capture, doctor/patient turn buttons (D/P), recording indicator, confidence chips, warnings,
+  medicines and doses list, replay, inline correction, pause/end, conversation history.
+- Provider evaluation harness (`python -m app.ai.eval mt|asr`) with a synthetic clinical set.
+- Migration `0002` (consent_records, translation_sessions, audio_sessions, transcripts, translations,
+  translation_glossary; RLS on all).
+
+### Fixed
+- Audit and session rows no longer fail when the client address is not an IP (INET column).
+- Auth rate limits are configurable (defaults unchanged) so automated end-to-end runs don't exhaust them.
+
 ### Added (Phase 1: Foundation)
 - Backend (FastAPI, Python 3.12): typed config with production guards, structured JSON logging with PHI
   redaction, RFC 9457 errors, async SQLAlchemy, Alembic migration `0001`.

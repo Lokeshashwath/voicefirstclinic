@@ -21,7 +21,9 @@ from app.modules.dashboard.router import router as dashboard_router
 from app.modules.health.router import router as health_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.patients.router import router as patients_router
+from app.modules.translation.router import router as translation_router
 from app.modules.users.router import router as users_router
+from app.realtime.translation_ws import router as translation_ws_router
 
 API_PREFIX = "/api/v1"
 log = structlog.get_logger(__name__)
@@ -97,6 +99,8 @@ def create_app() -> FastAPI:
         patients_router,
         dashboard_router,
         ai_router,
+        translation_router,
+        translation_ws_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

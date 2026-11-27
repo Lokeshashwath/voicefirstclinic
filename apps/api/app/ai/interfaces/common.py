@@ -75,5 +75,10 @@ class AIProvider:
     is_mock: bool = False
     capabilities: ProviderCapabilities = ProviderCapabilities()
 
+    @classmethod
+    def config_problems(cls) -> list[str]:
+        """Missing credentials/settings, checked at startup when this adapter is routed to."""
+        return []
+
     def supports_language(self, language: LanguageCode | None) -> bool:
         return not self.capabilities.languages or language is None or language in self.capabilities.languages
