@@ -1,0 +1,45 @@
+# Clinical Safety
+
+This product drafts clinical content for licensed clinicians. **The clinician is always
+the decision-maker.** Every rule below is enforced in code and covered by tests. A rule
+that exists only in a prompt does not count as enforced.
+
+## 1. Safety rules → enforcement
+
+| # | Rule | Enforcement (code) | Test |
+|---|---|---|---|
+| 1 | AI must not independently diagnose | Diagnoses only enter a note's `diagnosis` section with a doctor-spoken source segment, or by doctor edit. Model-inferred diagnoses go to `ai_suggestions` only. Validator downgrades unsourced diagnosis items. | `test_scribe_validator::test_unsourced_diagnosis_moved_to_suggestions` |
+| 2 | AI must not finalize prescriptions | Prescriptions are created `draft`. Approve requires `rx:sign`, every item `verified` by the doctor, zero open clarifications, and a signature. Enforced by service + DB CHECK constraint. | `test_rx_approve_gate_*` |
+| 3 | AI must not sign documents | Approval endpoints need an authenticated human with permission. AI jobs run as `actor_type=ai_job` and have no approval permissions. | `test_ai_job_cannot_approve` |
+| 4 | No fabricated history or findings | Every item needs `source_segment_ids` / `source_record_ids` that exist and contain the cited facts (numbers checked). Unsourced items are dropped and logged. Missing → `not_documented`. | `test_validator_drops_unsourced`, AI validation hallucination metric |
+| 5 | Doctors approve all clinical documents before finalization | Shared `ClinicalDocumentService` status machine. PDFs of drafts are watermarked. EHR sync only for `approved`. | `test_document_lifecycle_*`, `test_sync_rejects_draft` |
+| 6 | Uncertain translations flagged | Confidence bands + warnings (`numeric_mismatch`, `unclear_term`, `protected_term_altered`, `low_asr_confidence`) shown in the UI. | `test_translation_warnings_*`, UI component tests |
+| 7 | Medicine/dosage ambiguity → clarification | Ambiguity detector + clarification model. Fuzzy catalogue matches never auto-accepted. | table-driven `test_ambiguity_detector` |
+| 8 | Original transcripts accessible | `transcripts.text` and `translations.translated_text` are immutable. Corrections stored separately. Note items link to sources. | `test_corrections_preserve_original` |
+| 9 | AI suggestions distinguishable from facts | `provenance` on every item. A separate suggestions list. UI chips. PDF legend and footer. | UI + PDF snapshot tests |
+
+## 2. Additional safeguards
+
+- **Allergy visibility:** allergies are pinned in the patient header of every clinical screen.
+- **Drug interactions:** only from a licensed knowledge source. When unavailable, the UI says so explicitly. It never says "no interactions".
+- **Dose rules:** sourced rule tables only. "No rule available" is shown as such.
+- **Prompt injection:** transcripts and EHR data are delimited as untrusted data. The output schema is strict. Model output never triggers actions.
+- **Mock providers:** a visible banner, `is_mock` in every response, and impossible in production.
+- **Language of record:** notes are generated in the doctor's chosen documentation language. Original-language source segments stay linked.
+- **Re-authentication** for approvals (org policy) and an audit trail of who approved what and when.
+- **Version integrity:** every version is hashed. Approved versions are immutable. Amendments are linked.
+
+## 3. Hazard log (living)
+
+| ID | Hazard | Cause | Controls | Residual risk |
+|---|---|---|---|---|
+| H1 | Wrong dose given to patient | ASR/MT mis-hears a number | Term protection, numeric checks, `[unclear]`, doctor verify-per-item | Low with doctor review |
+| H2 | Allergy missed | Allergy not recorded or not matched | Allergy pin, generic + class matching, hard warning with override reason | Medium: depends on record completeness |
+| H3 | Fabricated finding in note | LLM hallucination | Source-required validator, `not_documented`, review UI linking to sources | Low |
+| H4 | Mistranslated instruction to patient | MT error | Confidence + warnings, replay, doctor correction, glossary | Medium: doctor may not speak patient's language; prominent warnings |
+| H5 | Wrong patient's record used | Patient selection error | Patient header with photo/MRN/DOB, confirm on consultation start, no cross-patient retrieval in Q&A | Low |
+| H6 | Unsynced document assumed to be in EHR | Sync failure | Visible sync status per document, dashboard alerts | Low |
+
+Review this log at every phase report. Before production, run a structured clinical risk
+assessment with clinicians (for example, a process aligned with ISO 14971 if the device
+assessment requires it).

@@ -1,0 +1,87 @@
+[project]
+name = "clinical-copilot-api"
+version = "0.1.0"
+description = "AI Clinical Copilot — backend API"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "gunicorn>=23",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "email-validator>=2.2",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "alembic>=1.14",
+  "argon2-cffi>=23.1",
+  "pyjwt[crypto]>=2.10",
+  "cryptography>=43",
+  "structlog>=24.4",
+  "redis>=5.2",
+  "celery>=5.4",
+  "httpx>=0.28",
+  "python-multipart>=0.0.17",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=6.0",
+  "faker>=33",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "import-linter>=2.1",
+  "bandit>=1.8",
+  "types-redis>=4.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "N", "SIM", "PT"]
+ignore = ["S101", "B008", "RUF012", "S105", "S106"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PT011"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["migrations/", "tests/"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "argon2.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "live_ai: calls real AI providers (requires RUN_LIVE_AI_TESTS=1)",
+]
+
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Modules must not import AI vendor adapters (use app.ai.interfaces / app.ai.service)"
+type = "forbidden"
+source_modules = ["app.modules", "app.core"]
+forbidden_modules = ["app.ai.adapters"]
+
+[[tool.importlinter.contracts]]
+name = "AI layer must not depend on domain modules"
+type = "forbidden"
+source_modules = ["app.ai"]
+forbidden_modules = ["app.modules"]

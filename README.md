@@ -1,0 +1,120 @@
+# AI Clinical Copilot
+
+A voice-first AI assistant for doctors, clinics and hospitals. It translates live
+doctor–patient conversations (Kannada ↔ English ↔ Hindi to start), turns consultations
+into structured clinical notes, drafts prescriptions and discharge summaries from voice,
+and syncs doctor-approved documents to existing EHR/HMS systems. It also runs fully on
+its own, with no EHR at all.
+
+> **Status:** Pre-development. This repository currently contains the planning and
+> architecture documents that drive a phase-by-phase build. See
+> [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) and [TASKS.md](TASKS.md) for progress.
+
+> **Clinical safety notice:** This software produces *drafts* for a licensed clinician
+> to review. It does not diagnose, prescribe, or sign anything by itself. No
+> regulatory certification is claimed. See [docs/CLINICAL_SAFETY.md](docs/CLINICAL_SAFETY.md).
+
+---
+
+## Operating modes (one product, one database)
+
+| Mode | Who it's for | What it uses |
+|---|---|---|
+| **A. Standalone** | Individual doctors, small clinics with no EHR | Built-in patients, consultations, documents, PDFs |
+| **B. EHR-integrated** | Hospitals with an EHR/HMS | FHIR R4, HL7 v2, REST, webhooks, SMART on FHIR |
+| **C. Hybrid** | Hospitals connecting gradually | Pulls records from the EHR, works locally, syncs approved documents back |
+
+All three modes run on the same core application and data model. An EHR connection is
+an optional plug-in, never a dependency. See [ADR-0001](docs/adr/0001-standalone-first-single-core.md).
+
+## MVP priorities
+
+| Priority | Capability | Phase |
+|---|---|---|
+| — | Foundation: auth, tenancy, patients, dashboard, **AI provider layer** | Phase 1 |
+| **1** | Standalone voice translator: Kannada ↔ English ↔ Hindi, real ASR + TTS | Phase 2 |
+| **2** | AI Medical Scribe: consent-gated recording, structured clinical notes | Phase 3 |
+| **3** | Prescription + discharge summary generator: voice drafting, doctor approval | Phase 4 |
+| **4** | EHR integration engine: FHIR + REST first, then HL7 v2 and other legacy connectors | Phase 5 |
+| — | Enterprise SaaS: subscriptions, usage, hospital admin, hardening | Phase 6 |
+
+## Key design principle: an independent AI provider layer
+
+Speech recognition, language detection, translation, text-to-speech, LLM processing and
+clinical extraction each sit behind **their own interface**, and each has its own
+provider selection, routing per language, fallback and usage metering. You can swap
+Kannada ASR from one vendor to another, or change the LLM, by editing configuration.
+No application code changes. See [AI_PROVIDERS.md](AI_PROVIDERS.md).
+
+## Technology stack
+
+| Layer | Choice |
+|---|---|
+| Frontend | Next.js (App Router), React, TypeScript (strict), Tailwind CSS, shadcn/ui, TanStack Query |
+| Realtime | Browser media capture (WebRTC `getUserMedia` with echo cancellation and noise suppression) + WebSockets |
+| Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x (async), Alembic |
+| Data | PostgreSQL 16 (with row-level security), Redis 7 |
+| Jobs | Celery (Redis broker) |
+| Files | S3-compatible object storage (MinIO self-hosted), app-level envelope encryption |
+| PDFs | WeasyPrint (HTML/CSS templates) |
+| Infra | Docker, Docker Compose, Nginx, Ubuntu VPS, GitHub Actions |
+
+## Documentation map
+
+| Document | Purpose |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | Rules for Claude Code (and humans) building this repo |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture, module boundaries, data flows |
+| [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) | Phased roadmap, releases, acceptance criteria |
+| [TASKS.md](TASKS.md) | Live task checklist; update as work progresses |
+| [AI_PROVIDERS.md](AI_PROVIDERS.md) | Provider-independent AI layer: interfaces, routing, adapters, evaluation |
+| [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | PostgreSQL schema, tenancy, retention |
+| [API_DOCUMENTATION.md](API_DOCUMENTATION.md) | REST + WebSocket API reference (`/api/v1`) |
+| [SECURITY.md](SECURITY.md) | Security, privacy, compliance (DPDP, ABDM) |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Ubuntu VPS deployment, backups, CI/CD |
+| [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) | Universal EHR integration engine and connectors |
+| [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [docs/phases/](docs/phases/) | One build file per phase, each with scope, tasks, tests, exit criteria |
+| [docs/adr/](docs/adr/) | Architecture Decision Records |
+| [docs/CLINICAL_SAFETY.md](docs/CLINICAL_SAFETY.md) | Clinical safety rules and how the code enforces them |
+| [docs/TESTING.md](docs/TESTING.md) | Test strategy, synthetic data, AI output validation |
+| [docs/UI_GUIDE.md](docs/UI_GUIDE.md) | Navigation, screens, consultation workspace, design tokens |
+
+## Repository layout (target)
+
+```
+voicefirstclinic/
+├── apps/
+│   ├── api/                 FastAPI backend (modular monolith)
+│   └── web/                 Next.js frontend
+├── infra/
+│   ├── docker/              Dockerfiles
+│   ├── nginx/               Nginx configs (dev + prod)
+│   ├── compose/             docker-compose.yml, docker-compose.prod.yml, test EHR
+│   └── scripts/             backup.sh, restore.sh, bootstrap.sh
+├── docs/                    ADRs, phase build files, guides
+├── .github/workflows/       CI/CD
+└── *.md                     Top-level documentation
+```
+
+Full module layout: [ARCHITECTURE.md § Repository structure](ARCHITECTURE.md#4-repository-structure).
+
+## Quick start (available from Phase 1)
+
+```bash
+cp .env.example .env              # fill in secrets; AI keys optional (mock providers used otherwise)
+docker compose -f infra/compose/docker-compose.yml up --build
+# Web:      http://localhost:3000
+# API docs: http://localhost:8000/api/docs
+# Mailpit:  http://localhost:8025   (dev email inbox)
+```
+
+With no AI credentials set, the system uses **mock providers** that are clearly labelled
+`DEVELOPMENT ONLY — NOT REAL AI` in the UI and in API responses. Production startup
+refuses to boot with mock providers enabled.
+
+## Data policy
+
+- Use **synthetic patient data only** in development and testing.
+- Never commit credentials, `.env` files, audio, or patient data.
+- Production deployment requires explicit approval (GitHub `production` environment with required reviewers).
