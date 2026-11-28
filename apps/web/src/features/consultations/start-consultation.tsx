@@ -17,16 +17,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { LANGUAGES } from "@/features/translator/languages";
+import { isLanguageCode, languageOptionLabel, LANGUAGES, type LanguageCode } from "@/lib/languages";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 
-type Lang = "en" | "kn" | "hi";
 
 export function StartConsultationButton({ patientId, patientLanguage }: { patientId: string; patientLanguage: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [doctorLanguage, setDoctorLanguage] = useState<Lang>("en");
-  const [patientLang, setPatientLang] = useState<Lang>((["en", "kn", "hi"].includes(patientLanguage) ? patientLanguage : "en") as Lang);
+  const [doctorLanguage, setDoctorLanguage] = useState<LanguageCode>("en");
+  const [patientLang, setPatientLang] = useState<LanguageCode>(isLanguageCode(patientLanguage) ? patientLanguage : "en");
   const [reason, setReason] = useState("");
   const create = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/consultations", {
@@ -48,13 +47,13 @@ export function StartConsultationButton({ patientId, patientLanguage }: { patien
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="c-doctor-lang" label="Doctor speaks">
-              <NativeSelect id="c-doctor-lang" value={doctorLanguage} onChange={(e) => setDoctorLanguage(e.target.value as Lang)}>
+              <NativeSelect id="c-doctor-lang" value={doctorLanguage} onChange={(e) => setDoctorLanguage(e.target.value as LanguageCode)}>
                 {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
               </NativeSelect>
             </Field>
             <Field id="c-patient-lang" label="Patient speaks">
-              <NativeSelect id="c-patient-lang" value={patientLang} onChange={(e) => setPatientLang(e.target.value as Lang)}>
-                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}
+              <NativeSelect id="c-patient-lang" value={patientLang} onChange={(e) => setPatientLang(e.target.value as LanguageCode)}>
+                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
               </NativeSelect>
             </Field>
             <Field id="c-reason" label="Reason for visit" hint="Optional" className="sm:col-span-2">

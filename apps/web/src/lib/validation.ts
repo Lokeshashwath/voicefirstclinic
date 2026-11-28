@@ -1,3 +1,4 @@
+import { LANGUAGE_CODES } from "@/lib/languages";
 import { z } from "zod";
 
 export const PASSWORD_MIN = 12;
@@ -20,7 +21,7 @@ export const registerSchema = z.object({
   password: passwordSchema,
   organization_name: z.string().trim().min(2, "Enter your clinic or practice name").max(200),
   organization_type: z.enum(["individual", "clinic"]),
-  preferred_language: z.enum(["en", "kn", "hi"]),
+  preferred_language: z.enum(LANGUAGE_CODES),
   registration_number: z.string().trim().max(64),
   specialization: z.string().trim().max(200),
 });
@@ -42,7 +43,7 @@ export const patientFormSchema = z
     gender: z.enum(["female", "male", "other", "unknown"]),
     phone: z.string().trim().refine((v) => v === "" || PHONE.test(v), "Enter a valid phone number"),
     email: z.string().trim().refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email"),
-    preferred_language: z.enum(["en", "kn", "hi"]),
+    preferred_language: z.enum(LANGUAGE_CODES),
     address_line1: z.string().trim().max(200),
     city: z.string().trim().max(100),
     district: z.string().trim().max(100),

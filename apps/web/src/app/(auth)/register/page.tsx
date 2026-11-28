@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api, errorMessage, fieldErrors, unwrap } from "@/lib/api/client";
 import { PASSWORD_MIN, registerSchema } from "@/lib/validation";
+import { languageOptionLabel, LANGUAGES } from "@/lib/languages";
 
 type Values = z.infer<typeof registerSchema>;
 
@@ -114,9 +115,7 @@ export default function RegisterPage() {
             </Field>
             <Field id="preferred_language" label="Your language">
               <NativeSelect {...reg("preferred_language")}>
-                <option value="en">English</option>
-                <option value="kn">ಕನ್ನಡ (Kannada)</option>
-                <option value="hi">हिन्दी (Hindi)</option>
+                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
               </NativeSelect>
             </Field>
           </div>

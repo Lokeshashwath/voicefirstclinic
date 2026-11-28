@@ -6,7 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Language = Literal["en", "kn", "hi"]
+from app.core.languages import Language
+
 SpeakerRole = Literal["doctor", "patient"]
 
 

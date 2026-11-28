@@ -14,6 +14,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { api, ApiError, errorMessage, fieldErrors, unwrap, type Schemas } from "@/lib/api/client";
 import { patientFormSchema, type PatientFormValues } from "@/lib/validation";
+import { languageOptionLabel, LANGUAGES } from "@/lib/languages";
 
 import { DuplicateWarning } from "./duplicate-warning";
 import { EMPTY_PATIENT_FORM, toPatientPayload } from "./mapping";
@@ -172,9 +173,7 @@ export function PatientForm({ mode, patientId, initial, onSaved, onCancel }: Pro
           </Field>
           <Field id="preferred_language" label="Preferred language">
             <NativeSelect {...reg("preferred_language")}>
-              <option value="en">English</option>
-              <option value="kn">ಕನ್ನಡ (Kannada)</option>
-              <option value="hi">हिन्दी (Hindi)</option>
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
             </NativeSelect>
           </Field>
           {mode === "create" ? (

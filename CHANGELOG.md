@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added (languages)
+- All 11 languages Sarvam supports end to end: English, Hindi, Bengali, Gujarati, Kannada, Malayalam,
+  Marathi, Odia (`or`), Punjabi, Tamil, Telugu. One registry (`app/core/languages.py`, `src/lib/languages.ts`);
+  `SUPPORTED_LANGUAGES` selects which a deployment enables (default: all 11).
+- Sarvam voice per language; digit normalization for every Indic script; Noto fonts for all scripts in PDFs.
+- Consent notices for the 8 new languages, machine-drafted and marked unreviewed (`consent/notices.json`).
+
+### Changed
+- Medicine names are protected through machine translation (placeholders in, original spelling out).
+- Tests force mock providers and blank vendor keys regardless of the developer's `.env`.
+
 ### Added (Phase 2: Standalone voice translator)
 - Sarvam AI adapters for ASR (`saaras:v4`, auto language detection), text language ID, translation
   (`mayura:v1`, formal, international numerals) and TTS (`bulbul:v4-flash`), with error mapping and chunking.

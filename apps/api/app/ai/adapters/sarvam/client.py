@@ -30,7 +30,7 @@ _TO_SARVAM = {
     "bn": "bn-IN",
     "gu": "gu-IN",
     "pa": "pa-IN",
-    "od": "od-IN",
+    "or": "od-IN",  # Sarvam uses "od" for Odia; ISO 639-1 is "or"
 }
 SUPPORTED_LANGUAGES = sorted(_TO_SARVAM)
 
@@ -47,7 +47,8 @@ def to_sarvam(lang: str) -> str:
 def from_sarvam(code: str | None) -> str | None:
     if not code:
         return None
-    return code.split("-")[0].lower()
+    lang = code.split("-")[0].lower()
+    return "or" if lang == "od" else lang
 
 
 class SarvamSettings(BaseSettings):
@@ -68,11 +69,22 @@ class SarvamSettings(BaseSettings):
     tts_sample_rate: int = 24000
     tts_pace: float = Field(default=0.95, ge=0.5, le=2.0)
     tts_preprocessing: bool = True
-    # Voice per language (bulbul:v4-flash voice IDs). Override with SARVAM_TTS_VOICES='{"kn":"..."}'.
+    # Voice per language (bulbul:v4-flash persona IDs from Sarvam's voice catalogue, 2026-11).
+    # Override with SARVAM_TTS_VOICES='{"kn":"..."}'. The catalogue has no Malayalam or Odia persona and
+    # no Tamil conversation voice; Sarvam documents that any v4 persona speaks the language given by
+    # language_code, and a live call confirmed ml/or return audio. Have native speakers review the sound.
     tts_voices: dict[str, str] = {
-        "kn": "chaitra_kn_conversation",
-        "hi": "shubh_hi_customer",
         "en": "simran_en_customer",
+        "hi": "shubh_hi_customer",
+        "bn": "arnab_bn_conversation",
+        "gu": "bhavik_gu_conversation",
+        "kn": "chaitra_kn_conversation",
+        "ml": "kavitha_te_conversation",
+        "mr": "nilesh_mr_conversation",
+        "or": "kavitha_te_conversation",
+        "pa": "anand_pa_conversation",
+        "ta": "gokul_ta_narration",
+        "te": "kavitha_te_conversation",
     }
 
 

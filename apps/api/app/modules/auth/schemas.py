@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.core.config import get_settings
+from app.core.languages import Language
 
 # Small built-in deny-list; a breached-password service can be added behind the same check.
 COMMON_PASSWORDS = frozenset(
@@ -48,7 +49,7 @@ class RegisterRequest(StrictModel):
     password: str = Field(min_length=1, max_length=128)
     organization_name: str = Field(min_length=2, max_length=200)
     organization_type: Literal["individual", "clinic"] = "individual"
-    preferred_language: Literal["en", "kn", "hi"] = "en"
+    preferred_language: Language = "en"
     registration_number: str | None = Field(default=None, max_length=64)
     specialization: str | None = Field(default=None, max_length=200)
 

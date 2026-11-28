@@ -1239,7 +1239,7 @@ export interface components {
              */
             speaker_role: "doctor" | "patient";
             /** Language */
-            language?: ("en" | "kn" | "hi") | null;
+            language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te") | null;
         };
         /** CapabilitiesResponse */
         CapabilitiesResponse: {
@@ -1350,7 +1350,7 @@ export interface components {
              * Language Presented
              * @enum {string}
              */
-            language_presented: "en" | "kn" | "hi";
+            language_presented: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             /** Witness Name */
             witness_name?: string | null;
         };
@@ -1379,7 +1379,7 @@ export interface components {
              * Language Presented
              * @enum {string}
              */
-            language_presented: "en" | "kn" | "hi";
+            language_presented: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             /** Witness Name */
             witness_name?: string | null;
         };
@@ -1395,13 +1395,13 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            doctor_language: "en" | "kn" | "hi";
+            doctor_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             /**
              * Patient Language
              * @default en
              * @enum {string}
              */
-            patient_language: "en" | "kn" | "hi";
+            patient_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             /** Reason */
             reason?: string | null;
         };
@@ -1910,7 +1910,7 @@ export interface components {
             /** Operating Mode */
             operating_mode?: ("standalone" | "integrated" | "hybrid") | null;
             /** Default Language */
-            default_language?: ("en" | "kn" | "hi") | null;
+            default_language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te") | null;
             /** Timezone */
             timezone?: string | null;
             /** Audio Retention Days */
@@ -1967,7 +1967,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            preferred_language: "en" | "kn" | "hi";
+            preferred_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             emergency_contact?: components["schemas"]["EmergencyContact"] | null;
             /** Medical History Summary */
             medical_history_summary?: string | null;
@@ -2081,7 +2081,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            preferred_language: "en" | "kn" | "hi";
+            preferred_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             emergency_contact?: components["schemas"]["EmergencyContact"] | null;
             /** Medical History Summary */
             medical_history_summary?: string | null;
@@ -2126,7 +2126,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            preferred_language: "en" | "kn" | "hi";
+            preferred_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             /** Registration Number */
             registration_number?: string | null;
             /** Specialization */
@@ -2175,12 +2175,12 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            doctor_language: "en" | "kn" | "hi";
+            doctor_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te";
             /**
              * Patient Language
              * @description null = auto-detect each patient turn
              */
-            patient_language?: ("en" | "kn" | "hi") | null;
+            patient_language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te") | null;
             /** Patient Id */
             patient_id?: string | null;
             /** Title */
@@ -2223,9 +2223,9 @@ export interface components {
         /** SessionUpdate */
         SessionUpdate: {
             /** Doctor Language */
-            doctor_language?: ("en" | "kn" | "hi") | null;
+            doctor_language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te") | null;
             /** Patient Language */
-            patient_language?: ("en" | "kn" | "hi") | null;
+            patient_language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te") | null;
             /** Auto Detect */
             auto_detect?: boolean | null;
         };
@@ -2275,7 +2275,7 @@ export interface components {
             /** Text */
             text: string;
             /** Language */
-            language?: ("en" | "kn" | "hi") | null;
+            language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te") | null;
         };
         /** TimelineEvent */
         TimelineEvent: {

@@ -15,13 +15,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { languageName, LANGUAGES } from "@/features/translator/languages";
+import { languageName, languageOptionLabel, LANGUAGES, type LanguageCode } from "@/features/translator/languages";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 
 export default function TranslatorPage() {
   const router = useRouter();
-  const [doctorLanguage, setDoctorLanguage] = useState<"en" | "kn" | "hi">("en");
-  const [patientLanguage, setPatientLanguage] = useState<"auto" | "en" | "kn" | "hi">("kn");
+  const [doctorLanguage, setDoctorLanguage] = useState<LanguageCode>("en");
+  const [patientLanguage, setPatientLanguage] = useState<"auto" | LanguageCode>("kn");
   const sessions = useQuery({
     queryKey: ["translation-sessions"],
     queryFn: () => unwrap(api.GET("/api/v1/translation/sessions")),
@@ -53,15 +53,15 @@ export default function TranslatorPage() {
         <CardContent className="grid gap-4 sm:grid-cols-3 sm:items-end">
           <Field id="doctor-language" label="Doctor speaks">
             <NativeSelect id="doctor-language" value={doctorLanguage}
-              onChange={(e) => setDoctorLanguage(e.target.value as "en")}>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}
+              onChange={(e) => setDoctorLanguage(e.target.value as LanguageCode)}>
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
             </NativeSelect>
           </Field>
           <Field id="patient-language" label="Patient speaks">
             <NativeSelect id="patient-language" value={patientLanguage}
-              onChange={(e) => setPatientLanguage(e.target.value as "kn")}>
+              onChange={(e) => setPatientLanguage(e.target.value as "auto" | LanguageCode)}>
               <option value="auto">Auto-detect</option>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
             </NativeSelect>
           </Field>
           <Button size="lg" onClick={() => create.mutate()} disabled={create.isPending}>

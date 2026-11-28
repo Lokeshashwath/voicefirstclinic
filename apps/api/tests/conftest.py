@@ -41,6 +41,14 @@ os.environ.update(
         # Never let the suite reach a real vendor with the developer's keys from .env (billed calls).
         "SARVAM_API_KEY": "",
         "ANTHROPIC_API_KEY": "",
+        # ...and route every capability to the mocks, whatever the developer's .env selects.
+        "AI_ASR_PROVIDER": "mock",
+        "AI_LANGID_PROVIDER": "mock",
+        "AI_MT_PROVIDER": "mock",
+        "AI_TTS_PROVIDER": "mock",
+        "AI_LLM_PROVIDER": "mock",
+        "AI_EXTRACTION_PROVIDER": "mock",
+        "SUPPORTED_LANGUAGES": "en,hi,bn,gu,kn,ml,mr,or,pa,ta,te",
         "LOG_LEVEL": "INFO",
     }
 )

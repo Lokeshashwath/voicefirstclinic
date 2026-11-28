@@ -115,3 +115,22 @@ async def test_translation_falls_back_to_plain_text_when_placeholder_is_damaged(
     r = await translate_protecting_drugs(mt, "Take Amoxicillin", "en", "hi")  # type: ignore[arg-type]
     assert mt.calls == ["Take [DRUG_1]", "Take Amoxicillin"]
     assert r.text == "Take Amoxicillin"
+
+
+def test_digits_are_normalized_in_every_supported_script() -> None:
+    from app.ai.safety.terms import normalize_digits
+
+    samples = ["६५०", "৬৫০", "੬੫੦", "૬૫૦", "୬୫୦", "௬௫௦", "౬౫౦", "೬೫೦", "൬൫൦"]
+    assert [normalize_digits(s) for s in samples] == ["650"] * len(samples)
+
+
+def test_every_language_has_a_name_voice_and_consent_draft() -> None:
+    from app.ai.adapters.sarvam.client import from_sarvam, get_sarvam_settings, to_sarvam
+    from app.core.languages import LANGUAGE_CODES, LANGUAGE_NAMES
+    from app.modules.consent.service import CONSENT_NOTICES
+
+    for code in LANGUAGE_CODES:
+        assert code in LANGUAGE_NAMES and code in CONSENT_NOTICES
+        assert get_sarvam_settings().tts_voices.get(code), code
+        assert from_sarvam(to_sarvam(code)) == code
+    assert to_sarvam("or") == "od-IN" and from_sarvam("od-IN") == "or"

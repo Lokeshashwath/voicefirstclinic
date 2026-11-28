@@ -12,6 +12,18 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 FONTS = Path(__file__).with_name("fonts")
+# One Noto family per Indic script of the supported languages (Marathi and Hindi share Devanagari).
+SCRIPT_FONTS = (
+    "Devanagari",
+    "Bengali",
+    "Gujarati",
+    "Gurmukhi",
+    "Kannada",
+    "Malayalam",
+    "Oriya",
+    "Tamil",
+    "Telugu",
+)
 BLUE = (29, 78, 216)
 MUTED = (71, 85, 105)
 RED = (185, 28, 28)
@@ -53,9 +65,9 @@ class _ClinicalPDF(FPDF):
         self.watermark = watermark
         for style, suffix in (("", "Regular"), ("B", "Bold")):
             self.add_font("NotoSans", style, str(FONTS / f"NotoSans-{suffix}.ttf"))
-            self.add_font("NotoKannada", style, str(FONTS / f"NotoSansKannada-{suffix}.ttf"))
-            self.add_font("NotoDevanagari", style, str(FONTS / f"NotoSansDevanagari-{suffix}.ttf"))
-        self.set_fallback_fonts(["NotoKannada", "NotoDevanagari"])
+            for script in SCRIPT_FONTS:
+                self.add_font(f"Noto{script}", style, str(FONTS / f"NotoSans{script}-{suffix}.ttf"))
+        self.set_fallback_fonts([f"Noto{script}" for script in SCRIPT_FONTS])
         self.set_text_shaping(use_shaping_engine=True)
         self.set_auto_page_break(auto=True, margin=22)
         self.set_margins(18, 16, 18)

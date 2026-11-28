@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { languageOptionLabel, LANGUAGES } from "@/lib/languages";
 
 const ROLE_OPTIONS = [
   { key: "doctor", label: "Doctor" },
@@ -81,9 +82,7 @@ function OrganizationSettings({ canEdit }: { canEdit: boolean }) {
             </Field>
             <Field id="org-lang" label="Default language">
               <NativeSelect id="org-lang" name="default_language" defaultValue={o.default_language}>
-                <option value="en">English</option>
-                <option value="kn">Kannada</option>
-                <option value="hi">Hindi</option>
+                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
               </NativeSelect>
             </Field>
             <Field id="org-audio" label="Audio retention (days)"

@@ -6,8 +6,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from app.core.languages import Language
+
 Gender = Literal["male", "female", "other", "unknown"]
-Language = Literal["en", "kn", "hi"]
 IdentifierSystem = Literal["abha_number", "abha_address", "other"]
 
 

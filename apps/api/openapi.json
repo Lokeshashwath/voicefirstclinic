@@ -4416,8 +4416,16 @@
         "type": "string",
         "enum": [
          "en",
+         "hi",
+         "bn",
+         "gu",
          "kn",
-         "hi"
+         "ml",
+         "mr",
+         "or",
+         "pa",
+         "ta",
+         "te"
         ]
        },
        {
@@ -4753,8 +4761,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Language Presented"
      },
@@ -4828,8 +4844,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Language Presented"
      },
@@ -4865,8 +4889,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Doctor Language",
       "default": "en"
@@ -4875,8 +4907,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Patient Language",
       "default": "en"
@@ -6302,8 +6342,16 @@
         "type": "string",
         "enum": [
          "en",
+         "hi",
+         "bn",
+         "gu",
          "kn",
-         "hi"
+         "ml",
+         "mr",
+         "or",
+         "pa",
+         "ta",
+         "te"
         ]
        },
        {
@@ -6504,8 +6552,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Preferred Language",
       "default": "en"
@@ -6894,8 +6950,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Preferred Language",
       "default": "en"
@@ -7012,8 +7076,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Preferred Language",
       "default": "en"
@@ -7167,8 +7239,16 @@
       "type": "string",
       "enum": [
        "en",
+       "hi",
+       "bn",
+       "gu",
        "kn",
-       "hi"
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te"
       ],
       "title": "Doctor Language",
       "default": "en"
@@ -7179,8 +7259,16 @@
         "type": "string",
         "enum": [
          "en",
+         "hi",
+         "bn",
+         "gu",
          "kn",
-         "hi"
+         "ml",
+         "mr",
+         "or",
+         "pa",
+         "ta",
+         "te"
         ]
        },
        {
@@ -7325,8 +7413,16 @@
         "type": "string",
         "enum": [
          "en",
+         "hi",
+         "bn",
+         "gu",
          "kn",
-         "hi"
+         "ml",
+         "mr",
+         "or",
+         "pa",
+         "ta",
+         "te"
         ]
        },
        {
@@ -7341,8 +7437,16 @@
         "type": "string",
         "enum": [
          "en",
+         "hi",
+         "bn",
+         "gu",
          "kn",
-         "hi"
+         "ml",
+         "mr",
+         "or",
+         "pa",
+         "ta",
+         "te"
         ]
        },
        {
@@ -7494,8 +7598,16 @@
         "type": "string",
         "enum": [
          "en",
+         "hi",
+         "bn",
+         "gu",
          "kn",
-         "hi"
+         "ml",
+         "mr",
+         "or",
+         "pa",
+         "ta",
+         "te"
         ]
        },
        {

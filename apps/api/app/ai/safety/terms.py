@@ -15,8 +15,19 @@ Severity = Literal["high", "medium", "low"]
 
 # --- digits ---------------------------------------------------------------------------------------
 
-_DIGIT_MAP = {ord(c): str(i) for i, c in enumerate("೦೧೨೩೪೫೬೭೮೯")}  # Kannada
-_DIGIT_MAP |= {ord(c): str(i) for i, c in enumerate("०१२३४५६७८९")}  # Devanagari
+# Zero digit of each Indic script we support; the nine digits follow it in Unicode.
+_ZEROS = {
+    "Devanagari": 0x0966,
+    "Bengali": 0x09E6,
+    "Gurmukhi": 0x0A66,
+    "Gujarati": 0x0AE6,
+    "Odia": 0x0B66,
+    "Tamil": 0x0BE6,
+    "Telugu": 0x0C66,
+    "Kannada": 0x0CE6,
+    "Malayalam": 0x0D66,
+}
+_DIGIT_MAP = {zero + i: str(i) for zero in _ZEROS.values() for i in range(10)}
 
 
 def normalize_digits(text: str) -> str:

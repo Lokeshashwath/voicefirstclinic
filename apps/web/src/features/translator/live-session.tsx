@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { type ServerMessage, type SpeakerRole, TranslationSocket } from "@/lib/ws/translation-socket";
 
 import { ConsentPanel } from "./consent-panel";
-import { LANGUAGES } from "./languages";
+import { languageOptionLabel, LANGUAGES, type LanguageCode } from "./languages";
 import { type TurnView, TurnBubble } from "./turn-bubble";
 import { useAudioQueue } from "./use-audio-queue";
 
@@ -293,7 +293,7 @@ export function Conversation({
           <label className="grid gap-1 text-xs font-medium">
             Doctor speaks
             <NativeSelect value={session.doctor_language} disabled={ended}
-              onChange={(e) => void updateLanguages({ doctor_language: e.target.value as "en" })}>
+              onChange={(e) => void updateLanguages({ doctor_language: e.target.value as LanguageCode })}>
               {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
             </NativeSelect>
           </label>
@@ -301,9 +301,9 @@ export function Conversation({
             Patient speaks
             <NativeSelect value={session.auto_detect ? "auto" : (session.patient_language ?? "auto")} disabled={ended}
               onChange={(e) => void updateLanguages(
-                e.target.value === "auto" ? { auto_detect: true } : { patient_language: e.target.value as "kn" })}>
+                e.target.value === "auto" ? { auto_detect: true } : { patient_language: e.target.value as LanguageCode })}>
               <option value="auto">Auto-detect</option>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
             </NativeSelect>
           </label>
             </>

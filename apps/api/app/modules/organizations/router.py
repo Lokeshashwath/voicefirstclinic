@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.deps import CurrentUser, CurrentUserDep, DbSession, require
 from app.core.errors import NotFound
+from app.core.languages import Language
 from app.modules.audit.service import audit
 from app.modules.organizations.models import Organization
 
@@ -34,7 +35,7 @@ class OrganizationUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=2, max_length=200)
     operating_mode: Literal["standalone", "integrated", "hybrid"] | None = None
-    default_language: Literal["en", "kn", "hi"] | None = None
+    default_language: Language | None = None
     timezone: str | None = Field(default=None, max_length=64)
     audio_retention_days: int | None = Field(default=None, ge=0, le=3650)
 

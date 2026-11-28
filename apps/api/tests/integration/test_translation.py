@@ -275,13 +275,30 @@ async def test_translation_is_tenant_isolated(doctor: Account, other_org_doctor:
 
 async def test_languages_and_consent_notice(doctor: Account) -> None:
     langs = (await doctor.client.get(f"{API}/languages", headers=doctor.headers)).json()
-    assert {lang["code"] for lang in langs} == {"en", "kn", "hi"}
+    assert {lang["code"] for lang in langs} == {
+        "en",
+        "hi",
+        "bn",
+        "gu",
+        "kn",
+        "ml",
+        "mr",
+        "or",
+        "pa",
+        "ta",
+        "te",
+    }
+    odia = next(lang for lang in langs if lang["code"] == "or")
+    assert odia["name"] == "Odia" and odia["native_name"] == "ଓଡ଼ିଆ"
     notices = {
         n["language"]: n
         for n in (await doctor.client.get(f"{API}/consent-notice", headers=doctor.headers)).json()
     }
     assert notices["en"]["reviewed"] is True
     assert notices["kn"]["reviewed"] is False  # draft translation, flagged until reviewed
+    assert all(
+        notices[code]["reviewed"] is False for code in ("bn", "gu", "ml", "mr", "or", "pa", "ta", "te")
+    )
 
 
 async def test_receptionist_cannot_use_translator(doctor: Account) -> None:

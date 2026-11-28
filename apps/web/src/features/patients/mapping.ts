@@ -64,7 +64,7 @@ export function fromPatient(p: Schemas["PatientOut"]): PatientFormValues {
 }
 
 export const GENDER_LABEL: Record<string, string> = { female: "Female", male: "Male", other: "Other", unknown: "Unknown" };
-export const LANGUAGE_LABEL: Record<string, string> = { en: "English", kn: "Kannada", hi: "Hindi" };
+export { LANGUAGE_LABEL } from "@/lib/languages";
 
 export function ageSex(p: { age_years: number | null; gender: string; age_is_estimated?: boolean }): string {
   const age = p.age_years === null ? "Age unknown" : `${p.age_is_estimated ? "~" : ""}${p.age_years} y`;

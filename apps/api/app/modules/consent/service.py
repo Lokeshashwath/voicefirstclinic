@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import uuid
+from pathlib import Path
 from typing import Literal
 
 from sqlalchemy import or_, select
@@ -19,36 +21,11 @@ class ConsentRequired(AppError):
     status_code, code, title = 409, "consent_required", "Patient consent is required"
 
 
-CONSENT_TEXT_VERSION = "translation-v1"
+_NOTICES = json.loads(Path(__file__).with_name("notices.json").read_text(encoding="utf-8"))
+CONSENT_TEXT_VERSION: str = _NOTICES["version"]
 
-# Notice shown to the patient before recording, in their language. The Kannada and Hindi texts are
-# DRAFTS: they must be reviewed by a qualified native speaker and legal adviser before production use.
-CONSENT_NOTICES: dict[str, dict[str, str | bool]] = {
-    "en": {
-        "reviewed": True,
-        "text": (
-            "Your doctor would like to use a computer translation service so you can understand each other. "
-            "Your voice will be sent to the service to be converted to text and translated. "
-            "Recordings are not kept after translation. You can say no, or stop at any time."
-        ),
-    },
-    "kn": {
-        "reviewed": False,
-        "text": (
-            "ನೀವು ಮತ್ತು ನಿಮ್ಮ ವೈದ್ಯರು ಪರಸ್ಪರ ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ವೈದ್ಯರು ಕಂಪ್ಯೂಟರ್ ಅನುವಾದ ಸೇವೆಯನ್ನು ಬಳಸಲು ಬಯಸುತ್ತಾರೆ. "
-            "ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಪಠ್ಯವಾಗಿ ಪರಿವರ್ತಿಸಿ ಅನುವಾದಿಸಲು ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. "
-            "ಅನುವಾದದ ನಂತರ ಧ್ವನಿಮುದ್ರಣಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ. ನೀವು ಬೇಡವೆನ್ನಬಹುದು ಅಥವಾ ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು."
-        ),
-    },
-    "hi": {
-        "reviewed": False,
-        "text": (
-            "आपके डॉक्टर एक कंप्यूटर अनुवाद सेवा का उपयोग करना चाहते हैं ताकि आप एक-दूसरे को समझ सकें। "
-            "आपकी आवाज़ को लिखित रूप में बदलने और अनुवाद करने के लिए सेवा को भेजा जाएगा। "
-            "अनुवाद के बाद रिकॉर्डिंग नहीं रखी जाती। आप मना कर सकते हैं या कभी भी रोक सकते हैं।"
-        ),
-    },
-}
+# Notice shown to the patient before recording, in their language (see notices.json for review status).
+CONSENT_NOTICES: dict[str, dict[str, str | bool]] = _NOTICES["notices"]
 
 
 async def record(

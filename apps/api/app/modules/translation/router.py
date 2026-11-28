@@ -12,6 +12,7 @@ from app.ai.registry import get_provider, get_routing
 from app.core.config import get_settings
 from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError
+from app.core.languages import LANGUAGE_NAMES, Language
 from app.core.redis import get_redis
 from app.modules.audit.service import audit
 from app.modules.consent import service as consent
@@ -37,7 +38,6 @@ Translator = Annotated[CurrentUser, Depends(require("translation:use"))]
 
 WS_TICKET_TTL = 60
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
-LANGUAGE_NAMES = {"en": ("English", "English"), "kn": ("Kannada", "ಕನ್ನಡ"), "hi": ("Hindi", "हिन्दी")}
 _ENCODINGS = {
     "audio/wav": "wav",
     "audio/x-wav": "wav",
@@ -269,7 +269,7 @@ async def audio_turn(
         UploadFile, File(description="One utterance: WAV, WebM/Ogg Opus, MP3 or raw PCM16 16 kHz")
     ],
     speaker_role: Annotated[Literal["doctor", "patient"], Form()],
-    language: Annotated[Literal["en", "kn", "hi"] | None, Form()] = None,
+    language: Annotated[Language | None, Form()] = None,
 ) -> TurnOut:
     """Non-streaming fallback for poor networks: upload one utterance."""
     data = await file.read(MAX_UPLOAD_BYTES + 1)

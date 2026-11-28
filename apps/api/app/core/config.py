@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     job_runner: Literal["celery", "inline"] = "celery"
 
     # Product
-    supported_languages: str = "en,kn,hi"
+    supported_languages: str = "en,hi,bn,gu,kn,ml,mr,or,pa,ta,te"
     ai_allow_mock: bool = True
     # Second MT call (target -> source) used to estimate translation confidence. Doubles MT cost.
     translation_back_translation: bool = True
