@@ -36,6 +36,14 @@ x-api-env: &api-env
   AI_LLM_PROVIDER: ${AI_LLM_PROVIDER:-mock}
   AI_LLM_MODEL: ${AI_LLM_MODEL:-claude-opus-5-5}
   AI_EXTRACTION_PROVIDER: ${AI_EXTRACTION_PROVIDER:-mock}
+  TRANSLATION_BACK_TRANSLATION: ${TRANSLATION_BACK_TRANSLATION:-true}
+  # Vendor credentials and settings (empty unless set in .env)
+  SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+  SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+  SARVAM_MT_MODEL: ${SARVAM_MT_MODEL:-mayura:v1}
+  SARVAM_MT_MODE: ${SARVAM_MT_MODE:-formal}
+  SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v4-flash}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
   postgres:
