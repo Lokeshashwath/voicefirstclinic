@@ -86,7 +86,13 @@ async def set_tenant(session: AsyncSession, organization_id: uuid.UUID | None) -
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
-    """Request-scoped session: commit on success, roll back on error."""
+    """Request-scoped session: commit on success, roll back on error.
+
+    Declare it with ``Depends(get_session, scope="function")`` (see ``app.core.deps``) so the commit runs
+    BEFORE the response is sent. With FastAPI's default "request" scope the code after ``yield`` runs after
+    the response: a client could read stale data right after a 200, or be told a write succeeded that then
+    failed to commit.
+    """
     async with get_sessionmaker()() as session:
         try:
             yield session

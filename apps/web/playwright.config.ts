@@ -14,6 +14,9 @@ export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
+  // One browser at a time: parallel headless Chromes starve the fake microphone of CPU, so a 1.5 s turn
+  // can arrive with almost no audio ("No speech captured"). Each spec passes reliably on its own.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   timeout: 120_000,
@@ -46,7 +49,8 @@ export default defineConfig({
       command: `uv run uvicorn app.main:app --port ${API_PORT}`,
       cwd: "../api",
       url: `http://127.0.0.1:${API_PORT}/api/v1/health/live`,
-      reuseExistingServer: !process.env.CI,
+      // Never reuse a dev API: it may route to real (billed) providers via .env. Stop it before `pnpm e2e`.
+      reuseExistingServer: false,
       timeout: 120_000,
       env: {
         APP_BASE_URL: `http://localhost:${WEB_PORT}`,
@@ -56,6 +60,15 @@ export default defineConfig({
         RATE_LIMIT_AUTH_STRICT_PER_MINUTE: "100",
         // Scribe jobs run in-process so the E2E stack needs no Celery worker.
         JOB_RUNNER: "inline",
+        // E2E always runs against the development mocks, whatever the developer's .env selects.
+        AI_ASR_PROVIDER: "mock",
+        AI_LANGID_PROVIDER: "mock",
+        AI_MT_PROVIDER: "mock",
+        AI_TTS_PROVIDER: "mock",
+        AI_LLM_PROVIDER: "mock",
+        AI_EXTRACTION_PROVIDER: "mock",
+        SARVAM_API_KEY: "",
+        ANTHROPIC_API_KEY: "",
       },
     },
     {

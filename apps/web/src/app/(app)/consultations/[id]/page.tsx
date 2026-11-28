@@ -64,15 +64,20 @@ function Capture({ c, highlightIds }: { c: Consultation; highlightIds: string[] 
     queryKey: ["translation-session", sid],
     queryFn: () => unwrap(api.GET("/api/v1/translation/sessions/{session_id}", { params: { path: { session_id: sid } } })),
   });
+  // Loaded once per consultation status: the live view owns the turns while recording, so a background
+  // refetch must not remount it. Status changes invalidate this query (see `refresh`).
   const history = useQuery({
     queryKey: ["translation-transcript", sid],
     queryFn: () => unwrap(api.GET("/api/v1/translation/sessions/{session_id}/transcript", { params: { path: { session_id: sid } } })),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
-  if (session.isPending || history.isPending) return <Skeleton className="h-64" />;
+  // Wait for a refetch after a status change, so the remounted view starts from the fresh transcript.
+  if (session.isPending || history.isPending || history.isFetching) return <Skeleton className="h-64" />;
   if (session.isError || history.isError) return <ErrorState message="Could not load the consultation transcript." />;
   return (
     <Conversation
-      key={`${sid}-${c.status}`}
+      key={`${sid}-${c.status}-${history.dataUpdatedAt}`}
       session={session.data}
       embedded
       statusOverride={CAPTURE_STATUS[c.status]}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
 
@@ -212,3 +213,29 @@ async def test_unknown_patient_is_404(doctor: Account) -> None:
 async def test_requires_authentication(client: AsyncClient) -> None:
     r = await client.get(API)
     assert r.status_code == 401
+
+
+async def test_write_is_committed_before_the_response_is_sent(
+    doctor: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A client must never get a success response for a write that did not commit.
+
+    Regression: with FastAPI's default dependency scope the session committed after the response was
+    sent, so a failed commit still returned 201 and a fast follow-up read could see stale data.
+    """
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.main import app
+
+    async def failing_commit(self: AsyncSession) -> None:
+        raise RuntimeError("simulated commit failure")
+
+    monkeypatch.setattr(AsyncSession, "commit", failing_commit)
+    # Return the real HTTP response instead of re-raising, to see what the client was told.
+    transport = ASGITransport(app=app, raise_app_exceptions=False)
+    async with AsyncClient(
+        transport=transport, base_url="http://testserver", cookies=doctor.client.cookies
+    ) as c:
+        r = await c.post(API, headers=doctor.headers, json={"given_name": "Asha", "family_name": "Rao"})
+    assert r.status_code == 500, f"a write that failed to commit reported {r.status_code}"

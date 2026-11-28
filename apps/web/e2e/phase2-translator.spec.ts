@@ -18,7 +18,7 @@ test("Kannada patient and English doctor converse through the live translator", 
 
   // Consent before anything is recorded; notice shown in Kannada, flagged as a draft translation
   await expect(page.getByText("Patient consent")).toBeVisible();
-  await page.getByRole("radio", { name: "ಕನ್ನಡ" }).click();
+  await page.getByLabel("Notice language").selectOption("kn");
   await expect(page.getByText("Draft translation, pending professional review")).toBeVisible();
   await page.getByRole("button", { name: "Patient agrees" }).click();
 

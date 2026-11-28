@@ -65,7 +65,7 @@ async def _load_roles(session: AsyncSession, user_id: uuid.UUID) -> tuple[frozen
 
 async def get_current_user(
     request: Request,
-    session: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session, scope="function")],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> CurrentUser:
     if credentials is None or credentials.scheme.lower() != "bearer":
@@ -125,12 +125,12 @@ def require(*permissions: str) -> Callable[..., Coroutine[Any, Any, CurrentUser]
 
 
 async def get_tenant_session(
-    user: CurrentUserDep, session: Annotated[AsyncSession, Depends(get_session)]
+    user: CurrentUserDep, session: Annotated[AsyncSession, Depends(get_session, scope="function")]
 ) -> AsyncIterator[AsyncSession]:
     """Same request session, bound to the user's organization for PostgreSQL RLS."""
     await set_tenant(session, user.org_id)
     yield session
 
 
-TenantSession = Annotated[AsyncSession, Depends(get_tenant_session)]
-DbSession = Annotated[AsyncSession, Depends(get_session)]
+TenantSession = Annotated[AsyncSession, Depends(get_tenant_session, scope="function")]
+DbSession = Annotated[AsyncSession, Depends(get_session, scope="function")]
