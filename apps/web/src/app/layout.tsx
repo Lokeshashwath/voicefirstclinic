@@ -23,7 +23,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${kannada.variable} ${devanagari.variable} h-full antialiased`}>
-      <body className="min-h-full bg-background font-sans text-foreground">
+      {/* Browser extensions add attributes to <body> before React loads; ignore only those mismatches. */}
+      <body className="min-h-full bg-background font-sans text-foreground" suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>

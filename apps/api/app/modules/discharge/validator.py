@@ -13,6 +13,7 @@ import re
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from app.modules.discharge.schemas import AI_SECTIONS, DischargeExtraction, DItem, DSection
 from app.modules.discharge.sources import Source
@@ -112,5 +113,8 @@ def validate(
     return sections, stats
 
 
-def allowed_dates_for(admitted_at: datetime | None, discharged_at: datetime | None) -> set[date]:
-    return {d.date() for d in (admitted_at, discharged_at) if d is not None}
+def allowed_dates_for(
+    admitted_at: datetime | None, discharged_at: datetime | None, tz: ZoneInfo
+) -> set[date]:
+    """The admission and discharge dates as the clinic sees them (local time zone)."""
+    return {d.astimezone(tz).date() for d in (admitted_at, discharged_at) if d is not None}

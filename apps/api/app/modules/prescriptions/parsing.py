@@ -102,7 +102,9 @@ _EVERY_HOURS = re.compile(r"\b(?:every|q)\s*(\d{1,2})\s*(?:h|hr|hrs|hours?)\b")
 
 def find_frequencies(text: str) -> list[Frequency]:
     """All frequency statements in the text (more than one distinct code means conflicting instructions)."""
-    t = normalize_digits(text).lower()
+    original = normalize_digits(text)
+    t = original.lower() if len(original.lower()) == len(original) else original
+    # spans in t index the doctor's original wording (lower() keeps lengths for these scripts)
     found: list[Frequency] = []
 
     def consume(m: re.Match[str]) -> str:
@@ -117,12 +119,19 @@ def find_frequencies(text: str) -> list[Frequency]:
     for m in _EVERY_HOURS.finditer(t):
         hours = int(m.group(1))
         if 1 <= hours <= 24 and 24 % hours == 0:
-            found.append(Frequency(f"Q{hours}H", 24 / hours, words=m.group(0).strip()))
+            found.append(Frequency(f"Q{hours}H", 24 / hours, words=original[m.start() : m.end()].strip()))
     t = _EVERY_HOURS.sub(consume, t)
     for pattern, freq in _FREQ_RULES:  # most specific first
         match = re.search(pattern, t)
         if match:
-            found.append(Frequency(freq.code, freq.per_day, freq.as_needed, words=match.group(0).strip()))
+            found.append(
+                Frequency(
+                    freq.code,
+                    freq.per_day,
+                    freq.as_needed,
+                    words=original[match.start() : match.end()].strip(),
+                )
+            )
             t = re.sub(pattern, consume, t)
     unique: dict[str, Frequency] = {}
     for f in found:

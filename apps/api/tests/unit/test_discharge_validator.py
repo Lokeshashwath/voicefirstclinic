@@ -6,7 +6,7 @@ from datetime import date
 
 from app.modules.discharge.schemas import DischargeExtraction, ExtractedItem, SourceRef
 from app.modules.discharge.sources import Source
-from app.modules.discharge.validator import dates_in, validate
+from app.modules.discharge.validator import allowed_dates_for, dates_in, validate
 
 SOURCES = {
     "E1": Source("E1", SourceRef(type="encounter", id="e", label="Admission"),
@@ -69,3 +69,15 @@ def test_date_parsing() -> None:
         date(2026, 3, 15), date(2026, 3, 15), date(2026, 3, 12)]  # fmt: skip
     assert dates_in("dose 1-0-1 for 3 days") == []
     assert dates_in("31/02/2026") == [None]  # impossible date counts as fabricated
+
+
+def test_allowed_dates_are_the_clinics_local_dates() -> None:
+    """01:30 IST on 12 Mar is 20:00 UTC on 11 Mar: the date the clinic wrote (12 Mar) must be allowed."""
+    from datetime import UTC, datetime
+
+    from app.core.timefmt import fmt, zone
+
+    ist = zone("Asia/Kolkata")
+    admitted = datetime(2026, 3, 11, 20, 0, tzinfo=UTC)
+    assert allowed_dates_for(admitted, None, ist) == {date(2026, 3, 12)}
+    assert fmt(admitted, ist) == "12 Mar 2026 01:30 IST"

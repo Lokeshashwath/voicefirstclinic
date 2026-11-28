@@ -16,6 +16,7 @@ from app.ai.service import AICallContext
 from app.core.db import get_sessionmaker, set_tenant, utcnow
 from app.core.errors import AppError, Conflict, NotFound, ProviderUnavailable
 from app.core.tenancy import TenantRepository
+from app.core.timefmt import local, org_zone
 from app.jobs.dispatch import enqueue, job
 from app.modules.consultations.models import Consultation
 from app.modules.documents import lifecycle
@@ -431,7 +432,7 @@ async def _note_view(session: AsyncSession, note: ClinicalNote) -> NoteView:
         organization_name=org.name,
         patient_name=full_name(p),
         patient_line=f"MRN {p.mrn} · {age} · {p.gender.capitalize()}",
-        consultation_date=c.started_at or c.created_at,
+        consultation_date=local(c.started_at or c.created_at, await org_zone(session, c.organization_id)),
         doctor_name=author.full_name,
         doctor_registration=reg,
         sections=sections,

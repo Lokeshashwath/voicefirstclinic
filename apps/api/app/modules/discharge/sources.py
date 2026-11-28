@@ -10,10 +10,12 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import timefmt
 from app.core.db import utcnow
 from app.modules.consultations.models import Consultation, Encounter
 from app.modules.discharge.schemas import DDictation, SourceRef
@@ -25,7 +27,6 @@ from app.modules.scribe.models import ClinicalNote
 from app.modules.scribe.schemas import SECTIONS as NOTE_SECTIONS
 
 NOTE_LABEL = dict(NOTE_SECTIONS)
-DATE_FORMAT = "%d %b %Y %H:%M"
 
 
 @dataclass(frozen=True)
@@ -35,12 +36,13 @@ class Source:
     text: str
 
 
-def fmt(dt: datetime | None) -> str:
-    return dt.strftime(DATE_FORMAT) if dt else "not recorded"
+def fmt(dt: datetime | None, tz: ZoneInfo) -> str:
+    """Local time with its zone label, e.g. "26 Nov 2026 09:30 IST" (never bare UTC)."""
+    return timefmt.fmt(dt, tz)
 
 
-def encounter_text(enc: Encounter) -> str:
-    parts = [f"Admitted on {fmt(enc.admitted_at)}."]
+def encounter_text(enc: Encounter, tz: ZoneInfo) -> str:
+    parts = [f"Admitted on {fmt(enc.admitted_at, tz)}."]
     if enc.ward_bed:
         parts.append(f"Ward/bed: {enc.ward_bed}.")
     if enc.admission_reason:
@@ -48,21 +50,21 @@ def encounter_text(enc: Encounter) -> str:
     if enc.admission_diagnosis_text:
         parts.append(f"Admission diagnosis: {enc.admission_diagnosis_text}.")
     if enc.discharged_at:
-        parts.append(f"Discharged on {fmt(enc.discharged_at)}.")
+        parts.append(f"Discharged on {fmt(enc.discharged_at, tz)}.")
     if enc.discharge_condition:
         parts.append(f"Condition at discharge: {enc.discharge_condition}.")
     return " ".join(parts)
 
 
 async def gather(
-    session: AsyncSession, org_id: uuid.UUID, enc: Encounter, dictations: list[DDictation]
+    session: AsyncSession, org_id: uuid.UUID, enc: Encounter, dictations: list[DDictation], tz: ZoneInfo
 ) -> dict[str, Source]:
     sources: dict[str, Source] = {}
 
     def add(sid: str, ref: SourceRef, text: str) -> None:
         sources[sid] = Source(sid, ref, text)
 
-    add("E1", SourceRef(type="encounter", id=str(enc.id), label="Admission record"), encounter_text(enc))
+    add("E1", SourceRef(type="encounter", id=str(enc.id), label="Admission record"), encounter_text(enc, tz))
     start = enc.admitted_at
     end = enc.discharged_at or utcnow()
 
@@ -110,7 +112,7 @@ async def gather(
         for key, section in (note.content.get("sections") or {}).items():
             for item in section.get("items") or []:
                 m += 1
-                label = f"Note {fmt(started)[:11]}: {NOTE_LABEL.get(key, key)}"
+                label = f"Note {fmt(started, tz)[:11]}: {NOTE_LABEL.get(key, key)}"
                 add(
                     f"N{n}.{m}",
                     SourceRef(type="clinical_note", id=f"{note.id}#{item.get('id')}", label=label),
@@ -138,7 +140,7 @@ async def gather(
     )
     for r, rx in enumerate(prescriptions, start=1):
         for m, item in enumerate(RxContent.model_validate(rx.content).items, start=1):
-            label = f"Prescription {fmt(rx.approved_at)[:11]}"
+            label = f"Prescription {fmt(rx.approved_at, tz)[:11]}"
             add(
                 f"R{r}.{m}",
                 SourceRef(type="prescription", id=f"{rx.id}#{item.id}", label=label),

@@ -58,7 +58,7 @@ export function directions(i: Item): string {
   const parts: string[] = [];
   if (i.dose_value != null && i.dose_unit) parts.push(`${i.dose_value} ${i.dose_unit}${i.dose_value > 1 ? "s" : ""}`);
   if (i.frequency_code) {
-    parts.push(i.frequency_text && i.frequency_text !== i.frequency_code ? `${i.frequency_code} (${i.frequency_text})` : i.frequency_code);
+    parts.push(i.frequency_text && i.frequency_text.toLowerCase() !== i.frequency_code.toLowerCase() ? `${i.frequency_code} (${i.frequency_text})` : i.frequency_code);
   }
   if (i.route && i.route !== "oral") parts.push(i.route);
   if (i.instructions) parts.push(i.instructions);

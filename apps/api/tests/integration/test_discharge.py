@@ -5,11 +5,13 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from app.core.timefmt import fmt, zone
 from app.jobs.dispatch import drain
 from tests.conftest import Account
 from tests.integration.test_prescriptions import _dictate, _if, _patient, _ready_to_sign
 
 API = "/api/v1/discharge"
+IST = zone("Asia/Kolkata")  # the organization default
 ADMITTED = (datetime.now(UTC) - timedelta(days=4)).replace(microsecond=0)
 
 
@@ -56,7 +58,7 @@ async def test_workflow_d(doctor: Account) -> None:
     assert r.status_code == 201, r.text
     ds = r.json()
     # Record sections come from the record immediately; dates are never written by the AI
-    admitted = ADMITTED.strftime("%d %b %Y %H:%M")
+    admitted = fmt(ADMITTED, IST)  # local time with its zone, e.g. "26 Nov 2026 09:30 IST"
     assert f"Admitted: {admitted}" in await _section(ds, "admission_details")
     assert ds["content"]["sections"]["discharge_details"]["status"] == "not_documented"
     assert "Draft the summary first." in ds["blockers"]
@@ -125,8 +127,20 @@ async def test_workflow_d(doctor: Account) -> None:
     assert r.status_code == 200, r.text
     ds = r.json()
     assert ds["status"] == "approved" and ds["pdf_document_id"]
-    assert f"Discharged: {discharged.strftime('%d %b %Y %H:%M')}" in await _section(ds, "discharge_details")
+    assert f"Discharged: {fmt(discharged, IST)}" in await _section(ds, "discharge_details")
     assert await _section(ds, "discharge_condition") == ["Stable, afebrile"]  # the record wins
+
+    # Regression: a doctor's addition to the discharge condition survives the record rebuild
+    amended = (await doctor.client.post(f"{API}/{ds['id']}/amend", headers=doctor.headers)).json()
+    condition = amended["content"]["sections"]["discharge_condition"]["items"]
+    r = await doctor.client.put(
+        f"{API}/{amended['id']}",
+        headers={**doctor.headers, **_if(amended)},
+        json={"sections": {"discharge_condition": [*({"id": i["id"], "text": i["text"]} for i in condition),
+                                                   {"text": "Ambulant without support"}]}},
+    )  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert await _section(r.json(), "discharge_condition") == ["Stable, afebrile", "Ambulant without support"]
     assert any("KMC-SYN-12345" in t for t in await _section(ds, "doctor_details"))
     pdf = await doctor.client.get(f"{API}/{ds['id']}/pdf", headers=doctor.headers)
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")

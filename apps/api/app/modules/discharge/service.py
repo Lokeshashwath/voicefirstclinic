@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from typing import Any
 
@@ -14,6 +15,7 @@ from app.ai.interfaces import Capability, LLMInputs, ProviderError
 from app.ai.service import AICallContext
 from app.core.db import get_sessionmaker, set_tenant, utcnow
 from app.core.errors import AppError, Conflict, NotFound
+from app.core.timefmt import org_zone
 from app.jobs.dispatch import enqueue, job
 from app.modules.consultations.models import Encounter
 from app.modules.discharge import prompt
@@ -79,7 +81,9 @@ async def encounter_of(session: AsyncSession, ds: DischargeSummary) -> Encounter
 
 
 def _record_item(text: str, ref: SourceRef) -> DItem:
-    return DItem(id=f"r_{uuid.uuid4().hex[:10]}", text=text, sources=[ref], origin="record")
+    """Record lines get a stable id (from source and text), so the same line keeps its id across rebuilds."""
+    digest = hashlib.sha256(f"{ref.type}|{ref.id}|{text}".encode()).hexdigest()[:12]
+    return DItem(id=f"r_{digest}", text=text, sources=[ref], origin="record")
 
 
 async def refresh_record_sections(
@@ -99,17 +103,24 @@ async def refresh_record_sections(
             )
         ]
     )
-    admission = [_record_item(f"Admitted: {fmt(enc.admitted_at)}", enc_ref)]
+    tz = await org_zone(session, ds.organization_id)
+    admission = [_record_item(f"Admitted: {fmt(enc.admitted_at, tz)}", enc_ref)]
     if enc.ward_bed:
         admission.append(_record_item(f"Ward/bed: {enc.ward_bed}", enc_ref))
     if enc.admission_reason:
         admission.append(_record_item(f"Reason for admission: {enc.admission_reason}", enc_ref))
     s["admission_details"] = DSection(items=admission)
     s["discharge_details"] = DSection(
-        items=[_record_item(f"Discharged: {fmt(enc.discharged_at)}", enc_ref)] if enc.discharged_at else []
+        items=[_record_item(f"Discharged: {fmt(enc.discharged_at, tz)}", enc_ref)]
+        if enc.discharged_at
+        else []
     )
-    if enc.discharge_condition:  # the recorded condition wins over anything drafted
-        s["discharge_condition"] = DSection(items=[_record_item(enc.discharge_condition, enc_ref)])
+    if enc.discharge_condition:
+        # The recorded condition replaces what the AI drafted; anything the doctor wrote here follows it.
+        doctor_written = [i for i in s["discharge_condition"].items if i.origin == "doctor"]
+        s["discharge_condition"] = DSection(
+            items=[_record_item(enc.discharge_condition, enc_ref), *doctor_written]
+        )
     user = (await session.execute(select(User).where(User.id == doctor_user_id))).scalar_one()
     doctor = (
         await session.execute(select(Doctor).where(Doctor.user_id == doctor_user_id))
@@ -242,7 +253,8 @@ def dev_mock_output(sources: dict[str, Source]) -> dict[str, Any]:
 async def _draft_sections(
     session: AsyncSession, ds: DischargeSummary, enc: Encounter, draft: DischargeDraft, user_id: uuid.UUID
 ) -> tuple[dict[str, DSection], dict[str, Any]]:
-    sources = await gather(session, ds.organization_id, enc, draft.dictations)
+    tz = await org_zone(session, ds.organization_id)
+    sources = await gather(session, ds.organization_id, enc, draft.dictations, tz)
     inputs = LLMInputs(
         instructions=prompt.SYSTEM_PROMPT,
         data=prompt.build_data(sources),
@@ -263,7 +275,9 @@ async def _draft_sections(
         lambda p: p.generate_structured("discharge_draft", DischargeExtraction, inputs),
         ctx=ctx,
     )
-    sections, stats = validate(result.output, sources, allowed_dates_for(enc.admitted_at, enc.discharged_at))
+    sections, stats = validate(
+        result.output, sources, allowed_dates_for(enc.admitted_at, enc.discharged_at, tz)
+    )
     meta = {
         "provider": result.meta.provider,
         "model": result.meta.model,
@@ -338,6 +352,8 @@ async def update(
         previous = {i.id: i for i in draft.sections[key].items}
         items: list[DItem] = []
         for edit in edits:
+            if (edit.id or "").startswith("r_"):
+                continue  # a line from the record: rebuilt by code below, never stored from the client
             old = previous.get(edit.id or "")
             if old is None:
                 items.append(DItem(id=f"m_{uuid.uuid4().hex[:10]}", text=edit.text.strip(), origin="doctor"))

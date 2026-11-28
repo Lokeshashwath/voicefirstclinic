@@ -13,7 +13,7 @@ from app.core.db import utcnow
 from app.modules.prescriptions.schemas import InteractionCheck
 
 UNAVAILABLE_MESSAGE = (
-    "Interaction check unavailable: no validated drug-interaction source is configured. "
+    "No validated drug-interaction source is configured, so interactions were not checked. "
     "Check interactions yourself."
 )
 

@@ -18,6 +18,7 @@ from app.ai.interfaces import ASRHints, AudioInput, Capability, LLMInputs
 from app.ai.service import AICallContext
 from app.core.db import utcnow
 from app.core.errors import AppError, Conflict, NotFound
+from app.core.timefmt import local, org_zone
 from app.modules.consultations.models import Consultation
 from app.modules.documents import lifecycle
 from app.modules.documents.service import store_generated_pdf
@@ -441,7 +442,7 @@ def directions(item: RxItem) -> str:
     if item.frequency_code:
         words = (
             f" ({item.frequency_text})"
-            if item.frequency_text and item.frequency_text != item.frequency_code
+            if item.frequency_text and item.frequency_text.lower() != item.frequency_code.lower()
             else ""
         )
         parts.append(f"{item.frequency_code}{words}")
@@ -475,7 +476,7 @@ async def render_pdf(session: AsyncSession, rx: Prescription) -> bytes:
         organization_name=org.name,
         patient_name=full_name(patient),
         patient_line=f"MRN {patient.mrn} · {age_text} · {patient.gender.title()}",
-        prescribed_on=rx.approved_at or rx.created_at,
+        prescribed_on=local(rx.approved_at or rx.created_at, await org_zone(session, rx.organization_id)),
         doctor_name=(signer if rx.signed_by else author).full_name,
         doctor_registration=doctor.registration_number if doctor else None,
         lines=[
