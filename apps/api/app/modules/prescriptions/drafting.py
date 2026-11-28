@@ -97,7 +97,7 @@ def apply_patch(item: RxItem, patch: dict[str, Any], source: str = "catalogue") 
 
 def apply_frequency(item: RxItem, freq: parsing.Frequency, words: str | None) -> None:
     item.frequency_code = freq.code
-    item.frequency_text = words or freq.code
+    item.frequency_text = words or freq.words or freq.code
     item.per_day = freq.per_day
     item.as_needed = freq.as_needed
 

@@ -14,6 +14,8 @@ from app.core.errors import AppError
 from app.core.languages import Language
 from app.modules.audit.service import audit
 from app.modules.documents import lifecycle
+from app.modules.patients.models import Patient
+from app.modules.patients.service import full_name
 from app.modules.prescriptions import service
 from app.modules.prescriptions.models import Prescription
 from app.modules.prescriptions.schemas import (
@@ -52,8 +54,11 @@ async def _out(
     if response is not None:
         response.headers["ETag"] = f'"{rx.current_version}"'
     blockers = await service.doctor_blockers(session, user.id) if rx.status == "draft" else []
+    patient = (await session.execute(select(Patient).where(Patient.id == rx.patient_id))).scalar_one()
     return RxOut(
         id=rx.id,
+        patient_name=full_name(patient),
+        patient_mrn=patient.mrn,
         patient_id=rx.patient_id,
         consultation_id=rx.consultation_id,
         encounter_id=rx.encounter_id,

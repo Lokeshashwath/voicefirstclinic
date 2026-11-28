@@ -833,6 +833,143 @@
     }
    }
   },
+  "/api/v1/users/me/doctor-profile": {
+   "get": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Get Doctor Profile",
+    "operationId": "get_doctor_profile_api_v1_users_me_doctor_profile_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DoctorProfileOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Update Doctor Profile",
+    "operationId": "update_doctor_profile_api_v1_users_me_doctor_profile_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DoctorProfileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DoctorProfileOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/signature": {
+   "get": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Get Signature",
+    "operationId": "get_signature_api_v1_users_me_signature_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "image/png": {}
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Upload Signature",
+    "description": "Stored encrypted; printed only on prescriptions the doctor signs.",
+    "operationId": "upload_signature_api_v1_users_me_signature_put",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_signature_api_v1_users_me_signature_put"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DoctorProfileOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/patients": {
    "get": {
     "tags": [
@@ -4081,6 +4218,1240 @@
      }
     }
    }
+  },
+  "/api/v1/medicines": {
+   "get": {
+    "tags": [
+     "medicines"
+    ],
+    "summary": "Search",
+    "description": "Search generic names, brands and synonyms (trigram). Global catalogue + this organization's entries.",
+    "operationId": "search_api_v1_medicines_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 2,
+       "maxLength": 100,
+       "title": "Q"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 25,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/MedicineHit"
+         },
+         "title": "Response Search Api V1 Medicines Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "medicines"
+    ],
+    "summary": "Create Local",
+    "description": "Add an organization-local entry (e.g. a formulary item missing from the global catalogue).",
+    "operationId": "create_local_api_v1_medicines_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MedicineCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MedicineOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/medicines/{medicine_id}": {
+   "get": {
+    "tags": [
+     "medicines"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_v1_medicines__medicine_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "medicine_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Medicine Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MedicineOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Create",
+    "operationId": "create_api_v1_prescriptions_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RxCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "List Prescriptions",
+    "operationId": "list_prescriptions_api_v1_prescriptions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
+      }
+     },
+     {
+      "name": "consultation_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Consultation Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RxOut"
+         },
+         "title": "Response List Prescriptions Api V1 Prescriptions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/templates": {
+   "get": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "List Templates",
+    "operationId": "list_templates_api_v1_prescriptions_templates_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TemplateOut"
+         },
+         "type": "array",
+         "title": "Response List Templates Api V1 Prescriptions Templates Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Save Template",
+    "operationId": "save_template_api_v1_prescriptions_templates_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TemplateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TemplateOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}": {
+   "get": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_v1_prescriptions__rx_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Update",
+    "operationId": "update_api_v1_prescriptions__rx_id__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RxUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/dictation": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Dictate Text",
+    "description": "Typed (or externally transcribed) dictation. The doctor's text is parsed into items.",
+    "operationId": "dictate_text_api_v1_prescriptions__rx_id__dictation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DictationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/dictation/audio": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Dictate Audio",
+    "description": "Spoken dictation: transcribed (audio is not stored), then parsed into items.",
+    "operationId": "dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/items/{item_id}/clarifications/{clarification_id}/resolve": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Resolve",
+    "operationId": "resolve_api_v1_prescriptions__rx_id__items__item_id__clarifications__clarification_id__resolve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     },
+     {
+      "name": "clarification_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Clarification Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResolveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/items/{item_id}/verify": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Verify Item",
+    "operationId": "verify_item_api_v1_prescriptions__rx_id__items__item_id__verify_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/items/{item_id}/warnings/{warning_id}/acknowledge": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Acknowledge",
+    "description": "Override a hard warning (e.g. a recorded allergy) with a reason. Audited.",
+    "operationId": "acknowledge_api_v1_prescriptions__rx_id__items__item_id__warnings__warning_id__acknowledge_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     },
+     {
+      "name": "warning_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Warning Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcknowledgeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/approve": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Approve",
+    "description": "Sign and approve exactly the version the doctor reviewed (If-Match). Idempotent.",
+    "operationId": "approve_api_v1_prescriptions__rx_id__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/reject": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Reject",
+    "operationId": "reject_api_v1_prescriptions__rx_id__reject_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RejectIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/amend": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Amend",
+    "operationId": "amend_api_v1_prescriptions__rx_id__amend_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/apply-template/{template_id}": {
+   "post": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Apply Template",
+    "operationId": "apply_template_api_v1_prescriptions__rx_id__apply_template__template_id__post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     },
+     {
+      "name": "template_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Template Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RxOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/versions": {
+   "get": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Versions",
+    "operationId": "versions_api_v1_prescriptions__rx_id__versions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Versions Api V1 Prescriptions  Rx Id  Versions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prescriptions/{rx_id}/pdf": {
+   "get": {
+    "tags": [
+     "prescriptions"
+    ],
+    "summary": "Pdf",
+    "description": "Approved: the stored, signed PDF. Draft: rendered with a DRAFT watermark.",
+    "operationId": "pdf_api_v1_prescriptions__rx_id__pdf_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rx_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rx Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/pdf": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -4169,6 +5540,22 @@
      "actor_name"
     ],
     "title": "AccessHistoryEntry"
+   },
+   "AcknowledgeIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "AcknowledgeIn"
    },
    "Address": {
     "properties": {
@@ -4454,6 +5841,66 @@
     ],
     "title": "Body_audio_turn_api_v1_translation_sessions__session_id__process_post"
    },
+   "Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "description": "The dictation: WAV, WebM/Ogg Opus or MP3, up to 60 s"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi",
+       "bn",
+       "gu",
+       "kn",
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
+      ],
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post"
+   },
+   "Body_upload_signature_api_v1_users_me_signature_put": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "description": "Signature image: PNG or JPEG, up to 300 KB"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_signature_api_v1_users_me_signature_put"
+   },
    "CapabilitiesResponse": {
     "properties": {
      "supported_languages": {
@@ -4546,6 +5993,89 @@
      "available_adapters"
     ],
     "title": "CapabilityInfo"
+   },
+   "Clarification": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "field": {
+      "type": "string",
+      "title": "Field"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "type": "array",
+      "title": "Options"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "default": ""
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "resolved"
+      ],
+      "title": "Status",
+      "default": "open"
+     },
+     "resolution_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolution Label"
+     },
+     "resolved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved By"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "field",
+     "code",
+     "message"
+    ],
+    "title": "Clarification"
    },
    "ConditionIn": {
     "properties": {
@@ -5180,6 +6710,219 @@
     ],
     "title": "DashboardSummary"
    },
+   "Dictation": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "input_mode": {
+      "type": "string",
+      "enum": [
+       "voice",
+       "text"
+      ],
+      "title": "Input Mode"
+     },
+     "asr_provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asr Provider"
+     },
+     "asr_model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asr Model"
+     },
+     "asr_confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asr Confidence"
+     },
+     "is_mock": {
+      "type": "boolean",
+      "title": "Is Mock",
+      "default": false
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "text",
+     "language",
+     "input_mode",
+     "created_at"
+    ],
+    "title": "Dictation"
+   },
+   "DictationIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Text"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "DictationIn"
+   },
+   "DoctorProfileIn": {
+    "properties": {
+     "registration_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Registration Number"
+     },
+     "registration_council": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Registration Council"
+     },
+     "specialization": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Specialization"
+     },
+     "qualifications": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qualifications"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "DoctorProfileIn"
+   },
+   "DoctorProfileOut": {
+    "properties": {
+     "registration_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Registration Number"
+     },
+     "registration_council": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Registration Council"
+     },
+     "specialization": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Specialization"
+     },
+     "qualifications": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qualifications"
+     },
+     "has_signature": {
+      "type": "boolean",
+      "title": "Has Signature"
+     }
+    },
+    "type": "object",
+    "required": [
+     "registration_number",
+     "registration_council",
+     "specialization",
+     "qualifications",
+     "has_signature"
+    ],
+    "title": "DoctorProfileOut"
+   },
    "DocumentOut": {
     "properties": {
      "id": {
@@ -5285,6 +7028,41 @@
      "created_at"
     ],
     "title": "DocumentOut"
+   },
+   "DoseCheck": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "within_limits",
+       "exceeds",
+       "no_rule",
+       "not_computable"
+      ],
+      "title": "Status"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "message"
+    ],
+    "title": "DoseCheck"
    },
    "DuplicateCandidate": {
     "properties": {
@@ -5606,6 +7384,59 @@
     ],
     "title": "IdentifierOut"
    },
+   "InteractionCheck": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "unavailable",
+       "checked"
+      ],
+      "title": "Status"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "results": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Results"
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "message"
+    ],
+    "title": "InteractionCheck"
+   },
    "InviteRequest": {
     "properties": {
      "email": {
@@ -5655,6 +7486,151 @@
      "roles"
     ],
     "title": "InviteRequest"
+   },
+   "ItemEdit": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "medicine_name_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Medicine Name Text"
+     },
+     "medicine_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Medicine Id"
+     },
+     "strength": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strength"
+     },
+     "dosage_form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage Form"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     },
+     "dose_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dose Value"
+     },
+     "dose_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dose Unit"
+     },
+     "frequency_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency Text"
+     },
+     "duration_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Value"
+     },
+     "duration_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Unit"
+     },
+     "instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instructions"
+     },
+     "delete": {
+      "type": "boolean",
+      "title": "Delete",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "ItemEdit",
+    "description": "A doctor's edit of one item (only the fields sent change). Editing resets verification."
    },
    "LanguageCoverage": {
     "properties": {
@@ -5998,6 +7974,273 @@
     ],
     "title": "MedicationOut"
    },
+   "MedicineCreate": {
+    "properties": {
+     "generic_name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Generic Name"
+     },
+     "brand_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Brand Name"
+     },
+     "strength": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strength"
+     },
+     "dosage_form": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Dosage Form"
+     },
+     "route": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Route"
+     },
+     "drug_class": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drug Class"
+     },
+     "synonyms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Synonyms"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "generic_name",
+     "dosage_form",
+     "route"
+    ],
+    "title": "MedicineCreate",
+    "description": "An organization-local catalogue entry (e.g. a hospital formulary item)."
+   },
+   "MedicineHit": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "generic_name": {
+      "type": "string",
+      "title": "Generic Name"
+     },
+     "brand_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Brand Name"
+     },
+     "strength": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strength"
+     },
+     "dosage_form": {
+      "type": "string",
+      "title": "Dosage Form"
+     },
+     "route": {
+      "type": "string",
+      "title": "Route"
+     },
+     "drug_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drug Class"
+     },
+     "synonyms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Synonyms"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "is_org_local": {
+      "type": "boolean",
+      "title": "Is Org Local",
+      "default": false
+     },
+     "unverified_source": {
+      "type": "boolean",
+      "title": "Unverified Source",
+      "default": false
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "matched_on": {
+      "type": "string",
+      "enum": [
+       "generic",
+       "brand",
+       "synonym",
+       "fuzzy"
+      ],
+      "title": "Matched On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "generic_name",
+     "brand_name",
+     "strength",
+     "dosage_form",
+     "route",
+     "drug_class",
+     "synonyms",
+     "source",
+     "score",
+     "matched_on"
+    ],
+    "title": "MedicineHit"
+   },
+   "MedicineOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "generic_name": {
+      "type": "string",
+      "title": "Generic Name"
+     },
+     "brand_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Brand Name"
+     },
+     "strength": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strength"
+     },
+     "dosage_form": {
+      "type": "string",
+      "title": "Dosage Form"
+     },
+     "route": {
+      "type": "string",
+      "title": "Route"
+     },
+     "drug_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drug Class"
+     },
+     "synonyms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Synonyms"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "is_org_local": {
+      "type": "boolean",
+      "title": "Is Org Local",
+      "default": false
+     },
+     "unverified_source": {
+      "type": "boolean",
+      "title": "Unverified Source",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "generic_name",
+     "brand_name",
+     "strength",
+     "dosage_form",
+     "route",
+     "drug_class",
+     "synonyms",
+     "source"
+    ],
+    "title": "MedicineOut"
+   },
    "MessageResponse": {
     "properties": {
      "message": {
@@ -6288,6 +8531,24 @@
      "content"
     ],
     "title": "NoteUpdate"
+   },
+   "Option": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "patch": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Patch"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label"
+    ],
+    "title": "Option"
    },
    "OrganizationOut": {
     "properties": {
@@ -7250,6 +9511,21 @@
     ],
     "title": "RegisterRequest"
    },
+   "RejectIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "RejectIn"
+   },
    "RejectRequest": {
     "properties": {
      "reason": {
@@ -7289,6 +9565,21 @@
     ],
     "title": "ResetPasswordRequest"
    },
+   "ResolveIn": {
+    "properties": {
+     "option_index": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Option Index"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "option_index"
+    ],
+    "title": "ResolveIn"
+   },
    "RoleOut": {
     "properties": {
      "key": {
@@ -7314,6 +9605,755 @@
      "permissions"
     ],
     "title": "RoleOut"
+   },
+   "RxContent": {
+    "properties": {
+     "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "title": "Schema Version",
+      "default": "1.0"
+     },
+     "dictations": {
+      "items": {
+       "$ref": "#/components/schemas/Dictation"
+      },
+      "type": "array",
+      "title": "Dictations"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RxItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "diagnosis_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diagnosis Text"
+     },
+     "general_instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "General Instructions"
+     },
+     "follow_up_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Follow Up Text"
+     },
+     "interaction_check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InteractionCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "RxContent"
+   },
+   "RxCreate": {
+    "properties": {
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "consultation_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consultation Id"
+     },
+     "encounter_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Encounter Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "patient_id"
+    ],
+    "title": "RxCreate"
+   },
+   "RxItem": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "position": {
+      "type": "integer",
+      "title": "Position",
+      "default": 0
+     },
+     "medicine_name_text": {
+      "type": "string",
+      "title": "Medicine Name Text"
+     },
+     "medicine_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Medicine Id"
+     },
+     "generic_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generic Name"
+     },
+     "brand_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Brand Name"
+     },
+     "strength": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strength"
+     },
+     "dosage_form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage Form"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     },
+     "dose_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dose Value"
+     },
+     "dose_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dose Unit"
+     },
+     "frequency_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency Code"
+     },
+     "frequency_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency Text"
+     },
+     "per_day": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Per Day"
+     },
+     "as_needed": {
+      "type": "boolean",
+      "title": "As Needed",
+      "default": false
+     },
+     "duration_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Value"
+     },
+     "duration_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Unit"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity"
+     },
+     "instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instructions"
+     },
+     "item_status": {
+      "type": "string",
+      "enum": [
+       "needs_clarification",
+       "unverified",
+       "verified"
+      ],
+      "title": "Item Status",
+      "default": "needs_clarification"
+     },
+     "provenance": {
+      "type": "string",
+      "enum": [
+       "doctor_dictated",
+       "doctor_entered",
+       "template"
+      ],
+      "title": "Provenance",
+      "default": "doctor_dictated"
+     },
+     "field_sources": {
+      "additionalProperties": {
+       "type": "string",
+       "enum": [
+        "dictation",
+        "catalogue",
+        "doctor",
+        "template"
+       ]
+      },
+      "type": "object",
+      "title": "Field Sources"
+     },
+     "source_dictation_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Source Dictation Ids"
+     },
+     "source_quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Quote"
+     },
+     "catalogue_unverified": {
+      "type": "boolean",
+      "title": "Catalogue Unverified",
+      "default": false
+     },
+     "clarifications": {
+      "items": {
+       "$ref": "#/components/schemas/Clarification"
+      },
+      "type": "array",
+      "title": "Clarifications"
+     },
+     "warnings": {
+      "items": {
+       "$ref": "#/components/schemas/RxWarning"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "dose_check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DoseCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "medicine_name_text"
+    ],
+    "title": "RxItem"
+   },
+   "RxOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "patient_name": {
+      "type": "string",
+      "title": "Patient Name"
+     },
+     "patient_mrn": {
+      "type": "string",
+      "title": "Patient Mrn"
+     },
+     "consultation_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consultation Id"
+     },
+     "encounter_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Encounter Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "current_version": {
+      "type": "integer",
+      "title": "Current Version"
+     },
+     "content": {
+      "$ref": "#/components/schemas/RxContent"
+     },
+     "ai_meta": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ai Meta"
+     },
+     "signed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signed At"
+     },
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "pdf_document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pdf Document Id"
+     },
+     "amends_prescription_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amends Prescription Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "summary": {
+      "$ref": "#/components/schemas/RxSummary"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "patient_id",
+     "patient_name",
+     "patient_mrn",
+     "consultation_id",
+     "encounter_id",
+     "status",
+     "current_version",
+     "content",
+     "ai_meta",
+     "signed_at",
+     "approved_at",
+     "approved_by",
+     "pdf_document_id",
+     "amends_prescription_id",
+     "created_at",
+     "summary"
+    ],
+    "title": "RxOut"
+   },
+   "RxSummary": {
+    "properties": {
+     "items": {
+      "type": "integer",
+      "title": "Items"
+     },
+     "open_clarifications": {
+      "type": "integer",
+      "title": "Open Clarifications"
+     },
+     "unverified_items": {
+      "type": "integer",
+      "title": "Unverified Items"
+     },
+     "unacknowledged_hard_warnings": {
+      "type": "integer",
+      "title": "Unacknowledged Hard Warnings"
+     },
+     "blockers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Blockers"
+     },
+     "can_approve": {
+      "type": "boolean",
+      "title": "Can Approve"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "open_clarifications",
+     "unverified_items",
+     "unacknowledged_hard_warnings",
+     "blockers",
+     "can_approve"
+    ],
+    "title": "RxSummary"
+   },
+   "RxUpdate": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ItemEdit"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "diagnosis_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diagnosis Text"
+     },
+     "general_instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "General Instructions"
+     },
+     "follow_up_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Follow Up Text"
+     },
+     "change_summary": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Summary"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "RxUpdate"
+   },
+   "RxWarning": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "hard",
+       "info"
+      ],
+      "title": "Severity"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "default": ""
+     },
+     "acknowledged": {
+      "type": "boolean",
+      "title": "Acknowledged",
+      "default": false
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "acknowledged_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Acknowledged By"
+     },
+     "acknowledged_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Acknowledged At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "severity",
+     "message"
+    ],
+    "title": "RxWarning"
    },
    "ScribeDraft": {
     "properties": {
@@ -7748,6 +10788,80 @@
      "text"
     ],
     "title": "Suggestion"
+   },
+   "TemplateIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "prescription_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Prescription Id"
+     },
+     "shared": {
+      "type": "boolean",
+      "title": "Shared",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "prescription_id"
+    ],
+    "title": "TemplateIn"
+   },
+   "TemplateOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "owner_user_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner User Id"
+     },
+     "items": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "owner_user_id",
+     "items",
+     "created_at"
+    ],
+    "title": "TemplateOut"
    },
    "TextTurnRequest": {
     "properties": {

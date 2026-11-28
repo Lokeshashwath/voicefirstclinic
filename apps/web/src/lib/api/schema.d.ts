@@ -280,6 +280,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/doctor-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Doctor Profile */
+        get: operations["get_doctor_profile_api_v1_users_me_doctor_profile_get"];
+        /** Update Doctor Profile */
+        put: operations["update_doctor_profile_api_v1_users_me_doctor_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Signature */
+        get: operations["get_signature_api_v1_users_me_signature_get"];
+        /**
+         * Upload Signature
+         * @description Stored encrypted; printed only on prescriptions the doctor signs.
+         */
+        put: operations["upload_signature_api_v1_users_me_signature_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients": {
         parameters: {
             query?: never;
@@ -1114,6 +1153,303 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/medicines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Search generic names, brands and synonyms (trigram). Global catalogue + this organization's entries.
+         */
+        get: operations["search_api_v1_medicines_get"];
+        put?: never;
+        /**
+         * Create Local
+         * @description Add an organization-local entry (e.g. a formulary item missing from the global catalogue).
+         */
+        post: operations["create_local_api_v1_medicines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicines/{medicine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_v1_medicines__medicine_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Prescriptions */
+        get: operations["list_prescriptions_api_v1_prescriptions_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_prescriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_prescriptions_templates_get"];
+        put?: never;
+        /** Save Template */
+        post: operations["save_template_api_v1_prescriptions_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_v1_prescriptions__rx_id__get"];
+        /** Update */
+        put: operations["update_api_v1_prescriptions__rx_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/dictation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dictate Text
+         * @description Typed (or externally transcribed) dictation. The doctor's text is parsed into items.
+         */
+        post: operations["dictate_text_api_v1_prescriptions__rx_id__dictation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/dictation/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dictate Audio
+         * @description Spoken dictation: transcribed (audio is not stored), then parsed into items.
+         */
+        post: operations["dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/items/{item_id}/clarifications/{clarification_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_api_v1_prescriptions__rx_id__items__item_id__clarifications__clarification_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/items/{item_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Item */
+        post: operations["verify_item_api_v1_prescriptions__rx_id__items__item_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/items/{item_id}/warnings/{warning_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge
+         * @description Override a hard warning (e.g. a recorded allergy) with a reason. Audited.
+         */
+        post: operations["acknowledge_api_v1_prescriptions__rx_id__items__item_id__warnings__warning_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Sign and approve exactly the version the doctor reviewed (If-Match). Idempotent.
+         */
+        post: operations["approve_api_v1_prescriptions__rx_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_prescriptions__rx_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Amend */
+        post: operations["amend_api_v1_prescriptions__rx_id__amend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/apply-template/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Template */
+        post: operations["apply_template_api_v1_prescriptions__rx_id__apply_template__template_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions */
+        get: operations["versions_api_v1_prescriptions__rx_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prescriptions/{rx_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pdf
+         * @description Approved: the stored, signed PDF. Draft: rendered with a DRAFT watermark.
+         */
+        get: operations["pdf_api_v1_prescriptions__rx_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1142,6 +1478,11 @@ export interface components {
             actor_user_id: string | null;
             /** Actor Name */
             actor_name: string | null;
+        };
+        /** AcknowledgeIn */
+        AcknowledgeIn: {
+            /** Reason */
+            reason: string;
         };
         /** Address */
         Address: {
@@ -1241,6 +1582,28 @@ export interface components {
             /** Language */
             language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur") | null;
         };
+        /** Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post */
+        Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post: {
+            /**
+             * File
+             * @description The dictation: WAV, WebM/Ogg Opus or MP3, up to 60 s
+             */
+            file: string;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur";
+        };
+        /** Body_upload_signature_api_v1_users_me_signature_put */
+        Body_upload_signature_api_v1_users_me_signature_put: {
+            /**
+             * File
+             * @description Signature image: PNG or JPEG, up to 300 KB
+             */
+            file: string;
+        };
         /** CapabilitiesResponse */
         CapabilitiesResponse: {
             /** Supported Languages */
@@ -1267,6 +1630,36 @@ export interface components {
             available_adapters: string[];
             /** Model */
             model?: string | null;
+        };
+        /** Clarification */
+        Clarification: {
+            /** Id */
+            id: string;
+            /** Field */
+            field: string;
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Options */
+            options?: components["schemas"]["Option"][];
+            /**
+             * Key
+             * @default
+             */
+            key: string;
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status: "open" | "resolved";
+            /** Resolution Label */
+            resolution_label?: string | null;
+            /** Resolved By */
+            resolved_by?: string | null;
+            /** Resolved At */
+            resolved_at?: string | null;
         };
         /** ConditionIn */
         ConditionIn: {
@@ -1475,6 +1868,70 @@ export interface components {
              */
             generated_at: string;
         };
+        /** Dictation */
+        Dictation: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** Language */
+            language: string;
+            /**
+             * Input Mode
+             * @enum {string}
+             */
+            input_mode: "voice" | "text";
+            /** Asr Provider */
+            asr_provider?: string | null;
+            /** Asr Model */
+            asr_model?: string | null;
+            /** Asr Confidence */
+            asr_confidence?: number | null;
+            /**
+             * Is Mock
+             * @default false
+             */
+            is_mock: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DictationIn */
+        DictationIn: {
+            /** Text */
+            text: string;
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
+        };
+        /** DoctorProfileIn */
+        DoctorProfileIn: {
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Registration Council */
+            registration_council?: string | null;
+            /** Specialization */
+            specialization?: string | null;
+            /** Qualifications */
+            qualifications?: string | null;
+        };
+        /** DoctorProfileOut */
+        DoctorProfileOut: {
+            /** Registration Number */
+            registration_number: string | null;
+            /** Registration Council */
+            registration_council: string | null;
+            /** Specialization */
+            specialization: string | null;
+            /** Qualifications */
+            qualifications: string | null;
+            /** Has Signature */
+            has_signature: boolean;
+        };
         /** DocumentOut */
         DocumentOut: {
             /**
@@ -1512,6 +1969,18 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** DoseCheck */
+        DoseCheck: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "within_limits" | "exceeds" | "no_rule" | "not_computable";
+            /** Message */
+            message: string;
+            /** Source */
+            source?: string | null;
         };
         /** DuplicateCandidate */
         DuplicateCandidate: {
@@ -1619,6 +2088,24 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** InteractionCheck */
+        InteractionCheck: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unavailable" | "checked";
+            /** Message */
+            message: string;
+            /** Source */
+            source?: string | null;
+            /** Results */
+            results?: {
+                [key: string]: unknown;
+            }[];
+            /** Checked At */
+            checked_at?: string | null;
+        };
         /** InviteRequest */
         InviteRequest: {
             /**
@@ -1632,6 +2119,41 @@ export interface components {
             roles: ("org_admin" | "doctor" | "nurse" | "receptionist")[];
             /** Registration Number */
             registration_number?: string | null;
+        };
+        /**
+         * ItemEdit
+         * @description A doctor's edit of one item (only the fields sent change). Editing resets verification.
+         */
+        ItemEdit: {
+            /** Id */
+            id?: string | null;
+            /** Medicine Name Text */
+            medicine_name_text?: string | null;
+            /** Medicine Id */
+            medicine_id?: string | null;
+            /** Strength */
+            strength?: string | null;
+            /** Dosage Form */
+            dosage_form?: string | null;
+            /** Route */
+            route?: string | null;
+            /** Dose Value */
+            dose_value?: number | null;
+            /** Dose Unit */
+            dose_unit?: string | null;
+            /** Frequency Text */
+            frequency_text?: string | null;
+            /** Duration Value */
+            duration_value?: number | null;
+            /** Duration Unit */
+            duration_unit?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /**
+             * Delete
+             * @default false
+             */
+            delete: boolean;
         };
         /** LanguageCoverage */
         LanguageCoverage: {
@@ -1744,6 +2266,101 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * MedicineCreate
+         * @description An organization-local catalogue entry (e.g. a hospital formulary item).
+         */
+        MedicineCreate: {
+            /** Generic Name */
+            generic_name: string;
+            /** Brand Name */
+            brand_name?: string | null;
+            /** Strength */
+            strength?: string | null;
+            /** Dosage Form */
+            dosage_form: string;
+            /** Route */
+            route: string;
+            /** Drug Class */
+            drug_class?: string | null;
+            /** Synonyms */
+            synonyms?: string[];
+        };
+        /** MedicineHit */
+        MedicineHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Generic Name */
+            generic_name: string;
+            /** Brand Name */
+            brand_name: string | null;
+            /** Strength */
+            strength: string | null;
+            /** Dosage Form */
+            dosage_form: string;
+            /** Route */
+            route: string;
+            /** Drug Class */
+            drug_class: string | null;
+            /** Synonyms */
+            synonyms: string[];
+            /** Source */
+            source: string;
+            /**
+             * Is Org Local
+             * @default false
+             */
+            is_org_local: boolean;
+            /**
+             * Unverified Source
+             * @default false
+             */
+            unverified_source: boolean;
+            /** Score */
+            score: number;
+            /**
+             * Matched On
+             * @enum {string}
+             */
+            matched_on: "generic" | "brand" | "synonym" | "fuzzy";
+        };
+        /** MedicineOut */
+        MedicineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Generic Name */
+            generic_name: string;
+            /** Brand Name */
+            brand_name: string | null;
+            /** Strength */
+            strength: string | null;
+            /** Dosage Form */
+            dosage_form: string;
+            /** Route */
+            route: string;
+            /** Drug Class */
+            drug_class: string | null;
+            /** Synonyms */
+            synonyms: string[];
+            /** Source */
+            source: string;
+            /**
+             * Is Org Local
+             * @default false
+             */
+            is_org_local: boolean;
+            /**
+             * Unverified Source
+             * @default false
+             */
+            unverified_source: boolean;
         };
         /** MessageResponse */
         MessageResponse: {
@@ -1864,6 +2481,15 @@ export interface components {
             content: components["schemas"]["ScribeDraft"];
             /** Change Summary */
             change_summary?: string | null;
+        };
+        /** Option */
+        Option: {
+            /** Label */
+            label: string;
+            /** Patch */
+            patch?: {
+                [key: string]: unknown;
+            };
         };
         /** OrganizationOut */
         OrganizationOut: {
@@ -2136,6 +2762,11 @@ export interface components {
             /** Specialization */
             specialization?: string | null;
         };
+        /** RejectIn */
+        RejectIn: {
+            /** Reason */
+            reason: string;
+        };
         /** RejectRequest */
         RejectRequest: {
             /** Reason */
@@ -2148,6 +2779,11 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** ResolveIn */
+        ResolveIn: {
+            /** Option Index */
+            option_index: number;
+        };
         /** RoleOut */
         RoleOut: {
             /** Key */
@@ -2156,6 +2792,225 @@ export interface components {
             name: string;
             /** Permissions */
             permissions: string[];
+        };
+        /** RxContent */
+        RxContent: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Dictations */
+            dictations?: components["schemas"]["Dictation"][];
+            /** Items */
+            items?: components["schemas"]["RxItem"][];
+            /** Diagnosis Text */
+            diagnosis_text?: string | null;
+            /** General Instructions */
+            general_instructions?: string | null;
+            /** Follow Up Text */
+            follow_up_text?: string | null;
+            interaction_check?: components["schemas"]["InteractionCheck"] | null;
+        };
+        /** RxCreate */
+        RxCreate: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Consultation Id */
+            consultation_id?: string | null;
+            /** Encounter Id */
+            encounter_id?: string | null;
+        };
+        /** RxItem */
+        RxItem: {
+            /** Id */
+            id: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Medicine Name Text */
+            medicine_name_text: string;
+            /** Medicine Id */
+            medicine_id?: string | null;
+            /** Generic Name */
+            generic_name?: string | null;
+            /** Brand Name */
+            brand_name?: string | null;
+            /** Strength */
+            strength?: string | null;
+            /** Dosage Form */
+            dosage_form?: string | null;
+            /** Route */
+            route?: string | null;
+            /** Dose Value */
+            dose_value?: number | null;
+            /** Dose Unit */
+            dose_unit?: string | null;
+            /** Frequency Code */
+            frequency_code?: string | null;
+            /** Frequency Text */
+            frequency_text?: string | null;
+            /** Per Day */
+            per_day?: number | null;
+            /**
+             * As Needed
+             * @default false
+             */
+            as_needed: boolean;
+            /** Duration Value */
+            duration_value?: number | null;
+            /** Duration Unit */
+            duration_unit?: string | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Instructions */
+            instructions?: string | null;
+            /**
+             * Item Status
+             * @default needs_clarification
+             * @enum {string}
+             */
+            item_status: "needs_clarification" | "unverified" | "verified";
+            /**
+             * Provenance
+             * @default doctor_dictated
+             * @enum {string}
+             */
+            provenance: "doctor_dictated" | "doctor_entered" | "template";
+            /** Field Sources */
+            field_sources?: {
+                [key: string]: "dictation" | "catalogue" | "doctor" | "template";
+            };
+            /** Source Dictation Ids */
+            source_dictation_ids?: string[];
+            /** Source Quote */
+            source_quote?: string | null;
+            /**
+             * Catalogue Unverified
+             * @default false
+             */
+            catalogue_unverified: boolean;
+            /** Clarifications */
+            clarifications?: components["schemas"]["Clarification"][];
+            /** Warnings */
+            warnings?: components["schemas"]["RxWarning"][];
+            dose_check?: components["schemas"]["DoseCheck"] | null;
+            /** Checked At */
+            checked_at?: string | null;
+        };
+        /** RxOut */
+        RxOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
+            /** Patient Mrn */
+            patient_mrn: string;
+            /** Consultation Id */
+            consultation_id: string | null;
+            /** Encounter Id */
+            encounter_id: string | null;
+            /** Status */
+            status: string;
+            /** Current Version */
+            current_version: number;
+            content: components["schemas"]["RxContent"];
+            /** Ai Meta */
+            ai_meta: {
+                [key: string]: unknown;
+            } | null;
+            /** Signed At */
+            signed_at: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Pdf Document Id */
+            pdf_document_id: string | null;
+            /** Amends Prescription Id */
+            amends_prescription_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            summary: components["schemas"]["RxSummary"];
+        };
+        /** RxSummary */
+        RxSummary: {
+            /** Items */
+            items: number;
+            /** Open Clarifications */
+            open_clarifications: number;
+            /** Unverified Items */
+            unverified_items: number;
+            /** Unacknowledged Hard Warnings */
+            unacknowledged_hard_warnings: number;
+            /** Blockers */
+            blockers: string[];
+            /** Can Approve */
+            can_approve: boolean;
+        };
+        /** RxUpdate */
+        RxUpdate: {
+            /** Items */
+            items?: components["schemas"]["ItemEdit"][];
+            /** Diagnosis Text */
+            diagnosis_text?: string | null;
+            /** General Instructions */
+            general_instructions?: string | null;
+            /** Follow Up Text */
+            follow_up_text?: string | null;
+            /** Change Summary */
+            change_summary?: string | null;
+        };
+        /** RxWarning */
+        RxWarning: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "hard" | "info";
+            /** Message */
+            message: string;
+            /** Detail */
+            detail?: string | null;
+            /** Source */
+            source?: string | null;
+            /**
+             * Key
+             * @default
+             */
+            key: string;
+            /**
+             * Acknowledged
+             * @default false
+             */
+            acknowledged: boolean;
+            /** Override Reason */
+            override_reason?: string | null;
+            /** Acknowledged By */
+            acknowledged_by?: string | null;
+            /** Acknowledged At */
+            acknowledged_at?: string | null;
         };
         /** ScribeDraft */
         ScribeDraft: {
@@ -2268,6 +3123,42 @@ export interface components {
              * @enum {string}
              */
             state: "pending" | "accepted" | "dismissed";
+        };
+        /** TemplateIn */
+        TemplateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Prescription Id
+             * Format: uuid
+             */
+            prescription_id: string;
+            /**
+             * Shared
+             * @default false
+             */
+            shared: boolean;
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /** Items */
+            items: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** TextTurnRequest */
         TextTurnRequest: {
@@ -3083,6 +3974,112 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_doctor_profile_api_v1_users_me_doctor_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorProfileOut"];
+                };
+            };
+        };
+    };
+    update_doctor_profile_api_v1_users_me_doctor_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_signature_api_v1_users_me_signature_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+        };
+    };
+    upload_signature_api_v1_users_me_signature_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_signature_api_v1_users_me_signature_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorProfileOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -4992,6 +5989,672 @@ export interface operations {
                 content: {
                     "application/pdf": unknown;
                     "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_medicines_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_local_api_v1_medicines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_medicines__medicine_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medicine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_prescriptions_api_v1_prescriptions_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+                consultation_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_prescriptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RxCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_prescriptions_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
+                };
+            };
+        };
+    };
+    save_template_api_v1_prescriptions_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_prescriptions__rx_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_v1_prescriptions__rx_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RxUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dictate_text_api_v1_prescriptions__rx_id__dictation_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_api_v1_prescriptions__rx_id__items__item_id__clarifications__clarification_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+                item_id: string;
+                clarification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_item_api_v1_prescriptions__rx_id__items__item_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_api_v1_prescriptions__rx_id__items__item_id__warnings__warning_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+                item_id: string;
+                warning_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_prescriptions__rx_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_prescriptions__rx_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    amend_api_v1_prescriptions__rx_id__amend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_template_api_v1_prescriptions__rx_id__apply_template__template_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                rx_id: string;
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versions_api_v1_prescriptions__rx_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pdf_api_v1_prescriptions__rx_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

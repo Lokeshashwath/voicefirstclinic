@@ -12,7 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
+import { RxEditor } from "@/features/prescriptions/rx-editor";
+import { NewPrescriptionButton } from "@/features/prescriptions/rx-list";
 import { NoteEditor } from "@/features/scribe/note-editor";
 import { ConsentPanel } from "@/features/translator/consent-panel";
 import { Conversation } from "@/features/translator/live-session";
@@ -89,6 +92,31 @@ function Capture({ c, highlightIds }: { c: Consultation; highlightIds: string[] 
       onSessionChange={(s) => qc.setQueryData(["translation-session", sid], s)}
     />
   );
+}
+
+function ConsultationPrescription({ consultationId, patientId }: { consultationId: string; patientId: string }) {
+  const qc = useQueryClient();
+  const list = useQuery({
+    queryKey: ["prescriptions", { consultationId }],
+    queryFn: () => unwrap(api.GET("/api/v1/prescriptions", { params: { query: { consultation_id: consultationId } } })),
+  });
+  if (list.isPending) return <Skeleton className="h-40" />;
+  if (list.isError) return <ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} />;
+  const current = list.data.find((rx) => rx.status === "draft") ?? list.data.find((rx) => rx.status === "approved");
+  if (!current) {
+    return (
+      <Card size="sm">
+        <CardContent className="grid gap-2 text-sm">
+          <p>No prescription for this consultation yet.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <NewPrescriptionButton patientId={patientId} consultationId={consultationId}
+              onCreated={() => void qc.invalidateQueries({ queryKey: ["prescriptions", { consultationId }] })} />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+  return <RxEditor key={current.id} rxId={current.id} />;
 }
 
 export default function ConsultationWorkspace() {
@@ -181,24 +209,34 @@ export default function ConsultationWorkspace() {
             ) : null}
             <Capture c={c} highlightIds={highlight} />
           </div>
-          <aside className="grid content-start gap-3 lg:col-span-5" aria-label="Medical scribe">
-            <h2 className="text-base font-semibold">Clinical note</h2>
-            {note ? (
-              <NoteEditor key={note.id} noteId={note.id} onSelectSources={setHighlight} />
-            ) : c.status === "completed" && can("note:edit") ? (
-              <Card size="sm">
-                <CardContent className="grid gap-2 text-sm">
-                  <p>No note yet for this consultation.</p>
-                  <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
-                    <FilePlus2 aria-hidden="true" /> Draft note from transcript
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                The note is drafted from the transcript when you stop the consultation.
-              </p>
-            )}
+          <aside className="content-start lg:col-span-5" aria-label="Clinical documents">
+            <Tabs defaultValue="note">
+              <TabsList>
+                <TabsTrigger value="note">Clinical note</TabsTrigger>
+                <TabsTrigger value="prescription">Prescription</TabsTrigger>
+              </TabsList>
+              <TabsContent value="note" className="grid gap-3">
+                {note ? (
+                  <NoteEditor key={note.id} noteId={note.id} onSelectSources={setHighlight} />
+                ) : c.status === "completed" && can("note:edit") ? (
+                  <Card size="sm">
+                    <CardContent className="grid gap-2 text-sm">
+                      <p>No note yet for this consultation.</p>
+                      <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
+                        <FilePlus2 aria-hidden="true" /> Draft note from transcript
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    The note is drafted from the transcript when you stop the consultation.
+                  </p>
+                )}
+              </TabsContent>
+              <TabsContent value="prescription">
+                <ConsultationPrescription consultationId={c.id} patientId={c.patient_id} />
+              </TabsContent>
+            </Tabs>
           </aside>
         </div>
       )}

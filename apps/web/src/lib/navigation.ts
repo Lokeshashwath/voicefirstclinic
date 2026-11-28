@@ -26,7 +26,13 @@ export interface NavItem {
   permission?: string;
 }
 
-export const CURRENT_PHASE = 3;
+export const CURRENT_PHASE = 4;
+/** Features of the current phase that are already built. Earlier phases are always available. */
+export const BUILT_IN_CURRENT_PHASE: ReadonlySet<string> = new Set(["prescriptions"]);
+
+export function isAvailable(item: NavItem): boolean {
+  return item.phase < CURRENT_PHASE || (item.phase === CURRENT_PHASE && BUILT_IN_CURRENT_PHASE.has(item.key));
+}
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/", icon: LayoutDashboard, phase: 1 },

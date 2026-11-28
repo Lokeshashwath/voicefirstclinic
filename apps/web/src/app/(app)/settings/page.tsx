@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DoctorProfileCard } from "@/features/prescriptions/doctor-profile-card";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 
@@ -224,6 +225,7 @@ export default function SettingsPage() {
   return (
     <div className="grid max-w-5xl gap-4">
       <PageHeader title="Settings" />
+      {can("rx:sign") ? <DoctorProfileCard /> : null}
       <OrganizationSettings canEdit={can("org:manage")} />
       {can("user:manage") ? <Staff /> : null}
     </div>

@@ -70,6 +70,7 @@ class Frequency:
     code: str  # OD, BD, TDS, QID, HS, SOS, STAT, Q<n>H, or the dose pattern e.g. "1-0-1"
     per_day: float | None  # None for as-needed (SOS) and one-off (STAT)
     as_needed: bool = False
+    words: str = ""  # the doctor's words that stated it, e.g. "twice daily"
 
 
 _FREQ_RULES: list[tuple[str, Frequency]] = [
@@ -110,16 +111,18 @@ def find_frequencies(text: str) -> list[Frequency]:
 
     for m in _DOSE_PATTERN.finditer(t):
         parts = [float(p) for p in m.groups() if p is not None]
-        found.append(Frequency(m.group(0).replace(" ", ""), sum(parts) if sum(parts) else None))
+        code = m.group(0).replace(" ", "")
+        found.append(Frequency(code, sum(parts) if sum(parts) else None, words=code))
     t = _DOSE_PATTERN.sub(consume, t)
     for m in _EVERY_HOURS.finditer(t):
         hours = int(m.group(1))
         if 1 <= hours <= 24 and 24 % hours == 0:
-            found.append(Frequency(f"Q{hours}H", 24 / hours))
+            found.append(Frequency(f"Q{hours}H", 24 / hours, words=m.group(0).strip()))
     t = _EVERY_HOURS.sub(consume, t)
     for pattern, freq in _FREQ_RULES:  # most specific first
-        if re.search(pattern, t):
-            found.append(freq)
+        match = re.search(pattern, t)
+        if match:
+            found.append(Frequency(freq.code, freq.per_day, freq.as_needed, words=match.group(0).strip()))
             t = re.sub(pattern, consume, t)
     unique: dict[str, Frequency] = {}
     for f in found:

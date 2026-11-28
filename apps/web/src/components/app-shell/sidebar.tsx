@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
-import { CURRENT_PHASE, type NavItem } from "@/lib/navigation";
+import { isAvailable, type NavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 export function isActive(pathname: string, href: string): boolean {
@@ -24,7 +24,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
         <ul className="grid gap-0.5">
           {items.map((item) => {
             const Icon = item.icon;
-            const available = item.phase <= CURRENT_PHASE;
+            const available = isAvailable(item);
             const active = available && isActive(pathname, item.href);
             if (!available) {
               return (

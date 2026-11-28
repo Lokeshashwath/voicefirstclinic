@@ -55,8 +55,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [x] 4.4 Doctor profile + encrypted signature, approve gate (service + DB CHECK on the content itself), Rx PDF, patient medications on approval, templates, amend. UI pending (4.7)
 - [ ] 4.5 Discharge summary generation + validator + PDF
 - [ ] 4.6 History summarizer + cited Q&A
-- [ ] 4.7 UI panels and pages
-- [ ] 4.8 Tests; E2E Workflows C and D
+- [~] 4.7 UI: prescription editor (dictation by text or voice, clarifications, overrides, verify, sign), prescriptions list/detail, patient and consultation tabs, doctor profile + signature in Settings. Discharge and history UI pending
+- [~] 4.8 Tests: Workflow C E2E passes; Workflow D pending
 - [ ] Workflows C + D accepted → tag `v0.4.0`
 
 ## Phase 5: EHR Integration (Priority 4) → [build file](docs/phases/PHASE_5_EHR_INTEGRATION.md)

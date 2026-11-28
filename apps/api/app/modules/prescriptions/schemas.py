@@ -238,6 +238,8 @@ class RxSummary(BaseModel):
 class RxOut(BaseModel):
     id: uuid.UUID
     patient_id: uuid.UUID
+    patient_name: str
+    patient_mrn: str
     consultation_id: uuid.UUID | None
     encounter_id: uuid.UUID | None
     status: str
