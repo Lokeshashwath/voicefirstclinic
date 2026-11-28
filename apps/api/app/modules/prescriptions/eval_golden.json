@@ -1,0 +1,25 @@
+{
+  "_comment": "Synthetic prescription dictations (no real patients). 'expect' lists clarification codes that MUST be raised (recall must be 100%); 'complete' items must have none. 'never_filled' lists fields that must stay empty because the doctor did not say them. Used by tests/ai_validation/test_rx_golden.py with the mock LLM, and for live LLM evaluation.",
+  "version": "rx_golden/v1",
+  "cases": [
+    {"id": "c01", "dictation": "Prescribe Paracetamol 650 mg, one tablet twice daily after food for three days", "complete": true},
+    {"id": "c02", "dictation": "Dolo 650 one tab BD x 3 days after food", "complete": true},
+    {"id": "c03", "dictation": "Amoxicillin 500 mg one capsule TDS for 5 days", "complete": true},
+    {"id": "c04", "dictation": "Cetirizine 10 mg one tablet at bedtime for 5 days", "complete": true},
+    {"id": "c05", "dictation": "Metformin 500 mg one tablet BD after food continue till review", "complete": true},
+    {"id": "a01", "dictation": "Paracetamol twice daily", "expect": ["missing_strength", "missing_dose", "missing_duration"], "never_filled": ["strength", "dose_value", "duration_value", "duration_unit"]},
+    {"id": "a02", "dictation": "Paracetamol 650 mg one tablet for 3 days", "expect": ["missing_frequency"], "never_filled": ["frequency_code", "per_day"]},
+    {"id": "a03", "dictation": "Paracetamol 650 mg twice daily for 3 days", "expect": ["missing_dose"], "never_filled": ["dose_value", "quantity"]},
+    {"id": "a04", "dictation": "Paracetamol 650 mg one tablet twice daily", "expect": ["missing_duration"], "never_filled": ["duration_value", "duration_unit", "quantity"]},
+    {"id": "a05", "dictation": "Paracetamol 650, one tablet twice daily for 3 days", "expect": ["unit_missing"], "never_filled": ["strength"]},
+    {"id": "a06", "dictation": "Paracetmol 650 mg one tablet twice daily for 3 days", "expect": ["fuzzy_match"]},
+    {"id": "a07", "dictation": "Zorbaxitol 10 mg one tablet once daily for 5 days", "expect": ["not_in_catalogue"]},
+    {"id": "a08", "dictation": "Paracetamol 600 mg one tablet twice daily for 3 days", "expect": ["strength_not_in_catalogue"]},
+    {"id": "a09", "dictation": "Hydroxyzine 25 mg one tablet at bedtime for 5 days", "expect": ["sound_alike"]},
+    {"id": "a10", "dictation": "Hydralazine 25 mg one tablet BD for 30 days", "expect": ["sound_alike"]},
+    {"id": "a11", "dictation": "Cetirizine 10 mg one tablet once daily and twice daily for 5 days", "expect": ["conflicting_instructions"], "never_filled": ["frequency_code"]},
+    {"id": "a12", "dictation": "Dolo 650 500 mg one tablet BD for 3 days", "expect": ["strength_conflict"]},
+    {"id": "a13", "dictation": "Amoxicillin one capsule TDS for 5 days", "expect": ["missing_strength"], "never_filled": ["strength"]},
+    {"id": "a14", "dictation": "Azithromycin 500 mg once daily", "expect": ["missing_dose", "missing_duration"], "never_filled": ["dose_value", "duration_value"]}
+  ]
+}

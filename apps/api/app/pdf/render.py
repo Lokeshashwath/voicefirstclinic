@@ -4,6 +4,7 @@ without system libraries. Noto fonts (SIL OFL 1.1) are bundled in ./fonts.
 
 from __future__ import annotations
 
+import io
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -142,4 +143,115 @@ def render_clinical_note(note: NoteView) -> bytes:
             pdf.set_text_color(15, 23, 42)
         pdf.ln(2)
 
+    return bytes(pdf.output())
+
+
+# --- prescriptions ---------------------------------------------------------------------------------
+
+
+@dataclass
+class RxLineView:
+    medicine: str  # generic name prominent, brand in brackets
+    strength_form: str
+    directions: str  # "1 tablet · BD (twice daily) · after food · 3 days"
+    quantity: str
+
+
+@dataclass
+class RxView:
+    organization_name: str
+    patient_name: str
+    patient_line: str
+    prescribed_on: datetime
+    doctor_name: str
+    doctor_registration: str | None
+    lines: list[RxLineView]
+    diagnosis: str | None
+    general_instructions: str | None
+    follow_up: str | None
+    status: str
+    version: int
+    content_sha256: str
+    approved_at: datetime | None
+    signature_image: bytes | None
+    ai_assisted: bool
+
+
+def render_prescription(rx: RxView) -> bytes:
+    approved = rx.status == "approved"
+    if approved and rx.approved_at:
+        how = "AI-assisted draft verified and signed" if rx.ai_assisted else "Signed"
+        statement = (
+            f"{how} by Dr {rx.doctor_name.removeprefix('Dr ')} on {rx.approved_at:%d %b %Y %H:%M} UTC."
+        )
+    else:
+        statement = "DRAFT: not verified or signed by the doctor. Not a valid prescription."
+    footer = f"{statement}  Version {rx.version} · SHA-256 {rx.content_sha256[:16]}…"
+    pdf = _ClinicalPDF(footer, watermark=None if approved else "DRAFT, NOT APPROVED")
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    ink = (15, 23, 42)
+
+    pdf.set_font("NotoSans", "B", 14)
+    pdf.set_text_color(*BLUE)
+    pdf.cell(0, 8, rx.organization_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font("NotoSans", "", 9)
+    pdf.set_text_color(*MUTED)
+    reg = f" · Reg. {rx.doctor_registration}" if rx.doctor_registration else ""
+    pdf.cell(0, 5, f"Dr {rx.doctor_name.removeprefix('Dr ')}{reg}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_draw_color(226, 232, 240)
+    pdf.line(pdf.l_margin, pdf.get_y() + 2, pdf.w - pdf.r_margin, pdf.get_y() + 2)
+    pdf.ln(5)
+
+    pdf.set_text_color(*ink)
+    pdf.set_font("NotoSans", "B", 10)
+    pdf.cell(0, 6, rx.patient_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font("NotoSans", "", 9)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 5, f"{rx.patient_line} · {rx.prescribed_on:%d %b %Y}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_text_color(*ink)
+    if rx.diagnosis:
+        pdf.ln(1)
+        pdf.set_font("NotoSans", "B", 9)
+        pdf.cell(22, 5, "Diagnosis:")
+        pdf.set_font("NotoSans", "", 9)
+        pdf.multi_cell(0, 5, rx.diagnosis, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.ln(3)
+
+    pdf.set_font("NotoSans", "B", 18)
+    pdf.set_text_color(*BLUE)
+    pdf.cell(0, 9, "Rx", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_text_color(*ink)
+    with pdf.table(
+        col_widths=(52, 34, 70, 18),
+        text_align=("LEFT", "LEFT", "LEFT", "RIGHT"),
+        line_height=5.2,
+        borders_layout="HORIZONTAL_LINES",
+        first_row_as_headings=True,
+    ) as table:
+        pdf.set_font("NotoSans", "B", 9)
+        table.row(("Medicine", "Strength / form", "Directions", "Qty"))
+        pdf.set_font("NotoSans", "", 9)
+        for i, line in enumerate(rx.lines, start=1):
+            table.row((f"{i}. {line.medicine}", line.strength_form, line.directions, line.quantity))
+    pdf.ln(3)
+
+    for label, text in (("Instructions", rx.general_instructions), ("Follow-up", rx.follow_up)):
+        if text:
+            pdf.set_font("NotoSans", "B", 9)
+            pdf.cell(0, 5, label, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.set_font("NotoSans", "", 9)
+            pdf.multi_cell(0, 5, text, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.ln(1)
+
+    pdf.ln(6)
+    x_sig = pdf.w - pdf.r_margin - 60
+    if approved and rx.signature_image:
+        pdf.image(io.BytesIO(rx.signature_image), x=x_sig, w=50, h=18, keep_aspect_ratio=True)
+    else:
+        pdf.ln(18)
+    pdf.set_x(x_sig)
+    pdf.set_font("NotoSans", "", 8.5)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(60, 4.5, f"Dr {rx.doctor_name.removeprefix('Dr ')}\n{reg.removeprefix(' · ')}", align="C")
     return bytes(pdf.output())

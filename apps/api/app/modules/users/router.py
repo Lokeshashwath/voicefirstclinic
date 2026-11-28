@@ -6,14 +6,14 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.db import set_tenant
-from app.core.deps import CurrentUser, DbSession, require
+from app.core.deps import CurrentUser, CurrentUserDep, DbSession, TenantSession, require
 from app.core.email import send_email
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.permissions import ASSIGNABLE_ROLES, SYSTEM_ROLES
@@ -21,6 +21,7 @@ from app.core.security import unusable_password_hash
 from app.modules.audit.service import audit
 from app.modules.auth.service import create_invite_token, revoke_all_sessions
 from app.modules.users.models import Doctor, Role, User, UserRole
+from app.storage.objects import get_decrypted, put_encrypted
 
 router = APIRouter(tags=["users"])
 
@@ -226,3 +227,116 @@ async def disable_user(
         resource_id=user.id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- the signed-in doctor's own profile and signature (Phase 4: prescriptions) ---------------------------
+
+MAX_SIGNATURE_BYTES = 300 * 1024
+_SIGNATURE_TYPES = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
+
+
+class DoctorProfileOut(BaseModel):
+    registration_number: str | None
+    registration_council: str | None
+    specialization: str | None
+    qualifications: str | None
+    has_signature: bool
+
+
+class DoctorProfileIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    registration_number: str | None = Field(default=None, max_length=64)
+    registration_council: str | None = Field(default=None, max_length=200)
+    specialization: str | None = Field(default=None, max_length=200)
+    qualifications: str | None = Field(default=None, max_length=300)
+
+
+async def _own_doctor(session: AsyncSession, user: CurrentUser) -> Doctor:
+    doctor = (
+        await session.execute(
+            select(Doctor).where(Doctor.user_id == user.id, Doctor.organization_id == user.org_id)
+        )
+    ).scalar_one_or_none()
+    if doctor is None:
+        raise NotFound("You do not have a doctor profile.")
+    return doctor
+
+
+def _profile_out(d: Doctor) -> DoctorProfileOut:
+    return DoctorProfileOut(
+        registration_number=d.registration_number,
+        registration_council=d.registration_council,
+        specialization=d.specialization,
+        qualifications=d.qualifications,
+        has_signature=bool(d.signature_storage_key),
+    )
+
+
+@router.get("/users/me/doctor-profile", response_model=DoctorProfileOut)
+async def get_doctor_profile(user: CurrentUserDep, session: TenantSession) -> DoctorProfileOut:
+    return _profile_out(await _own_doctor(session, user))
+
+
+@router.put("/users/me/doctor-profile", response_model=DoctorProfileOut)
+async def update_doctor_profile(
+    data: DoctorProfileIn, request: Request, user: CurrentUserDep, session: TenantSession
+) -> DoctorProfileOut:
+    doctor = await _own_doctor(session, user)
+    for key, value in data.model_dump(exclude_unset=True).items():
+        setattr(doctor, key, value or None)
+    await audit(
+        session,
+        request=request,
+        action="doctor.profile_update",
+        organization_id=user.org_id,
+        actor_user_id=user.id,
+        resource_type="doctor",
+        resource_id=doctor.id,
+        metadata={"fields": sorted(data.model_dump(exclude_unset=True))},
+    )
+    return _profile_out(doctor)
+
+
+@router.put("/users/me/signature", response_model=DoctorProfileOut)
+async def upload_signature(
+    request: Request,
+    user: CurrentUserDep,
+    session: TenantSession,
+    file: Annotated[UploadFile, File(description="Signature image: PNG or JPEG, up to 300 KB")],
+) -> DoctorProfileOut:
+    """Stored encrypted; printed only on prescriptions the doctor signs."""
+    doctor = await _own_doctor(session, user)
+    mime = (file.content_type or "").split(";")[0].lower()
+    data = await file.read(MAX_SIGNATURE_BYTES + 1)
+    if mime not in _SIGNATURE_TYPES or not data.startswith(_SIGNATURE_TYPES[mime]):
+        raise AppError("Upload the signature as a PNG or JPEG image.")
+    if len(data) > MAX_SIGNATURE_BYTES:
+        raise AppError("The signature image is too large (300 KB maximum).")
+    stored = await put_encrypted(user.org_id, "signatures", data)
+    doctor.signature_storage_key, doctor.signature_wrapped_key, doctor.signature_mime = (
+        stored.key,
+        stored.wrapped_key,
+        mime,
+    )
+    await audit(
+        session,
+        request=request,
+        action="doctor.signature_upload",
+        organization_id=user.org_id,
+        actor_user_id=user.id,
+        resource_type="doctor",
+        resource_id=doctor.id,
+    )
+    return _profile_out(doctor)
+
+
+@router.get("/users/me/signature", response_class=Response, responses={200: {"content": {"image/png": {}}}})
+async def get_signature(user: CurrentUserDep, session: TenantSession) -> Response:
+    doctor = await _own_doctor(session, user)
+    if not doctor.signature_storage_key or not doctor.signature_wrapped_key:
+        raise NotFound("No signature uploaded yet.")
+    data = await get_decrypted(doctor.signature_storage_key, doctor.signature_wrapped_key)
+    return Response(
+        content=data, media_type=doctor.signature_mime or "image/png", headers={"Cache-Control": "no-store"}
+    )

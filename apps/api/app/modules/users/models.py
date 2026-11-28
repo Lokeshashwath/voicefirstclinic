@@ -132,3 +132,6 @@ class Doctor(UUIDPrimaryKey, TenantMixin, TimestampMixin, Base):
         ARRAY(String(16)), nullable=False, server_default=text("'{}'")
     )
     signature_storage_key: Mapped[str | None] = mapped_column(String(500))
+    # Envelope-encrypted signature image (ADR-0012): the data key wrapped by the master key.
+    signature_wrapped_key: Mapped[bytes | None] = mapped_column(LargeBinary)
+    signature_mime: Mapped[str | None] = mapped_column(String(40))

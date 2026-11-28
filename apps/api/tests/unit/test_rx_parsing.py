@@ -81,6 +81,8 @@ def test_strength_two_values_or_none_is_none() -> None:
 def test_unit_missing_number_is_detected() -> None:
     assert p.bare_number_after_name("Paracetamol 650, one tablet twice daily") == "650"
     assert p.bare_number_after_name("Paracetamol 650 mg") is None
+    # A later number (here the duration) is not a strength without a unit.
+    assert p.bare_number_after_name("Amoxicillin one capsule TDS for 5 days") is None
 
 
 def test_food_route_quantity() -> None:

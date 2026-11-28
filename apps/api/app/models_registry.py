@@ -16,6 +16,7 @@ from app.modules.patients.models import (
     PatientIdentifier,
     PatientMedication,
 )
+from app.modules.prescriptions.models import DoseRule, Prescription, PrescriptionTemplate
 from app.modules.scribe.models import ClinicalNote
 from app.modules.translation.models import (
     AudioSession,
@@ -51,11 +52,14 @@ RLS_TABLES: tuple[str, ...] = (
     "medical_documents",
     # Phase 4. medicine_catalogue: global rows (organization_id NULL) readable by all, see GLOBAL_READ_TABLES.
     "medicine_catalogue",
+    "prescriptions",
+    "prescription_templates",
+    "dose_rules",
 )
 
 # RLS tables whose global rows (organization_id NULL) every tenant may read but none may write. RLS is
 # enabled but not forced, so the owner role (catalogue seeder, migrations) maintains the global rows.
-GLOBAL_READ_TABLES: tuple[str, ...] = ("medicine_catalogue",)
+GLOBAL_READ_TABLES: tuple[str, ...] = ("medicine_catalogue", "dose_rules")
 
 # Append-only tables: app role gets INSERT + SELECT only.
 APPEND_ONLY_TABLES: tuple[str, ...] = ("audit_logs", "clinical_document_versions")
@@ -77,6 +81,7 @@ __all__ = [
     "Consultation",
     "Department",
     "Doctor",
+    "DoseRule",
     "Encounter",
     "MedicalDocument",
     "Medicine",
@@ -88,6 +93,8 @@ __all__ = [
     "PatientIdentifier",
     "PatientMedication",
     "Permission",
+    "Prescription",
+    "PrescriptionTemplate",
     "Role",
     "RolePermission",
     "Transcript",

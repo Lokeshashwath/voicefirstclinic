@@ -50,9 +50,9 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 
 ## Phase 4: Prescription & Discharge (Priority 3) → [build file](docs/phases/PHASE_4_PRESCRIPTION_DISCHARGE.md)
 - [x] 4.1 Medicine catalogue (migration 0004, per-command global-read RLS, trigram search, exact/synonym/fuzzy matching, org-local entries, unverified dev sample + seeder, feeds the translation term guard). ADR-0014 proposed: production source is an owner decision
-- [ ] 4.2 Dictation → structured items + ambiguity detector + clarifications
-- [ ] 4.3 Allergy, dose, interaction (licensed source interface) validation
-- [ ] 4.4 Signature, approve gate, Rx PDF, templates
+- [x] 4.2 Dictation (text or audio) → structured items: LLM extracts the doctor's words only, every field grounded in the dictation; ambiguity detector with 12 clarification types; golden set recall 100%
+- [x] 4.3 Allergy (name + class) and sourced dose-rule checks (none shipped: "No dose rule available"); interaction check reports "unavailable" until a licensed source is configured
+- [x] 4.4 Doctor profile + encrypted signature, approve gate (service + DB CHECK on the content itself), Rx PDF, patient medications on approval, templates, amend. UI pending (4.7)
 - [ ] 4.5 Discharge summary generation + validator + PDF
 - [ ] 4.6 History summarizer + cited Q&A
 - [ ] 4.7 UI panels and pages

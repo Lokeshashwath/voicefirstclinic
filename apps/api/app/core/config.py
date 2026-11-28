@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     ai_allow_mock: bool = True
     # Second MT call (target -> source) used to estimate translation confidence. Doubles MT cost.
     translation_back_translation: bool = True
+    # Licensed drug-interaction source (Phase 4). "none" = the check reports itself unavailable.
+    drug_knowledge_provider: Literal["none"] = "none"
 
     # Security policy
     login_max_failures: int = 5

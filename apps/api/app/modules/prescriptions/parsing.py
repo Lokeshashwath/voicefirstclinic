@@ -246,11 +246,26 @@ def parse_strength(text: str | None) -> str | None:
 
 
 def bare_number_after_name(text: str) -> str | None:
-    """A number stated right after the name with no unit ("Paracetamol 650, one tablet"): unit missing."""
-    m = re.match(
-        r"^\s*[a-z][a-z +\-]*?\s+(\d+(?:\.\d+)?)(?!\s*(?:mg|mcg|g|ml|iu|%|units?|-|\d))\b", text.lower()
-    )
-    return m.group(1) if m else None
+    """A number stated right after the medicine name with no unit ("Paracetamol 650, one tablet").
+
+    Only the words of the name itself may come before it: in "Amoxicillin one capsule TDS for 5 days" the
+    5 belongs to the duration, not to the name.
+    """
+    tokens = [t.strip(",.").lower() for t in _LEAD.sub("", text).split()]
+    for i, token in enumerate(tokens):
+        if re.fullmatch(r"\d+(?:\.\d+)?", token):
+            if i == 0:
+                return None
+            following = tokens[i + 1] if i + 1 < len(tokens) else ""
+            if re.match(r"(mg|mcg|µg|ug|g|gm|ml|iu|%|units?)\b", following) or following.startswith("-"):
+                return None
+            return token
+        word_like_name = re.fullmatch(r"[^\W\d_][\w+\-]*|\+", token) is not None
+        if not word_like_name or token in NUMBER_WORDS or token in DOSE_UNITS or token in _NAME_STOPWORDS:
+            return None
+        if find_frequencies(token):
+            return None
+    return None
 
 
 def _clean_number(value: str) -> str:
