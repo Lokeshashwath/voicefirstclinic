@@ -54,3 +54,19 @@ Until then: **synthetic data only**, as CLAUDE.md requires.
 ## Consequences
 - One vendor for four capabilities is simpler to operate, but it's a concentration risk. The independent interfaces keep switching cheap.
 - Back-translation doubles MT calls per turn. It can be switched off (`TRANSLATION_BACK_TRANSLATION=false`), in which case confidence is capped at "medium".
+
+## Live evaluation (2026-11-28)
+Synthetic clinical set (`app/ai/eval/golden_clinical.json`, en/kn/hi), run with the owner's key:
+- **Translation (`mayura:v1`, 34 pairs):** medicine names kept exactly 3/16, because names are transliterated and
+  sometimes changed ("Amoxicillin" became a different name in Hindi). Fixed with placeholder protection
+  (`app/ai/safety/protect.py`): **16/16**. Numbers 83% exact; the misses are number words ("twice", "ಮೂರು").
+  Back-translation confidence labels 18/34 as "low" although spot-checked translations are correct, so the
+  bands need calibration against clinician judgement. Hindi output defaults to feminine verb forms when the
+  source does not mark gender. Median latency 0.87 s.
+- **Speech round trip (`bulbul:v4-flash` → `saaras:v4`, 17 clips):** character error rate en 7.5%, kn 21%,
+  hi 34%, mostly script differences (medicine names in native script, "mg" spelled out). One real error: an
+  invented trailing phrase on one Hindi clip. Numbers exact 88%. Median latency 0.44 s. Synthetic, clean audio:
+  real clinic audio will do worse.
+- **Coverage widened (Phase 3):** 23 languages. `sarvam-translate:v1` serves any pair outside mayura's 11;
+  the 12 extra languages have no TTS and no text-lid, so they run text-only. text-lid returns no language for
+  them (rather than a wrong one), which the app turns into "select the language manually".

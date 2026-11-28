@@ -250,6 +250,20 @@ UNIQUE `(translation_session_id, sequence)` and `(consultation_id, sequence)`.
 
 ### 4.5 Clinical documents (Phase 3–4)
 
+> **As built (Phase 3, migration `0003`):** `encounters`, `consultations`, `clinical_notes`,
+> `clinical_document_versions` and `medical_documents`, all RLS-protected (19 policies in total after this
+> migration). Differences from the design below:
+> - `clinical_notes` names the author `author_user_id`, and adds `language`, `generation_status`
+>   (`pending`|`running`|`succeeded`|`failed`) and `generation_error` for the background drafting job.
+> - `clinical_document_versions` also stores the document `status` at each version. The app role has
+>   **UPDATE, DELETE and TRUNCATE revoked** on it, so history cannot be rewritten even by a bug.
+> - `consultations` links its capture session (`translation_session_id`) and stores `features`, both
+>   languages and `reason`. `consultation_participants` and `observations` are **not built yet**.
+> - `medical_documents` stores files in object storage with envelope encryption (`wrapped_key`, `sha256`,
+>   `size_bytes`) and links back to the source (`source_ref_type`, `source_ref_id`, `source_version`).
+> - `translation_sessions.mode` (`translate`|`transcribe`): a same-language consultation only transcribes.
+> - `consent_records.consultation_id` is indexed; consent is scoped to one consultation or session.
+
 Status for all clinical documents: `draft`, `approved`, `rejected`, `amended`, `cancelled`.
 
 **clinical_notes**
@@ -406,7 +420,7 @@ AI suggestions are kept in a separate list and only move into a section when the
 |---|---|
 | 1 | extensions, organizations, departments, users, roles, permissions, role_permissions, user_roles, doctors, auth_sessions, auth_tokens, patients, patient_identifiers, patient_allergies, patient_conditions, patient_medications, audit_logs (+partitions), ai_usage_records (+partitions), ai_pricing, RLS policies, seed roles/permissions |
 | 2 | translation_sessions, audio_sessions, transcripts, translations, translation_glossary, consent_records |
-| 3 | encounters, consultations, consultation_participants, observations, clinical_notes, clinical_document_versions, medical_documents |
+| 3 | encounters, consultations, clinical_notes, clinical_document_versions, medical_documents, translation_sessions.mode (built). consultation_participants and observations deferred. |
 | 4 | medicine_catalogue (+ seed), prescriptions, prescription_items, prescription_templates, discharge_summaries |
 | 5 | ehr_connections, ehr_field_mappings, synchronization_jobs, synchronization_logs, external_records |
 | 6 | plans, subscriptions, usage_counters, ai_provider_settings, data_deletion_requests, MFA columns |

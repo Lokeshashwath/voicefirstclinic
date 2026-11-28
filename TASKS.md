@@ -26,7 +26,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [ ] Phase 1 follow-ups: wire `next-intl` (Kannada/Hindi UI strings), role-editing UI for staff (API exists), patient merge workflow (column exists)
 
 ## Phase 2: Standalone Voice Translator (Priority 1) → [build file](docs/phases/PHASE_2_VOICE_TRANSLATION.md)
-- [~] 2.0 Owner chose Sarvam AI (ADR-0013). Synthetic golden set + eval harness (`python -m app.ai.eval mt|asr`) built. Live eval pending the API key
+- [x] 2.0 Owner chose Sarvam AI (ADR-0013). Eval harness built and **run live on 2026-11-28** (results in the Phase 3 report). Pass thresholds still to be set with a clinician
 - [x] 2.1 Translation/audio/transcript/consent tables (migration 0002, RLS). Audio is not stored, so there is nothing to purge yet
 - [x] 2.2 Sarvam adapters: ASR, LangID, MT, TTS (tested against a documented-shape fake; live test pending key)
 - [x] 2.3 Medical-term safety layer: numeric/dose fidelity, medicine names, back-translation confidence, warnings
@@ -34,18 +34,19 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [x] 2.5 REST endpoints (sessions, consent, process, text, transcript, corrections, replay). Glossary deferred
 - [x] 2.6 Live Translator UI (consent, mic select, turn buttons + shortcuts, REC indicator, bubbles, warnings, replay, correction, pause/end, history)
 - [x] 2.7 Tests: 123 backend, 24 frontend, Playwright E2E with fake microphone. Eval thresholds to be set from the first live run
-- [ ] Workflow A accepted with real providers (needs SARVAM_API_KEY + Sarvam data settings) → tag `v0.2.0`
-- [ ] Phase 2 follow-ups: hands-free VAD mode, glossary, next-intl UI strings, native-speaker review of the kn/hi consent notice and golden set
+- [ ] Workflow A accepted with real providers: key added and providers switched to Sarvam; still needs a live bilingual demo and the Sarvam data settings → tag `v0.2.0`
+- [ ] Phase 2 follow-ups: hands-free VAD mode, glossary, next-intl UI strings, native-speaker review of all 22 consent drafts and the golden set, golden-set items for the 20 new languages, number words in the numeric check (owner decision), confidence-band calibration with a clinician
 
 ## Phase 3: AI Medical Scribe (Priority 2) → [build file](docs/phases/PHASE_3_MEDICAL_SCRIBE.md)
-- [ ] 3.1 Encounter/consultation/note/version/document tables + ClinicalDocumentService
-- [ ] 3.2 Consultations + consent gate + WS recording
-- [ ] 3.3 LLM adapter + extraction prompt + post-validator + Celery job + section regenerate
-- [ ] 3.4 Review, suggestions, approve/reject/amend, versions/diff
-- [ ] 3.5 PDF (Kannada/Devanagari fonts) + documents API
-- [ ] 3.6 Consultation workspace + note editor UI
-- [ ] 3.7 Tests incl. hallucination and prompt-injection checks; E2E
-- [ ] Workflow B accepted → tag `v0.3.0`
+- [x] 3.1 Encounter/consultation/note/version/document tables (migration 0003, RLS, append-only versions) + document lifecycle service. Participants and observations deferred
+- [x] 3.2 Consultations + consent gate (scoped per consultation) + recording through the Phase 2 pipeline (transcribe or translate mode)
+- [x] 3.3 Anthropic LLM adapter (ADR-0015) + extraction prompt + code-enforced validator + background job + section regenerate
+- [x] 3.4 Review, suggestions, approve/reject/amend, immutable hashed versions, If-Match on every edit. Version diff view not built (history list only)
+- [x] 3.5 PDF with fonts for all 23 languages (fpdf2 + HarfBuzz, ADR-0010 amended) + encrypted documents API
+- [x] 3.6 Consultation workspace, note editor (provenance chips, click-to-source), queue, documents, patient tabs
+- [x] 3.7 Tests: 162 backend (incl. fabricated items, number mismatch, prompt injection), 26 frontend, 3 E2E incl. Workflow B
+- [x] Languages widened to 23: 11 voice + 12 text-only (Sarvam coverage)
+- [ ] Workflow B accepted: needs `ANTHROPIC_API_KEY`, a live run on synthetic consultations and clinician review → tag `v0.3.0`
 
 ## Phase 4: Prescription & Discharge (Priority 3) → [build file](docs/phases/PHASE_4_PRESCRIPTION_DISCHARGE.md)
 - [ ] 4.1 Medicine catalogue + ADR-0014 data source
@@ -82,9 +83,11 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 ## Decisions for the owner to confirm
 - [ ] Product/brand name and domain (working name: "AI Clinical Copilot")
 - [x] AI vendor for Phase 2: **Sarvam AI** (owner decision 2026-11-27)
-- [ ] Provide `SARVAM_API_KEY` (add it to `.env`; never paste it in chat or commit it)
+- [x] Provide `SARVAM_API_KEY` (added to `.env` by the owner, 2026-11-28)
+- [ ] Provide `ANTHROPIC_API_KEY` and set `AI_LLM_PROVIDER=anthropic` (Phase 3 scribe; see ADR-0015)
 - [ ] Sarvam workspace: set Model API retention to 0 days, turn model training off, request the DPA (ADR-0013)
-- [ ] LLM vendor and data-retention terms acceptable for clinical data
+- [ ] LLM vendor and data-retention terms acceptable for clinical data (ADR-0015 lists what to confirm; a Sarvam LLM adapter is the single-vendor alternative)
+- [ ] Number words ("three", "ಮೂರು", "twice") counted as equal to digits in the numeric check? Removes false warnings, loosens the check slightly
 - [ ] Licensed drug-interaction data source (Phase 4)
 - [ ] VPS provider and region (data residency in India?)
 - [ ] Billing provider (Phase 6)

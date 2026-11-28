@@ -136,10 +136,16 @@ says "Interaction check unavailable: no validated source configured". It never s
 | Adapter | Capabilities | Status |
 |---|---|---|
 | `mock` | all six | Development only, labelled everywhere, refused in production |
-| `sarvam` | ASR (`saaras:v4`), language ID (text), MT (`mayura:v1`), TTS (`bulbul:v4-flash`) | Phase 2. See [ADR-0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) for configuration, limits and the data-handling actions required before real patient data |
+| `sarvam` | ASR (`saaras:v4`, 23 languages), language ID (text, 11), MT (`mayura:v1` for the 11 voice languages, `sarvam-translate:v1` for any pair outside them), TTS (`bulbul:v4-flash`, 11) | Phase 2, widened in Phase 3. See [ADR-0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) for configuration, limits and the data-handling actions required before real patient data |
+| `anthropic` | LLM (`claude-opus-5-5`, structured output via `messages.parse`) | Phase 3, used by the medical scribe. See [ADR-0015](docs/adr/0015-anthropic-claude-llm-for-scribe.md) and § 7.1 |
 
 To route a capability to Sarvam: `AI_ASR_PROVIDER=sarvam` (and/or `AI_LANGID_PROVIDER`, `AI_MT_PROVIDER`,
 `AI_TTS_PROVIDER`) plus `SARVAM_API_KEY`. Startup fails with a clear message if a routed adapter has no key.
+To route the scribe to Claude: `AI_LLM_PROVIDER=anthropic` plus `ANTHROPIC_API_KEY`. The scribe calls
+`Capability.LLM` directly (structured extraction); `AI_EXTRACTION_PROVIDER` is reserved for Phase 4.
+
+Every translation call passes through `app/ai/safety/protect.py` first: known medicine names become numbered
+placeholders and come back in their original spelling, because MT transliterates and sometimes changes them.
 
 ## 5. Development-only mock providers
 
@@ -251,11 +257,18 @@ page, and Phase 6 subscription limits.
 
 ## 10. Adding a new language
 
-1. Add the language code to `SUPPORTED_LANGUAGES` config (e.g. `ta` for Tamil).
+Languages come in two tiers, defined once in `apps/api/app/core/languages.py` (mirrored in
+`apps/web/src/lib/languages.ts`): **voice** languages have speech in, text language ID, translation and
+spoken playback; **text-only** languages have speech in and translation, but no playback (turns return
+`text_only: true`) and must be selected, not detected. Right-to-left languages are flagged for display.
+
+1. Add the code to the registry (both files: name, native name, tier, direction), then to `SUPPORTED_LANGUAGES`.
 2. Confirm each capability has a provider supporting it. The `/api/v1/ai/capabilities` endpoint lists coverage per capability.
-3. Add the TTS voice mapping and any glossary seed terms.
+3. Add the TTS voice mapping (`SARVAM_TTS_VOICES`, voice tier only). For any tier, add a Noto font for a new script
+   (`app/pdf/fonts/`, `SCRIPT_FONTS`), its digits in `app/ai/safety/terms.py`, and a consent-notice draft
+   (`app/modules/consent/notices.json`, `reviewed: false` until a native speaker signs it off).
 4. Add golden-set samples and run the eval harness.
-5. No code change is required unless a new vendor adapter is needed.
+5. Beyond the registry, fonts and digits above, no code change is needed unless a new vendor adapter is.
 
 ## 11. Adding a new vendor adapter
 

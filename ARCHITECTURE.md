@@ -117,7 +117,7 @@ voicefirstclinic/
 │   │   │   │   └── sync/               outbox, job runner, retry, idempotency, logs
 │   │   │   ├── realtime/               WebSocket gateway for voice sessions
 │   │   │   ├── storage/                object storage client + encryption + retention
-│   │   │   ├── pdf/                    WeasyPrint renderer + templates/
+│   │   │   ├── pdf/                    fpdf2 + HarfBuzz renderer, bundled Noto fonts
 │   │   │   └── workers/                celery_app.py, beat schedule
 │   │   ├── migrations/                 Alembic
 │   │   └── tests/                      unit/ integration/ security/ ai_validation/ fixtures/
@@ -270,7 +270,7 @@ chains and usage metering. Full specification: [AI_PROVIDERS.md](AI_PROVIDERS.md
 | Realtime | FastAPI WebSocket endpoint with per-session auth (short-lived WS ticket) and Redis pub/sub for multi-worker fan-out. |
 | Observability | structlog JSON logs (PHI-redacted), `/health/live` and `/health/ready`, Prometheus metrics (`/metrics`, internal only), AI latency/cost metrics. |
 | Config | pydantic-settings. `APP_ENV` = `development`, `test`, `staging` or `production`. Production validation refuses mock AI, debug mode, default secrets and HTTP origins. |
-| PDFs | WeasyPrint HTML templates per document type and per organization letterhead. See [ADR-0010](docs/adr/0010-pdf-generation.md). |
+| PDFs | fpdf2 with HarfBuzz text shaping and bundled Noto fonts for all supported scripts (layouts in code). See [ADR-0010](docs/adr/0010-pdf-generation.md), amended in Phase 3. |
 | i18n (UI) | UI strings in English first, with an i18n framework (`next-intl`) wired from Phase 1 so Kannada and Hindi UI can be added. |
 
 ## 10. Operating mode configuration
@@ -299,7 +299,8 @@ behaviour. It never changes the data model:
 | [0007](docs/adr/0007-ehr-canonical-model-and-outbox.md) | Canonical clinical model + connector plug-ins + transactional outbox |
 | [0008](docs/adr/0008-realtime-voice-transport.md) | Realtime voice: WebRTC capture + WebSocket transport, turn-based |
 | [0009](docs/adr/0009-background-jobs-celery.md) | Celery + Redis for background work |
-| [0010](docs/adr/0010-pdf-generation.md) | WeasyPrint for PDFs |
+| [0010](docs/adr/0010-pdf-generation.md) | Clinical PDFs (amended: fpdf2 + HarfBuzz instead of WeasyPrint) |
 | [0011](docs/adr/0011-authentication-sessions.md) | JWT access + rotating refresh cookie, server-side sessions |
 | [0012](docs/adr/0012-object-storage-encryption.md) | S3-compatible storage with app-level envelope encryption |
 | [0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) | Sarvam AI for speech, translation and voices (Phase 2), plus data-handling actions |
+| [0015](docs/adr/0015-anthropic-claude-llm-for-scribe.md) | Anthropic Claude as the scribe LLM (Phase 3), plus data-handling actions |

@@ -52,7 +52,7 @@ and dashboard widgets for consultations and approvals.
 - [ ] Approval side effects (in one transaction): status, immutable version, audit, PDF job. The Phase 5 outbox hook point is left as a no-op interface `on_document_approved`.
 
 ### 3.5 PDF and documents
-- [ ] WeasyPrint templates: org letterhead, patient block, sections, provenance markers (small icon legend), footer "AI-assisted draft reviewed and approved by Dr <name> (Reg. <no.>) on <date>", version + hash. Draft PDFs carry a "DRAFT, NOT APPROVED" watermark.
+- [x] PDF layout (built with fpdf2 + HarfBuzz instead of WeasyPrint templates; see ADR-0010 amendment): org letterhead, patient block, sections, provenance markers (small icon legend), footer "AI-assisted draft reviewed and approved by Dr <name> (Reg. <no.>) on <date>", version + hash. Draft PDFs carry a "DRAFT, NOT APPROVED" watermark.
 - [ ] Fonts with Kannada and Devanagari coverage (e.g. Noto Sans Kannada, Noto Sans Devanagari) for bilingual content.
 - [ ] Store as `medical_documents` (encrypted object). Download via signed URL.
 - [ ] Documents API: list, upload (validation), download, soft delete.

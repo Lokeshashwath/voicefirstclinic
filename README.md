@@ -56,7 +56,7 @@ No application code changes. See [AI_PROVIDERS.md](AI_PROVIDERS.md).
 | Data | PostgreSQL 16 (with row-level security), Redis 7 |
 | Jobs | Celery (Redis broker) |
 | Files | S3-compatible object storage (MinIO self-hosted), app-level envelope encryption |
-| PDFs | WeasyPrint (HTML/CSS templates) |
+| PDFs | fpdf2 + HarfBuzz shaping, Noto fonts (ADR-0010) |
 | Infra | Docker, Docker Compose, Nginx, Ubuntu VPS, GitHub Actions |
 
 ## Documentation map

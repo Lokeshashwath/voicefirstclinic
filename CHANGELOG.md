@@ -5,6 +5,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added (Phase 3: AI Medical Scribe)
+- Consultations with per-consultation consent and capture through the Phase 2 pipeline (transcribe or translate mode).
+- Anthropic Claude LLM adapter (structured output, refusal and error mapping; ADR-0015).
+- Scribe: 13-section draft with provenance and source links, code-enforced validator, background drafting,
+  section regenerate, suggestions, approve (If-Match) / reject / amend, immutable hashed versions.
+- Encrypted object storage (envelope encryption), clinical PDFs with watermarked drafts, documents API.
+- Consultation workspace, note editor with click-to-source, scribe queue, documents page, patient tabs.
+- Playwright Workflow B (consent → record → draft → edit → approve → PDF).
+
+### Fixed
+- The request DB session committed after the response was sent: stale reads after a 200, and a failed commit
+  still reported success. Sessions now commit before responding (regression test added).
+- Consent no longer carries over between translation sessions of the same patient.
+- E2E never reuses a dev API and always runs on mocks (no billed calls from the developer's `.env`).
+
+### Changed
+- PDFs use fpdf2 + HarfBuzz instead of WeasyPrint (ADR-0010 amended).
+
 ### Added (languages)
 - All 11 languages Sarvam supports end to end: English, Hindi, Bengali, Gujarati, Kannada, Malayalam,
   Marathi, Odia (`or`), Punjabi, Tamil, Telugu. One registry (`app/core/languages.py`, `src/lib/languages.ts`);
@@ -19,7 +37,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   for all 12, unreviewed. Language dropdowns group "Voice and text" and "Text only".
 - Medicine-name placeholders are restored even when the translator translates the placeholder word.
 
-### Changed
+### Changed (languages and safety)
 - Medicine names are protected through machine translation (placeholders in, original spelling out).
 - Tests force mock providers and blank vendor keys regardless of the developer's `.env`.
 

@@ -20,7 +20,7 @@ Private docker network "internal":
 |---|---|---|
 | nginx | `nginx:1.27-alpine` | certs from certbot (webroot) |
 | web | `infra/docker/web.Dockerfile` | multi-stage, `output: "standalone"`, non-root |
-| api | `infra/docker/api.Dockerfile` | python:3.12-slim, uv, non-root, WeasyPrint deps |
+| api | `infra/docker/api.Dockerfile` | python:3.12-slim, uv, non-root (PDFs use pure-Python fpdf2 + uharfbuzz; no system libraries) |
 | migrate | same as api | one-shot `alembic upgrade head`. api and worker `depends_on: migrate: condition: service_completed_successfully` |
 | worker / beat | same as api | `celery -A app.workers.celery_app worker -Q ai,pdf,sync,maintenance` / `beat` |
 | postgres | `postgres:16` | volume on an encrypted disk. Tuned `shared_buffers`. |

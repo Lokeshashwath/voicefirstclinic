@@ -129,33 +129,42 @@ Server → client:
 | `error` | `{code, message, retryable}` (`provider_unavailable`, `unsupported_language`, `consent_required`, …) |
 | `pong` | |
 
-### Phase 3: Consultations, scribe, documents
+### Phase 3: Consultations, scribe, documents (as built)
+
+A consultation owns a linked translation session (`translation_session_id`). Live capture reuses the Phase 2
+endpoints with that id: `POST /translation/sessions/{translation_session_id}/ws-ticket`, the WebSocket, and
+`/text`. When doctor and patient share a language the session runs in `transcribe` mode (no translation).
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
-| POST | `/consultations` | `consultation:conduct` | `{patient_id, features:["scribe","translation"], doctor_language, patient_language, encounter_id?}` |
-| GET | `/consultations` | `patient:read` | Filters: patient, doctor, date, status |
-| GET | `/consultations/{id}` | `patient:read` | Includes participants, transcript summary, linked documents |
-| POST | `/consultations/{id}/start` | `consultation:conduct` | Requires `audio_recording` + `ai_processing` consent, otherwise `409 consent_required` |
+| POST | `/consultations` | `consultation:conduct` | `{patient_id, doctor_language, patient_language, reason?}`. Creates the encounter, the consultation and its paused capture session. |
+| GET | `/consultations` | `patient:read` | Filters: `patient_id`, `status`, `today`, `limit` |
+| GET | `/consultations/{id}` | `patient:read` | Includes `consent_missing`, a patient brief with active allergies, and the notes |
+| POST | `/consultations/{id}/consent` | `consultation:conduct` | `{granted, language_presented, method, witness_name?}`. Scoped to this consultation only. |
+| POST | `/consultations/{id}/start` | `consultation:conduct` | `409 consent_required` until `audio_recording` and `ai_processing` are granted |
 | POST | `/consultations/{id}/pause` · `/resume` | `consultation:conduct` | |
-| POST | `/consultations/{id}/stop` | `consultation:conduct` | Finalizes the transcript. Optional `{generate_note:true}`. |
-| POST | `/consultations/{id}/ws-ticket` | `consultation:conduct` | WS `/ws/consultation/{id}` (same protocol as translation + `scribe.status` events) |
-| GET | `/consultations/{id}/transcript` | `patient:read` | |
-| POST | `/scribe/generate` | `note:edit` | `{consultation_id}` → `202 {job_id, note_id}` (Celery) |
-| GET | `/scribe/jobs/{job_id}` | `note:edit` | Job status |
-| GET | `/scribe/{id}` | `patient:read` | Note with content, status, version |
-| PUT | `/scribe/{id}` | `note:edit` | `If-Match`. Full content update → new version |
-| POST | `/scribe/{id}/sections/{section}/regenerate` | `note:edit` | Regenerates one section. Doctor-edited items are preserved. |
-| POST | `/scribe/{id}/suggestions/{suggestion_id}/accept` · `/dismiss` | `note:edit` | |
-| POST | `/scribe/{id}/approve` | `note:approve` | `Idempotency-Key`. Optional password or MFA re-auth per org policy. |
+| POST | `/consultations/{id}/stop` | `consultation:conduct` | `{generate_note}` → `{consultation, note_id}`. Drafting runs as a background job. |
+| POST | `/scribe/generate` | `note:edit` | `{consultation_id}` → `202` note with `generation_status: pending` |
+| GET | `/scribe/queue` | `note:edit` | Drafts waiting for review |
+| GET | `/scribe/{id}` | `patient:read` | Note, content, status, version, `generation_status`, `ai_meta`. Sends `ETag: "<version>"`. |
+| PUT | `/scribe/{id}` | `note:edit` | `{content, change_summary}`. **`If-Match` required** (`428` if missing, `409 version_conflict` if stale). New version. |
+| POST | `/scribe/{id}/sections/{section}/regenerate` | `note:edit` | `If-Match`. Regenerates one section; doctor-edited items are kept. |
+| POST | `/scribe/{id}/suggestions/{sid}/accept` · `/dismiss` | `note:edit` | `If-Match`. Accepting adds the item as `doctor_confirmed`. |
+| POST | `/scribe/{id}/approve` | `note:approve` | `If-Match` (approves exactly the version the doctor saw). Idempotent. Stores the encrypted final PDF. |
 | POST | `/scribe/{id}/reject` | `note:approve` | `{reason}` |
-| POST | `/scribe/{id}/amend` | `note:approve` | New draft linked to the approved version |
-| GET | `/scribe/{id}/versions` · `/versions/{v}` | `patient:read` | Version history and diff |
-| GET | `/scribe/{id}/pdf` | `document:read` | Approved → final PDF. Draft → watermarked "DRAFT, NOT APPROVED". |
-| GET | `/documents` | `document:read` | `?patient_id=&type=` |
-| POST | `/documents` | `patient:write` | Upload (multipart, type and size limits, malware scan hook) |
-| GET | `/documents/{id}` · `/documents/{id}/download` | `document:read` | Signed URL (5 min) |
-| DELETE | `/documents/{id}` | `org:manage` | Soft delete (uploads only) |
+| POST | `/scribe/{id}/amend` | `note:approve` | New draft linked to the approved note (`amends_note_id`) |
+| GET | `/scribe/{id}/versions` | `patient:read` | `?include_content=` Immutable, hashed version history |
+| GET | `/scribe/{id}/pdf` | `document:read` | Approved → stored final PDF. Draft → rendered with a "DRAFT, NOT APPROVED" watermark. |
+| GET | `/documents` | `document:read` | `?patient_id=&limit=` |
+| GET | `/documents/{id}/download` | `document:read` | Decrypted file, streamed; every download is audited |
+
+Planned but not built in Phase 3: document upload, delete and signed URLs (Phase 4+), the generic `/consents`
+API (consent is recorded per consultation or translation session), and a dedicated consultation WebSocket
+(the translation WebSocket is reused).
+
+**Translation changes in this phase:** `GET /translation/languages` now lists 23 languages with `voice` and
+`rtl` flags (`tts: null` for text-only languages). Turn results carry `text_only: true` when the listener's
+language has no spoken playback, and `GET /translation/translations/{id}/audio` answers `404` for those.
 
 ### Phase 4: Prescriptions, medicines, discharge, history
 
