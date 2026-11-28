@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response, status
 
 from app.core.deps import CurrentUser, TenantSession, require
 from app.modules.audit.service import audit
+from app.modules.auth.mfa import StepUp
 from app.modules.billing.service import require_feature, require_quota
 from app.modules.consultations import service as consultations
 from app.modules.documents import lifecycle
@@ -157,7 +158,7 @@ async def dismiss_suggestion(
     return service.to_out(note)
 
 
-@router.post("/{note_id}/approve", response_model=NoteOut)
+@router.post("/{note_id}/approve", response_model=NoteOut, dependencies=[StepUp])
 async def approve(
     note_id: uuid.UUID,
     request: Request,

@@ -365,3 +365,72 @@ async def admin_invoice_preview(org_id: uuid.UUID, user: SuperAdmin, session: Db
             for x in out.lines
         ],
     )
+
+
+class SuspendIn(Strict):
+    reason: str = Field(min_length=5, max_length=300)
+
+
+@admin.post("/organizations/{org_id}/suspend", response_model=OrgRow)
+async def admin_suspend(
+    org_id: uuid.UUID, data: SuspendIn, request: Request, user: SuperAdmin, session: DbSession
+) -> OrgRow:
+    """Suspend a tenant: every user is signed out and sign-in is refused. Data is kept; nothing is deleted."""
+    org = await session.get(Organization, org_id)
+    if org is None:
+        raise NotFound("Organization not found")
+    org.status = "suspended"
+    from app.modules.auth.service import revoke_all_sessions
+    from app.modules.users.models import User
+
+    for uid in (await session.execute(select(User.id).where(User.organization_id == org_id))).scalars():
+        await revoke_all_sessions(session, uid, "org_suspended")
+    await audit(
+        session,
+        action="platform.org_suspend",
+        request=request,
+        organization_id=org_id,
+        actor_user_id=user.id,
+        resource_type="organization",
+        resource_id=org_id,
+        metadata={"reason": data.reason},
+    )
+    await set_tenant(session, org_id)
+    ent = await service.entitlements(session, org_id)
+    return OrgRow(
+        id=org.id,
+        name=org.name,
+        operating_mode=org.operating_mode,
+        created_at=org.created_at,
+        plan_key=ent.plan_key,
+        status="suspended",
+    )
+
+
+@admin.post("/organizations/{org_id}/reactivate", response_model=OrgRow)
+async def admin_reactivate(
+    org_id: uuid.UUID, request: Request, user: SuperAdmin, session: DbSession
+) -> OrgRow:
+    org = await session.get(Organization, org_id)
+    if org is None:
+        raise NotFound("Organization not found")
+    org.status = "active"
+    await audit(
+        session,
+        action="platform.org_reactivate",
+        request=request,
+        organization_id=org_id,
+        actor_user_id=user.id,
+        resource_type="organization",
+        resource_id=org_id,
+    )
+    await set_tenant(session, org_id)
+    ent = await service.entitlements(session, org_id)
+    return OrgRow(
+        id=org.id,
+        name=org.name,
+        operating_mode=org.operating_mode,
+        created_at=org.created_at,
+        plan_key=ent.plan_key,
+        status=ent.status,
+    )

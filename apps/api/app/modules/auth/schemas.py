@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
@@ -114,6 +115,42 @@ class MeResponse(BaseModel):
     roles: list[str]
     permissions: list[str]
     organization: OrganizationSummary | None
+    mfa_enabled: bool = False
+
+
+class MfaChallengeResponse(BaseModel):
+    mfa_required: Literal[True] = True
+    challenge: str
+
+
+class MfaLoginRequest(StrictModel):
+    challenge: str = Field(min_length=20, max_length=100)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class MfaCodeRequest(StrictModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class MfaDisableRequest(StrictModel):
+    password: str = Field(min_length=1, max_length=128)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class MfaSetupResponse(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class MfaCodesResponse(BaseModel):
+    recovery_codes: list[str]
+
+
+class MfaStatus(BaseModel):
+    enabled: bool
+    recovery_codes_left: int
+    required_by_organization: bool
+    step_up_valid_until: datetime | None
 
 
 class TokenResponse(BaseModel):

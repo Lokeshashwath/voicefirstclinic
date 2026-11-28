@@ -12,7 +12,7 @@ import re
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import Request
 from sqlalchemy import select, update
@@ -32,6 +32,7 @@ from app.core.security import (
     verify_password,
 )
 from app.modules.audit.service import audit
+from app.modules.auth import mfa
 from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.auth.schemas import MeResponse, OrganizationSummary, RegisterRequest
 from app.modules.billing.service import start_subscription
@@ -237,6 +238,7 @@ async def build_me(session: AsyncSession, user: User) -> MeResponse:
         full_name=user.full_name,
         preferred_language=user.preferred_language,
         status=user.status,
+        mfa_enabled=user.mfa_enabled,
         roles=sorted({r for r, _ in rows}),
         permissions=sorted({p for _, p in rows if p}),
         organization=OrganizationSummary(
@@ -252,7 +254,11 @@ async def build_me(session: AsyncSession, user: User) -> MeResponse:
 
 
 async def _new_session(
-    session: AsyncSession, request: Request, user: User, family_id: uuid.UUID | None = None
+    session: AsyncSession,
+    request: Request,
+    user: User,
+    family_id: uuid.UUID | None = None,
+    mfa_verified_at: datetime | None = None,
 ) -> IssuedSession:
     settings = get_settings()
     raw_refresh = new_opaque_token()
@@ -264,6 +270,7 @@ async def _new_session(
         ip=client_ip_address(request),
         last_used_at=utcnow(),
         expires_at=utcnow() + timedelta(days=settings.refresh_token_ttl_days),
+        mfa_verified_at=mfa_verified_at,
     )
     session.add(auth_session)
     await session.flush()
@@ -276,7 +283,54 @@ async def _new_session(
     )
 
 
-async def login(session: AsyncSession, request: Request, email: str, password: str) -> IssuedSession:
+@dataclass
+class MfaChallenge:
+    token: str
+
+
+async def _org_suspended(session: AsyncSession, user: User) -> str | None:
+    if user.organization_id is None:
+        return None
+    org = await session.get(Organization, user.organization_id)
+    return f"org_{org.status}" if org is not None and org.status != "active" else None
+
+
+async def complete_mfa_login(session: AsyncSession, request: Request, token: str, code: str) -> IssuedSession:
+    user_id = await mfa.resolve_challenge(token)
+    user = await session.get(User, user_id, with_for_update=True)
+    if user is None or not user.mfa_enabled or user.status != "active" or user.deleted_at is not None:
+        raise Unauthorized(GENERIC_LOGIN_ERROR)
+    kind = mfa.check_code(user, code)
+    if kind is None:
+        await audit(
+            session,
+            request=request,
+            action="auth.mfa",
+            outcome="denied",
+            organization_id=user.organization_id,
+            actor_user_id=user.id,
+            metadata={"reason": "bad_code"},
+        )
+        await session.commit()
+        raise Unauthorized("That code is not valid.")
+    await mfa.end_challenge(token)
+    now = utcnow()
+    user.last_login_at = now
+    issued = await _new_session(session, request, user, mfa_verified_at=now)
+    await audit(
+        session,
+        request=request,
+        action="auth.login",
+        organization_id=user.organization_id,
+        actor_user_id=user.id,
+        metadata={"mfa": kind},
+    )
+    return issued
+
+
+async def login(
+    session: AsyncSession, request: Request, email: str, password: str
+) -> IssuedSession | MfaChallenge:
     settings = get_settings()
     user = (
         await session.execute(select(User).where(User.email == email).with_for_update())
@@ -340,11 +394,25 @@ async def login(session: AsyncSession, request: Request, email: str, password: s
     if user.status == "pending_verification":
         raise EmailNotVerified("Please verify your email address. Check your inbox or request a new link.")
 
+    if org_suspended := await _org_suspended(session, user):
+        await audit(
+            session,
+            request=request,
+            action="auth.login",
+            outcome="denied",
+            organization_id=user.organization_id,
+            actor_user_id=user.id,
+            metadata={"reason": org_suspended},
+        )
+        await session.commit()
+        raise Unauthorized("This organization's account is suspended. Contact the platform administrator.")
     user.failed_login_count = 0
     user.locked_until = None
-    user.last_login_at = now
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
+    if user.mfa_enabled:
+        return MfaChallenge(token=await mfa.create_challenge(user))
+    user.last_login_at = now
     issued = await _new_session(session, request, user)
     await audit(
         session,
@@ -399,11 +467,17 @@ async def refresh(session: AsyncSession, request: Request, raw_refresh: str) -> 
         await _revoke_family(session, current.family_id, "user_inactive")
         await session.commit()
         raise Unauthorized("Session expired. Please sign in again.")
+    if await _org_suspended(session, user):
+        await _revoke_family(session, current.family_id, "org_suspended")
+        await session.commit()
+        raise Unauthorized("This organization's account is suspended. Contact the platform administrator.")
 
     current.rotated_at = now
     current.revoked_at = now
     current.revoked_reason = "rotated"
-    return await _new_session(session, request, user, family_id=current.family_id)
+    return await _new_session(
+        session, request, user, family_id=current.family_id, mfa_verified_at=current.mfa_verified_at
+    )
 
 
 async def logout(session: AsyncSession, request: Request, raw_refresh: str | None) -> None:

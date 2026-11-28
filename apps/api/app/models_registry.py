@@ -27,6 +27,7 @@ from app.modules.patients.models import (
     PatientMedication,
 )
 from app.modules.prescriptions.models import DoseRule, Prescription, PrescriptionTemplate
+from app.modules.privacy.models import CorrectionRequest, DataDeletionRequest
 from app.modules.scribe.models import ClinicalNote
 from app.modules.translation.models import (
     AudioSession,
@@ -76,6 +77,8 @@ RLS_TABLES: tuple[str, ...] = (
     "subscriptions",
     "usage_counters",
     "note_phrase_templates",
+    "data_deletion_requests",
+    "correction_requests",
     # roles: system roles (organization_id NULL) readable by all; custom roles by their organization only.
     "roles",
 )
@@ -108,6 +111,8 @@ __all__ = [
     "ClinicalNote",
     "ConsentRecord",
     "Consultation",
+    "CorrectionRequest",
+    "DataDeletionRequest",
     "Department",
     "DischargeSummary",
     "Doctor",

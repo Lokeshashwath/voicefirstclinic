@@ -17,6 +17,7 @@ from app.core.deps import CurrentUser, CurrentUserDep, TenantSession, require
 from app.core.email import send_email
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.permissions import ASSIGNABLE_ROLES, SYSTEM_ROLES
+from app.core.scanning import scan_upload
 from app.core.security import unusable_password_hash
 from app.modules.audit.service import audit
 from app.modules.auth.service import create_invite_token, revoke_all_sessions
@@ -376,6 +377,7 @@ async def upload_signature(
         raise AppError("Upload the signature as a PNG or JPEG image.")
     if len(data) > MAX_SIGNATURE_BYTES:
         raise AppError("The signature image is too large (300 KB maximum).")
+    await scan_upload(data, purpose="signature")
     stored = await put_encrypted(user.org_id, "signatures", data)
     doctor.signature_storage_key, doctor.signature_wrapped_key, doctor.signature_mime = (
         stored.key,

@@ -1,22 +1,33 @@
 from __future__ import annotations
 
 import secrets
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Header, Request, Response, status
 
 from app.core.config import get_settings
+from app.core.db import utcnow
 from app.core.deps import CurrentUserDep, DbSession
-from app.core.errors import Forbidden, Unauthorized
+from app.core.errors import AppError, Forbidden, Unauthorized
 from app.core.rate_limit import rate_limit
 from app.core.security import constant_time_equals
-from app.modules.auth import service
+from app.modules.audit.service import audit
+from app.modules.auth import mfa, service
+from app.modules.auth.models import AuthSession
 from app.modules.auth.schemas import (
     AcceptInviteRequest,
     EmailRequest,
     LoginRequest,
     MeResponse,
     MessageResponse,
+    MfaChallengeResponse,
+    MfaCodeRequest,
+    MfaCodesResponse,
+    MfaDisableRequest,
+    MfaLoginRequest,
+    MfaSetupResponse,
+    MfaStatus,
     RegisterRequest,
     ResetPasswordRequest,
     TokenRequest,
@@ -97,13 +108,135 @@ async def resend_verification(data: EmailRequest, request: Request, session: DbS
     return MessageResponse(message="If the account needs verification, a new link has been sent.")
 
 
-@router.post("/login", response_model=TokenResponse, dependencies=[Depends(_login)])
+@router.post("/login", response_model=TokenResponse | MfaChallengeResponse, dependencies=[Depends(_login)])
 async def login(
     data: LoginRequest, request: Request, response: Response, session: DbSession
-) -> TokenResponse:
+) -> TokenResponse | MfaChallengeResponse:
     issued = await service.login(session, request, str(data.email), data.password)
+    if isinstance(issued, service.MfaChallenge):
+        return MfaChallengeResponse(challenge=issued.token)
     _set_session_cookies(response, issued.refresh_token)
     return TokenResponse(access_token=issued.access_token, expires_in=issued.expires_in, user=issued.user)
+
+
+@router.post("/login/mfa", response_model=TokenResponse, dependencies=[Depends(_login)])
+async def login_mfa(
+    data: MfaLoginRequest, request: Request, response: Response, session: DbSession
+) -> TokenResponse:
+    issued = await service.complete_mfa_login(session, request, data.challenge, data.code)
+    _set_session_cookies(response, issued.refresh_token)
+    return TokenResponse(access_token=issued.access_token, expires_in=issued.expires_in, user=issued.user)
+
+
+async def _account(session: DbSession, user: CurrentUserDep) -> User:
+    account = await session.get(User, user.id, with_for_update=True)
+    assert account is not None
+    return account
+
+
+@router.get("/mfa", response_model=MfaStatus)
+async def mfa_status(user: CurrentUserDep, session: DbSession) -> MfaStatus:
+    account = await _account(session, user)
+    auth = await session.get(AuthSession, user.session_id)
+    until = (
+        auth.mfa_verified_at + timedelta(minutes=get_settings().step_up_window_minutes)
+        if auth is not None and auth.mfa_verified_at is not None and account.mfa_enabled
+        else None
+    )
+    required = user.organization_id is not None and await mfa.org_requires_mfa(session, user.organization_id)
+    return MfaStatus(
+        enabled=account.mfa_enabled,
+        recovery_codes_left=len(account.mfa_recovery_hashes),
+        required_by_organization=required,
+        step_up_valid_until=until,
+    )
+
+
+@router.post("/mfa/setup", response_model=MfaSetupResponse, dependencies=[Depends(_strict)])
+async def mfa_setup(user: CurrentUserDep, session: DbSession) -> MfaSetupResponse:
+    secret, uri = mfa.begin_setup(await _account(session, user))
+    return MfaSetupResponse(secret=secret, otpauth_uri=uri)
+
+
+@router.post("/mfa/enable", response_model=MfaCodesResponse, dependencies=[Depends(_strict)])
+async def mfa_enable(
+    data: MfaCodeRequest, request: Request, user: CurrentUserDep, session: DbSession
+) -> MfaCodesResponse:
+    codes = mfa.enable(await _account(session, user), data.code)
+    auth = await session.get(AuthSession, user.session_id)
+    if auth is not None:
+        auth.mfa_verified_at = utcnow()
+    await audit(
+        session,
+        request=request,
+        action="auth.mfa_enable",
+        organization_id=user.organization_id,
+        actor_user_id=user.id,
+    )
+    return MfaCodesResponse(recovery_codes=codes)
+
+
+@router.post("/mfa/disable", response_model=MessageResponse, dependencies=[Depends(_strict)])
+async def mfa_disable(
+    data: MfaDisableRequest, request: Request, user: CurrentUserDep, session: DbSession
+) -> MessageResponse:
+    mfa.disable(await _account(session, user), data.password, data.code)
+    await audit(
+        session,
+        request=request,
+        action="auth.mfa_disable",
+        organization_id=user.organization_id,
+        actor_user_id=user.id,
+    )
+    return MessageResponse(message="Two-factor authentication is off.")
+
+
+@router.post("/mfa/recovery-codes", response_model=MfaCodesResponse, dependencies=[Depends(_strict)])
+async def mfa_new_codes(
+    data: MfaCodeRequest, request: Request, user: CurrentUserDep, session: DbSession
+) -> MfaCodesResponse:
+    account = await _account(session, user)
+    if not account.mfa_enabled or mfa.check_code(account, data.code, allow_recovery=False) is None:
+        raise AppError("Enter a current code from your authenticator app.")
+    codes = mfa.regenerate_codes(account)
+    await audit(
+        session,
+        request=request,
+        action="auth.mfa_recovery_codes",
+        organization_id=user.organization_id,
+        actor_user_id=user.id,
+    )
+    return MfaCodesResponse(recovery_codes=codes)
+
+
+@router.post("/step-up", response_model=MfaStatus, dependencies=[Depends(_strict)])
+async def step_up(
+    data: MfaCodeRequest, request: Request, user: CurrentUserDep, session: DbSession
+) -> MfaStatus:
+    """Prove the second factor again before approving or signing."""
+    account = await _account(session, user)
+    if not account.mfa_enabled or mfa.check_code(account, data.code) is None:
+        await audit(
+            session,
+            request=request,
+            action="auth.step_up",
+            outcome="denied",
+            organization_id=user.organization_id,
+            actor_user_id=user.id,
+        )
+        await session.commit()
+        raise AppError("That code is not valid.")
+    auth = await session.get(AuthSession, user.session_id)
+    assert auth is not None
+    auth.mfa_verified_at = utcnow()
+    await audit(
+        session,
+        request=request,
+        action="auth.step_up",
+        organization_id=user.organization_id,
+        actor_user_id=user.id,
+    )
+    return await mfa_status(user, session)
 
 
 @router.post("/refresh", response_model=TokenResponse)

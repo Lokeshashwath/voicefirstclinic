@@ -39,6 +39,10 @@ celery_app.conf.update(
             "schedule": crontab(hour=1, minute=0),
         },
         "sync-outbox-poll": {"task": "app.workers.tasks.sync.poll", "schedule": 15.0},
+        "purge-retention-nightly": {
+            "task": "app.workers.tasks.maintenance.purge_retention",
+            "schedule": crontab(hour=2, minute=30),
+        },
         "aggregate-usage-nightly": {
             "task": "app.workers.tasks.maintenance.aggregate_usage",
             "schedule": crontab(hour=2, minute=0),

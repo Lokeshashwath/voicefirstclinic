@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -15,7 +16,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, CITEXT
+from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -46,6 +47,11 @@ class User(UUIDPrimaryKey, TimestampMixin, SoftDeleteMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     mfa_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # Phase 6.3: HMAC hashes of unused one-time recovery codes; the last TOTP step used (no replay).
+    mfa_recovery_hashes: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    mfa_last_step: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class Permission(UUIDPrimaryKey, Base):

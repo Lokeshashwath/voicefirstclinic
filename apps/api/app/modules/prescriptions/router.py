@@ -13,6 +13,7 @@ from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError
 from app.core.languages import Language
 from app.modules.audit.service import audit
+from app.modules.auth.mfa import StepUp
 from app.modules.billing.service import require_feature, require_quota
 from app.modules.documents import lifecycle
 from app.modules.patients.models import Patient
@@ -294,7 +295,7 @@ async def acknowledge(
     return await _out(session, rx, user, response)
 
 
-@router.post("/{rx_id}/approve", response_model=RxOut)
+@router.post("/{rx_id}/approve", response_model=RxOut, dependencies=[StepUp])
 async def approve(
     rx_id: uuid.UUID,
     request: Request,

@@ -33,6 +33,8 @@ class AuthSession(UUIDPrimaryKey, Base):
     rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_reason: Mapped[str | None] = mapped_column(String(50))
+    # Phase 6.3: when this session last proved a second factor (sign-in or step-up before approving).
+    mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuthToken(UUIDPrimaryKey, Base):

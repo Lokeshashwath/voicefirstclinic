@@ -12,6 +12,7 @@ from app.ai.interfaces import AudioInput
 from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError
 from app.modules.audit.service import audit
+from app.modules.auth.mfa import StepUp
 from app.modules.billing.service import require_feature, require_quota
 from app.modules.discharge import service
 from app.modules.discharge.models import DischargeSummary
@@ -237,7 +238,7 @@ async def update(
     return await _out(session, ds, user, response)
 
 
-@router.post("/{ds_id}/approve", response_model=DischargeOut)
+@router.post("/{ds_id}/approve", response_model=DischargeOut, dependencies=[StepUp])
 async def approve(
     ds_id: uuid.UUID,
     request: Request,

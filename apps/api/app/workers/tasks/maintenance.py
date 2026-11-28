@@ -59,6 +59,36 @@ async def _aggregate_usage() -> int:
     return len(org_ids)
 
 
+async def _purge_retention() -> int:
+    """Nightly: delete what has outlived each organization's retention settings; report in the audit log."""
+    from app.core.db import get_sessionmaker, set_tenant
+    from app.modules.audit.service import audit
+    from app.modules.organizations.models import Organization
+    from app.modules.privacy.service import purge_retention
+
+    async with get_sessionmaker()() as session:
+        org_ids = list((await session.execute(select(Organization.id))).scalars())
+        for org_id in org_ids:
+            await set_tenant(session, org_id)
+            counts = await purge_retention(session, org_id)
+            await audit(
+                session,
+                action="retention.purge",
+                organization_id=org_id,
+                actor_type="system",
+                metadata={"counts": counts, "trigger": "schedule"},
+            )
+            await session.commit()
+    return len(org_ids)
+
+
+@celery_app.task(name="app.workers.tasks.maintenance.purge_retention")
+def purge_retention_task() -> int:
+    n = run_async(_purge_retention())
+    log.info("retention_purged", organizations=n)
+    return int(n)
+
+
 @celery_app.task(name="app.workers.tasks.maintenance.aggregate_usage")
 def aggregate_usage() -> int:
     n = run_async(_aggregate_usage())

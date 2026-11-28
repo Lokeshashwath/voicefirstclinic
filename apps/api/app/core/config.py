@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     sync_worker_inline: bool = True
     # Billing (Phase 6.1): the plan a new organization starts on, and its trial length (0 = no trial).
     signup_plan: str = "clinic"
+    # Phase 6.3: approving or signing needs a second factor proven within this window (if the user has MFA).
+    step_up_window_minutes: int = Field(default=10, ge=1, le=240)
+    # Upload scanning (Phase 6.3): clamav in staging/production; none only for development.
+    upload_scanner: Literal["none", "clamav"] = "none"
+    clamav_host: str = "127.0.0.1"
+    clamav_port: int = 3310
+    clamav_timeout_s: float = 20.0
     trial_days: int = Field(default=30, ge=0, le=365)
     sync_poll_interval_s: float = Field(default=5.0, ge=0.5, le=300)
 
@@ -161,6 +168,8 @@ class Settings(BaseSettings):
                 problems.append("AI_ALLOW_MOCK must be false in production")
             if self.email_backend != "smtp":
                 problems.append("EMAIL_BACKEND must be smtp in production")
+            if self.upload_scanner != "clamav":
+                problems.append("UPLOAD_SCANNER must be clamav in production")
         if problems:
             raise ValueError("Invalid configuration for APP_ENV=" + self.app_env + ": " + "; ".join(problems))
         return self

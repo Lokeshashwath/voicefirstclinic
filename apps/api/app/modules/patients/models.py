@@ -66,6 +66,9 @@ class Patient(UUIDPrimaryKey, TenantMixin, TimestampMixin, SoftDeleteMixin, Base
     medical_history_summary: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(String(10), nullable=False, server_default="local")
     merged_into_patient_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("patients.id"))
+    # Phase 6.3: a legal hold blocks deletion requests (litigation, statutory retention).
+    legal_hold: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    legal_hold_reason: Mapped[str | None] = mapped_column(String(300))
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
 

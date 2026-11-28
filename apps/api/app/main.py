@@ -35,6 +35,7 @@ from app.modules.medicines.router import router as medicines_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.patients.router import router as patients_router
 from app.modules.prescriptions.router import router as prescriptions_router
+from app.modules.privacy.router import router as privacy_router
 from app.modules.scribe.router import router as scribe_router
 from app.modules.translation.router import router as translation_router
 from app.modules.users.router import router as users_router
@@ -154,6 +155,7 @@ def create_app() -> FastAPI:
         billing_router,
         platform_admin_router,
         admin_router,
+        privacy_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app
