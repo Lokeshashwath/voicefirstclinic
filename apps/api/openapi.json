@@ -4748,7 +4748,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DictationIn"
+        "$ref": "#/components/schemas/app__modules__prescriptions__schemas__DictationIn"
        }
       }
      }
@@ -5452,6 +5452,994 @@
      }
     }
    }
+  },
+  "/api/v1/encounters": {
+   "post": {
+    "tags": [
+     "encounters"
+    ],
+    "summary": "Admit",
+    "operationId": "admit_api_v1_encounters_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdmissionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EncounterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "encounters"
+    ],
+    "summary": "List Admissions",
+    "operationId": "list_admissions_api_v1_encounters_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EncounterOut"
+         },
+         "title": "Response List Admissions Api V1 Encounters Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/encounters/{encounter_id}": {
+   "get": {
+    "tags": [
+     "encounters"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_v1_encounters__encounter_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "encounter_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Encounter Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EncounterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "encounters"
+    ],
+    "summary": "Update Admission",
+    "operationId": "update_admission_api_v1_encounters__encounter_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "encounter_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Encounter Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdmissionUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EncounterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/encounters/{encounter_id}/discharge": {
+   "post": {
+    "tags": [
+     "encounters"
+    ],
+    "summary": "Discharge",
+    "description": "Record the discharge time and condition. These are the summary's discharge details.",
+    "operationId": "discharge_api_v1_encounters__encounter_id__discharge_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "encounter_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Encounter Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DischargeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EncounterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge": {
+   "post": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Create",
+    "operationId": "create_api_v1_discharge_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DischargeCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "List Summaries",
+    "operationId": "list_summaries_api_v1_discharge_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
+      }
+     },
+     {
+      "name": "encounter_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Encounter Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DischargeOut"
+         },
+         "title": "Response List Summaries Api V1 Discharge Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}": {
+   "get": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_v1_discharge__ds_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Update",
+    "operationId": "update_api_v1_discharge__ds_id__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DischargeUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/dictation": {
+   "post": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Dictate",
+    "description": "The doctor's discharge instructions (typed or transcribed elsewhere): a citable source.",
+    "operationId": "dictate_api_v1_discharge__ds_id__dictation_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__discharge__schemas__DictationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/dictation/audio": {
+   "post": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Dictate Audio",
+    "description": "Spoken discharge instructions: transcribed (audio is not stored), kept as a citable source.",
+    "operationId": "dictate_audio_api_v1_discharge__ds_id__dictation_audio_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_dictate_audio_api_v1_discharge__ds_id__dictation_audio_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/generate": {
+   "post": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Generate",
+    "description": "Draft (or redraft) the AI sections from the cited sources. Doctor-written items are kept.",
+    "operationId": "generate_api_v1_discharge__ds_id__generate_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/approve": {
+   "post": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Approve",
+    "operationId": "approve_api_v1_discharge__ds_id__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     },
+     {
+      "name": "If-Match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/reject": {
+   "post": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Reject",
+    "operationId": "reject_api_v1_discharge__ds_id__reject_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RejectIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/amend": {
+   "post": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Amend",
+    "operationId": "amend_api_v1_discharge__ds_id__amend_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DischargeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/versions": {
+   "get": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Versions",
+    "operationId": "versions_api_v1_discharge__ds_id__versions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Versions Api V1 Discharge  Ds Id  Versions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/discharge/{ds_id}/pdf": {
+   "get": {
+    "tags": [
+     "discharge"
+    ],
+    "summary": "Pdf",
+    "operationId": "pdf_api_v1_discharge__ds_id__pdf_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "ds_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ds Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/pdf": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -5635,6 +6623,118 @@
     "additionalProperties": false,
     "type": "object",
     "title": "Address"
+   },
+   "AdmissionIn": {
+    "properties": {
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "admitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Admitted At"
+     },
+     "admission_reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admission Reason"
+     },
+     "admission_diagnosis_text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admission Diagnosis Text"
+     },
+     "ward_bed": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ward Bed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "patient_id",
+     "admitted_at"
+    ],
+    "title": "AdmissionIn"
+   },
+   "AdmissionUpdate": {
+    "properties": {
+     "admitted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admitted At"
+     },
+     "admission_reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admission Reason"
+     },
+     "admission_diagnosis_text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admission Diagnosis Text"
+     },
+     "ward_bed": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ward Bed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "AdmissionUpdate"
    },
    "AllergyIn": {
     "properties": {
@@ -5840,6 +6940,21 @@
      "speaker_role"
     ],
     "title": "Body_audio_turn_api_v1_translation_sessions__session_id__process_post"
+   },
+   "Body_dictate_audio_api_v1_discharge__ds_id__dictation_audio_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "description": "Discharge instructions: WAV, WebM/Ogg Opus or MP3, up to 60 s"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_dictate_audio_api_v1_discharge__ds_id__dictation_audio_post"
    },
    "Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post": {
     "properties": {
@@ -6688,6 +7803,101 @@
     "type": "object",
     "title": "CorrectionRequest"
    },
+   "DDictation": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "input_mode": {
+      "type": "string",
+      "enum": [
+       "voice",
+       "text"
+      ],
+      "title": "Input Mode"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "text",
+     "input_mode",
+     "created_at"
+    ],
+    "title": "DDictation"
+   },
+   "DItem": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceRef"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "record",
+       "ai",
+       "doctor"
+      ],
+      "title": "Origin",
+      "default": "ai"
+     },
+     "edited_by_doctor": {
+      "type": "boolean",
+      "title": "Edited By Doctor",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "text"
+    ],
+    "title": "DItem"
+   },
+   "DSection": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "documented",
+       "not_documented"
+      ],
+      "title": "Status",
+      "default": "not_documented"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/DItem"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "title": "DSection"
+   },
    "DashboardSummary": {
     "properties": {
      "widgets": {
@@ -6786,26 +7996,247 @@
     ],
     "title": "Dictation"
    },
-   "DictationIn": {
+   "DischargeCreate": {
     "properties": {
-     "text": {
+     "encounter_id": {
       "type": "string",
-      "maxLength": 4000,
-      "minLength": 3,
-      "title": "Text"
-     },
-     "language": {
-      "type": "string",
-      "title": "Language",
-      "default": "en"
+      "format": "uuid",
+      "title": "Encounter Id"
      }
     },
     "additionalProperties": false,
     "type": "object",
     "required": [
-     "text"
+     "encounter_id"
     ],
-    "title": "DictationIn"
+    "title": "DischargeCreate"
+   },
+   "DischargeDraft": {
+    "properties": {
+     "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "title": "Schema Version",
+      "default": "1.0"
+     },
+     "sections": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/DSection"
+      },
+      "type": "object",
+      "title": "Sections"
+     },
+     "dictations": {
+      "items": {
+       "$ref": "#/components/schemas/DDictation"
+      },
+      "type": "array",
+      "title": "Dictations"
+     }
+    },
+    "type": "object",
+    "title": "DischargeDraft"
+   },
+   "DischargeIn": {
+    "properties": {
+     "discharged_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Discharged At"
+     },
+     "discharge_condition": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 2,
+      "title": "Discharge Condition"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "discharged_at",
+     "discharge_condition"
+    ],
+    "title": "DischargeIn"
+   },
+   "DischargeOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "encounter_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Encounter Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "patient_name": {
+      "type": "string",
+      "title": "Patient Name"
+     },
+     "patient_mrn": {
+      "type": "string",
+      "title": "Patient Mrn"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "current_version": {
+      "type": "integer",
+      "title": "Current Version"
+     },
+     "content": {
+      "$ref": "#/components/schemas/DischargeDraft"
+     },
+     "ai_meta": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ai Meta"
+     },
+     "generation_status": {
+      "type": "string",
+      "title": "Generation Status"
+     },
+     "generation_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generation Error"
+     },
+     "signed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signed At"
+     },
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "pdf_document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pdf Document Id"
+     },
+     "amends_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amends Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "blockers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Blockers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "encounter_id",
+     "patient_id",
+     "patient_name",
+     "patient_mrn",
+     "status",
+     "current_version",
+     "content",
+     "ai_meta",
+     "generation_status",
+     "generation_error",
+     "signed_at",
+     "approved_at",
+     "pdf_document_id",
+     "amends_id",
+     "created_at",
+     "blockers"
+    ],
+    "title": "DischargeOut"
+   },
+   "DischargeUpdate": {
+    "properties": {
+     "sections": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/ItemEditIn"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Sections"
+     },
+     "change_summary": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Summary"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "sections"
+    ],
+    "title": "DischargeUpdate",
+    "description": "Doctor edits of the AI-drafted sections. Record sections are rebuilt from the record."
    },
    "DoctorProfileIn": {
     "properties": {
@@ -7285,6 +8716,123 @@
     ],
     "title": "EmergencyContact"
    },
+   "EncounterOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "encounter_type": {
+      "type": "string",
+      "title": "Encounter Type"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "attending_user_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attending User Id"
+     },
+     "admitted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admitted At"
+     },
+     "discharged_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Discharged At"
+     },
+     "admission_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admission Reason"
+     },
+     "admission_diagnosis_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admission Diagnosis Text"
+     },
+     "ward_bed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ward Bed"
+     },
+     "discharge_condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Discharge Condition"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "patient_id",
+     "encounter_type",
+     "status",
+     "attending_user_id",
+     "admitted_at",
+     "discharged_at",
+     "admission_reason",
+     "admission_diagnosis_text",
+     "ward_bed",
+     "discharge_condition"
+    ],
+    "title": "EncounterOut"
+   },
    "GenerateRequest": {
     "properties": {
      "consultation_id": {
@@ -7631,6 +9179,33 @@
     "type": "object",
     "title": "ItemEdit",
     "description": "A doctor's edit of one item (only the fields sent change). Editing resets verification."
+   },
+   "ItemEditIn": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "ItemEditIn"
    },
    "LanguageCoverage": {
     "properties": {
@@ -10684,6 +12259,37 @@
     "type": "object",
     "title": "SessionUpdate"
    },
+   "SourceRef": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "patient",
+       "encounter",
+       "condition",
+       "clinical_note",
+       "prescription",
+       "dictation"
+      ],
+      "title": "Type"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "id",
+     "label"
+    ],
+    "title": "SourceRef"
+   },
    "StopRequest": {
     "properties": {
      "generate_note": {
@@ -11592,6 +13198,43 @@
      "url"
     ],
     "title": "WsTicket"
+   },
+   "app__modules__discharge__schemas__DictationIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Text"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "DictationIn"
+   },
+   "app__modules__prescriptions__schemas__DictationIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Text"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "DictationIn"
    }
   },
   "securitySchemes": {

@@ -35,9 +35,10 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Live Translator" })).toHaveAttribute("href", "/translator"); // phase 2
     expect(screen.getByRole("link", { name: "Medical Scribe" })).toHaveAttribute("href", "/scribe"); // phase 3
     expect(screen.getByRole("link", { name: "Prescriptions" })).toHaveAttribute("href", "/prescriptions"); // phase 4
-    // Same phase but not built yet: disabled, never a placeholder screen
-    expect(screen.queryByRole("link", { name: /Discharge Summaries/ })).toBeNull();
-    expect(screen.getByText("Discharge Summaries").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("link", { name: "Discharge Summaries" })).toHaveAttribute("href", "/discharge");
+    // A later phase: disabled, never a placeholder screen
+    expect(screen.queryByRole("link", { name: /EHR Integrations/ })).toBeNull();
+    expect(screen.getByText("EHR Integrations").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
   });
 
   it("marks the current section", () => {

@@ -1450,6 +1450,243 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/encounters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Admissions */
+        get: operations["list_admissions_api_v1_encounters_get"];
+        put?: never;
+        /** Admit */
+        post: operations["admit_api_v1_encounters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{encounter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_v1_encounters__encounter_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Admission */
+        patch: operations["update_admission_api_v1_encounters__encounter_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/encounters/{encounter_id}/discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discharge
+         * @description Record the discharge time and condition. These are the summary's discharge details.
+         */
+        post: operations["discharge_api_v1_encounters__encounter_id__discharge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Summaries */
+        get: operations["list_summaries_api_v1_discharge_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_discharge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_v1_discharge__ds_id__get"];
+        /** Update */
+        put: operations["update_api_v1_discharge__ds_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/dictation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dictate
+         * @description The doctor's discharge instructions (typed or transcribed elsewhere): a citable source.
+         */
+        post: operations["dictate_api_v1_discharge__ds_id__dictation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/dictation/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dictate Audio
+         * @description Spoken discharge instructions: transcribed (audio is not stored), kept as a citable source.
+         */
+        post: operations["dictate_audio_api_v1_discharge__ds_id__dictation_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate
+         * @description Draft (or redraft) the AI sections from the cited sources. Doctor-written items are kept.
+         */
+        post: operations["generate_api_v1_discharge__ds_id__generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_discharge__ds_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_discharge__ds_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Amend */
+        post: operations["amend_api_v1_discharge__ds_id__amend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions */
+        get: operations["versions_api_v1_discharge__ds_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharge/{ds_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pdf */
+        get: operations["pdf_api_v1_discharge__ds_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1498,6 +1735,36 @@ export interface components {
             state?: string | null;
             /** Pincode */
             pincode?: string | null;
+        };
+        /** AdmissionIn */
+        AdmissionIn: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Admitted At
+             * Format: date-time
+             */
+            admitted_at: string;
+            /** Admission Reason */
+            admission_reason?: string | null;
+            /** Admission Diagnosis Text */
+            admission_diagnosis_text?: string | null;
+            /** Ward Bed */
+            ward_bed?: string | null;
+        };
+        /** AdmissionUpdate */
+        AdmissionUpdate: {
+            /** Admitted At */
+            admitted_at?: string | null;
+            /** Admission Reason */
+            admission_reason?: string | null;
+            /** Admission Diagnosis Text */
+            admission_diagnosis_text?: string | null;
+            /** Ward Bed */
+            ward_bed?: string | null;
         };
         /** AllergyIn */
         AllergyIn: {
@@ -1581,6 +1848,14 @@ export interface components {
             speaker_role: "doctor" | "patient";
             /** Language */
             language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur") | null;
+        };
+        /** Body_dictate_audio_api_v1_discharge__ds_id__dictation_audio_post */
+        Body_dictate_audio_api_v1_discharge__ds_id__dictation_audio_post: {
+            /**
+             * File
+             * @description Discharge instructions: WAV, WebM/Ogg Opus or MP3, up to 60 s
+             */
+            file: string;
         };
         /** Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post */
         Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post: {
@@ -1858,6 +2133,54 @@ export interface components {
             /** Corrected Text */
             corrected_text?: string | null;
         };
+        /** DDictation */
+        DDictation: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Input Mode
+             * @enum {string}
+             */
+            input_mode: "voice" | "text";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DItem */
+        DItem: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** Sources */
+            sources?: components["schemas"]["SourceRef"][];
+            /**
+             * Origin
+             * @default ai
+             * @enum {string}
+             */
+            origin: "record" | "ai" | "doctor";
+            /**
+             * Edited By Doctor
+             * @default false
+             */
+            edited_by_doctor: boolean;
+        };
+        /** DSection */
+        DSection: {
+            /**
+             * Status
+             * @default not_documented
+             * @enum {string}
+             */
+            status: "documented" | "not_documented";
+            /** Items */
+            items?: components["schemas"]["DItem"][];
+        };
         /** DashboardSummary */
         DashboardSummary: {
             /** Widgets */
@@ -1898,15 +2221,100 @@ export interface components {
              */
             created_at: string;
         };
-        /** DictationIn */
-        DictationIn: {
-            /** Text */
-            text: string;
+        /** DischargeCreate */
+        DischargeCreate: {
             /**
-             * Language
-             * @default en
+             * Encounter Id
+             * Format: uuid
              */
-            language: string;
+            encounter_id: string;
+        };
+        /** DischargeDraft */
+        DischargeDraft: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Sections */
+            sections?: {
+                [key: string]: components["schemas"]["DSection"];
+            };
+            /** Dictations */
+            dictations?: components["schemas"]["DDictation"][];
+        };
+        /** DischargeIn */
+        DischargeIn: {
+            /**
+             * Discharged At
+             * Format: date-time
+             */
+            discharged_at: string;
+            /** Discharge Condition */
+            discharge_condition: string;
+        };
+        /** DischargeOut */
+        DischargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Encounter Id
+             * Format: uuid
+             */
+            encounter_id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
+            /** Patient Mrn */
+            patient_mrn: string;
+            /** Status */
+            status: string;
+            /** Current Version */
+            current_version: number;
+            content: components["schemas"]["DischargeDraft"];
+            /** Ai Meta */
+            ai_meta: {
+                [key: string]: unknown;
+            } | null;
+            /** Generation Status */
+            generation_status: string;
+            /** Generation Error */
+            generation_error: string | null;
+            /** Signed At */
+            signed_at: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Pdf Document Id */
+            pdf_document_id: string | null;
+            /** Amends Id */
+            amends_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Blockers */
+            blockers: string[];
+        };
+        /**
+         * DischargeUpdate
+         * @description Doctor edits of the AI-drafted sections. Record sections are rebuilt from the record.
+         */
+        DischargeUpdate: {
+            /** Sections */
+            sections: {
+                [key: string]: components["schemas"]["ItemEditIn"][];
+            };
+            /** Change Summary */
+            change_summary?: string | null;
         };
         /** DoctorProfileIn */
         DoctorProfileIn: {
@@ -2049,6 +2457,37 @@ export interface components {
             /** Phone */
             phone: string;
         };
+        /** EncounterOut */
+        EncounterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Encounter Type */
+            encounter_type: string;
+            /** Status */
+            status: string;
+            /** Attending User Id */
+            attending_user_id: string | null;
+            /** Admitted At */
+            admitted_at: string | null;
+            /** Discharged At */
+            discharged_at: string | null;
+            /** Admission Reason */
+            admission_reason: string | null;
+            /** Admission Diagnosis Text */
+            admission_diagnosis_text: string | null;
+            /** Ward Bed */
+            ward_bed: string | null;
+            /** Discharge Condition */
+            discharge_condition: string | null;
+        };
         /** GenerateRequest */
         GenerateRequest: {
             /**
@@ -2154,6 +2593,13 @@ export interface components {
              * @default false
              */
             delete: boolean;
+        };
+        /** ItemEditIn */
+        ItemEditIn: {
+            /** Id */
+            id?: string | null;
+            /** Text */
+            text: string;
         };
         /** LanguageCoverage */
         LanguageCoverage: {
@@ -3088,6 +3534,18 @@ export interface components {
             /** Auto Detect */
             auto_detect?: boolean | null;
         };
+        /** SourceRef */
+        SourceRef: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "patient" | "encounter" | "condition" | "clinical_note" | "prescription" | "dictation";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
         /** StopRequest */
         StopRequest: {
             /**
@@ -3398,6 +3856,21 @@ export interface components {
             expires_in: number;
             /** Url */
             url: string;
+        };
+        /** DictationIn */
+        app__modules__discharge__schemas__DictationIn: {
+            /** Text */
+            text: string;
+        };
+        /** DictationIn */
+        app__modules__prescriptions__schemas__DictationIn: {
+            /** Text */
+            text: string;
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
         };
     };
     responses: never;
@@ -6298,7 +6771,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DictationIn"];
+                "application/json": components["schemas"]["app__modules__prescriptions__schemas__DictationIn"];
             };
         };
         responses: {
@@ -6643,6 +7116,574 @@ export interface operations {
             header?: never;
             path: {
                 rx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_admissions_api_v1_encounters_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admit_api_v1_encounters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_encounters__encounter_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_admission_api_v1_encounters__encounter_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discharge_api_v1_encounters__encounter_id__discharge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DischargeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_summaries_api_v1_discharge_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+                encounter_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_discharge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DischargeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_discharge__ds_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_v1_discharge__ds_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DischargeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dictate_api_v1_discharge__ds_id__dictation_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__discharge__schemas__DictationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dictate_audio_api_v1_discharge__ds_id__dictation_audio_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_dictate_audio_api_v1_discharge__ds_id__dictation_audio_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_api_v1_discharge__ds_id__generate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_discharge__ds_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_discharge__ds_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    amend_api_v1_discharge__ds_id__amend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versions_api_v1_discharge__ds_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ds_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pdf_api_v1_discharge__ds_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ds_id: string;
             };
             cookie?: never;
         };

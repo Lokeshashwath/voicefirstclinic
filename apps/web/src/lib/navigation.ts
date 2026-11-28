@@ -28,7 +28,7 @@ export interface NavItem {
 
 export const CURRENT_PHASE = 4;
 /** Features of the current phase that are already built. Earlier phases are always available. */
-export const BUILT_IN_CURRENT_PHASE: ReadonlySet<string> = new Set(["prescriptions"]);
+export const BUILT_IN_CURRENT_PHASE: ReadonlySet<string> = new Set(["prescriptions", "discharge"]);
 
 export function isAvailable(item: NavItem): boolean {
   return item.phase < CURRENT_PHASE || (item.phase === CURRENT_PHASE && BUILT_IN_CURRENT_PHASE.has(item.key));

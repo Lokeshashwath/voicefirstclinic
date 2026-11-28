@@ -55,8 +55,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [x] 4.4 Doctor profile + encrypted signature, approve gate (service + DB CHECK on the content itself), Rx PDF, patient medications on approval, templates, amend. UI pending (4.7)
 - [x] 4.5 Admissions API (admit, discharge with condition) + discharge summaries: 13 sections, record sections from code (dates never generated), AI sections only from cited sources (admission, conditions, approved notes and prescriptions, dictation), validator (fabricated dates, unsourced medicines, numbers, source types), background draft job, edits survive redraft, approve + PDF. UI pending
 - [ ] 4.6 History summarizer + cited Q&A
-- [~] 4.7 UI: prescription editor (dictation by text or voice, clarifications, overrides, verify, sign), prescriptions list/detail, patient and consultation tabs, doctor profile + signature in Settings. Discharge and history UI pending
-- [~] 4.8 Tests: Workflow C E2E passes; Workflow D pending
+- [~] 4.7 UI: prescription editor, prescriptions list/detail, patient and consultation tabs, doctor profile + signature; admissions tab (admit, record discharge), discharge summary editor (13 sections, record sections locked, sources shown, edit/add/remove), discharge list. History UI and dashboard counts pending
+- [~] 4.8 Tests: Workflows C and D pass E2E (5 workflows in total); history Q&A tests pending
 - [ ] Workflows C + D accepted → tag `v0.4.0`
 
 ## Phase 5: EHR Integration (Priority 4) → [build file](docs/phases/PHASE_5_EHR_INTEGRATION.md)

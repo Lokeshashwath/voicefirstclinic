@@ -47,6 +47,11 @@ async def _out(
     if response is not None:
         response.headers["ETag"] = f'"{ds.current_version}"'
     patient = (await session.execute(select(Patient).where(Patient.id == ds.patient_id))).scalar_one()
+    content = service.draft_of(ds)
+    if ds.status == "draft":
+        # Show the record as it is now (e.g. a discharge recorded after drafting). Not saved: the stored
+        # version changes only on edits, and approval rebuilds these sections again.
+        await service.refresh_record_sections(session, ds, content, ds.author_user_id)
     return DischargeOut(
         id=ds.id,
         encounter_id=ds.encounter_id,
@@ -55,7 +60,7 @@ async def _out(
         patient_mrn=patient.mrn,
         status=ds.status,
         current_version=ds.current_version,
-        content=service.draft_of(ds),
+        content=content,
         ai_meta=ds.ai_meta,
         generation_status=ds.generation_status,
         generation_error=ds.generation_error,

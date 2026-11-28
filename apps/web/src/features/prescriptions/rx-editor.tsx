@@ -253,8 +253,16 @@ export function RxEditor({ rxId }: { rxId: string }) {
   );
 }
 
-function DictationBox({ busy, pending, onText, onAudio }: {
+export function DictationBox({
+  busy, pending, onText, onAudio,
+  title = "Dictate the prescription",
+  label = "Prescription dictation",
+  placeholder = "e.g. Paracetamol 650 mg, one tablet twice daily after food for three days",
+  submitLabel = "Add to prescription",
+  hint = "Nothing is guessed: anything unclear comes back as a question.",
+}: {
   busy: boolean; pending: boolean; onText: (t: string) => void; onAudio: (b: Blob) => void;
+  title?: string; label?: string; placeholder?: string; submitLabel?: string; hint?: string;
 }) {
   const [text, setText] = useState("");
   const [recording, setRecording] = useState(false);
@@ -282,21 +290,20 @@ function DictationBox({ busy, pending, onText, onAudio }: {
 
   return (
     <Card size="sm">
-      <CardHeader><CardTitle className="text-sm">Dictate the prescription</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="text-sm">{title}</CardTitle></CardHeader>
       <CardContent className="grid gap-2">
-        <label htmlFor="rx-dictation" className="sr-only">Prescription dictation</label>
-        <Textarea id="rx-dictation" rows={2} value={text} onChange={(e) => setText(e.target.value)}
-          placeholder="e.g. Paracetamol 650 mg, one tablet twice daily after food for three days" />
+        <label htmlFor="dictation-text" className="sr-only">{label}</label>
+        <Textarea id="dictation-text" rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} />
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={busy || text.trim().length < 3} onClick={() => { onText(text.trim()); setText(""); }}>
-            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />} Add to prescription
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Plus aria-hidden="true" />} {submitLabel}
           </Button>
           <Button size="sm" variant={recording ? "destructive" : "outline"} disabled={busy && !recording}
             onClick={() => void toggleRecording()} aria-pressed={recording}>
             {recording ? <><Square aria-hidden="true" /> Stop dictation</> : <><Mic aria-hidden="true" /> Dictate by voice</>}
           </Button>
           {recording ? <span role="status" className="text-xs font-medium text-destructive">● Recording</span> : null}
-          <span className="text-xs text-muted-foreground">Nothing is guessed: anything unclear comes back as a question.</span>
+          <span className="text-xs text-muted-foreground">{hint}</span>
         </div>
       </CardContent>
     </Card>

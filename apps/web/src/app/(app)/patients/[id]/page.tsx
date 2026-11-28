@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConsultationTable } from "@/features/consultations/consultation-table";
 import { StartConsultationButton } from "@/features/consultations/start-consultation";
+import { Admissions } from "@/features/discharge/admissions";
 import { DocumentList } from "@/features/documents/document-list";
 import { AllergyList, ConditionList, MedicationList } from "@/features/patients/clinical-lists";
 import { NewPrescriptionButton, PrescriptionList } from "@/features/prescriptions/rx-list";
@@ -207,6 +208,7 @@ export default function PatientProfilePage() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="consultations">Consultations</TabsTrigger>
           <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger>
+          <TabsTrigger value="admissions">Admissions</TabsTrigger>
           <TabsTrigger value="allergies">Allergies</TabsTrigger>
           <TabsTrigger value="conditions">Conditions</TabsTrigger>
           <TabsTrigger value="medications">Medications</TabsTrigger>
@@ -220,6 +222,7 @@ export default function PatientProfilePage() {
         <TabsContent value="medications"><MedicationList patientId={p.id} canWrite={canWrite} /></TabsContent>
         <TabsContent value="timeline"><Timeline patientId={p.id} /></TabsContent>
         <TabsContent value="consultations"><PatientConsultations patientId={p.id} /></TabsContent>
+        <TabsContent value="admissions"><Admissions patientId={p.id} /></TabsContent>
         <TabsContent value="prescriptions"><PrescriptionList patientId={p.id} showPatient={false} /></TabsContent>
         <TabsContent value="documents"><DocumentList patientId={p.id} /></TabsContent>
         {can("audit:read") ? <TabsContent value="access"><AccessHistory patientId={p.id} /></TabsContent> : null}
