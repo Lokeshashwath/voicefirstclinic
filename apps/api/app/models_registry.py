@@ -2,6 +2,13 @@
 
 from app.ai.models import AIPricing, AIUsageRecord
 from app.core.db import Base
+from app.integrations.models import (
+    EhrConnection,
+    EhrFieldMapping,
+    ExternalRecord,
+    SynchronizationJob,
+    SynchronizationLog,
+)
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.consent.models import ConsentRecord
@@ -57,11 +64,22 @@ RLS_TABLES: tuple[str, ...] = (
     "prescription_templates",
     "dose_rules",
     "discharge_summaries",
+    # Phase 5: EHR integration. See OWNER_CLAIM_TABLES for the two that are not FORCEd.
+    "ehr_connections",
+    "ehr_field_mappings",
+    "synchronization_jobs",
+    "synchronization_logs",
+    "external_records",
 )
 
 # RLS tables whose global rows (organization_id NULL) every tenant may read but none may write. RLS is
 # enabled but not forced, so the owner role (catalogue seeder, migrations) maintains the global rows.
 GLOBAL_READ_TABLES: tuple[str, ...] = ("medicine_catalogue", "dose_rules")
+
+# RLS tables that are enabled but not FORCEd, so SECURITY DEFINER functions owned by the migration role can
+# work across tenants: the sync worker's claim (``claim_sync_jobs``) and the inbound webhook lookup
+# (``webhook_connection_org``). Both return ids only. The app role is still restricted by the policy.
+OWNER_CLAIM_TABLES: tuple[str, ...] = ("ehr_connections", "synchronization_jobs")
 
 # Append-only tables: app role gets INSERT + SELECT only.
 APPEND_ONLY_TABLES: tuple[str, ...] = ("audit_logs", "clinical_document_versions")
@@ -69,6 +87,7 @@ APPEND_ONLY_TABLES: tuple[str, ...] = ("audit_logs", "clinical_document_versions
 __all__ = [
     "APPEND_ONLY_TABLES",
     "GLOBAL_READ_TABLES",
+    "OWNER_CLAIM_TABLES",
     "RLS_TABLES",
     "AIPricing",
     "AIUsageRecord",
@@ -85,7 +104,10 @@ __all__ = [
     "DischargeSummary",
     "Doctor",
     "DoseRule",
+    "EhrConnection",
+    "EhrFieldMapping",
     "Encounter",
+    "ExternalRecord",
     "MedicalDocument",
     "Medicine",
     "OrgSequence",
@@ -100,6 +122,8 @@ __all__ = [
     "PrescriptionTemplate",
     "Role",
     "RolePermission",
+    "SynchronizationJob",
+    "SynchronizationLog",
     "Transcript",
     "Translation",
     "TranslationGlossary",

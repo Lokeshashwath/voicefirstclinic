@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -15,6 +16,9 @@ from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.security import get_jwt_keys
+from app.integrations import outbox
+from app.integrations.router import router as integrations_router
+from app.integrations.router import webhooks as webhooks_router
 from app.modules.ai_status.router import router as ai_router
 from app.modules.auth.router import router as auth_router
 from app.modules.consultations.router import router as consultations_router
@@ -59,7 +63,16 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     get_jwt_keys()
     await _load_medicine_lexicon()
     log.info("startup", app_env=settings.app_env, ai_mock=get_routing().uses_mock())
+    sync_task: asyncio.Task[None] | None = None
+    if settings.job_runner == "inline" and settings.sync_worker_inline:
+        from app.integrations.worker import run_forever
+
+        sync_task = asyncio.create_task(
+            run_forever(settings.sync_poll_interval_s)
+        )  # Celery beat polls otherwise
     yield
+    if sync_task is not None:
+        sync_task.cancel()
     from app.core.db import get_engine
 
     await get_engine().dispose()
@@ -114,6 +127,7 @@ def create_app() -> FastAPI:
         ],
     )
     install_error_handlers(app)
+    outbox.register()  # approvals write EHR sync jobs in the same transaction (ADR-0007)
     for router in (
         health_router,
         auth_router,
@@ -132,6 +146,8 @@ def create_app() -> FastAPI:
         encounters_router,
         discharge_router,
         history_router,
+        integrations_router,
+        webhooks_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

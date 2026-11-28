@@ -153,7 +153,7 @@ async def test_app_role_is_not_superuser_and_cannot_bypass_rls(app_conn: Any) ->
 async def test_every_tenant_table_has_row_level_security(owner_conn: Any) -> None:
     """Any table with an organization_id column must have RLS enabled (and forced, unless it is a
     global-read reference table) and must be listed in the registry. Catches a new table that forgot RLS."""
-    from app.models_registry import GLOBAL_READ_TABLES, RLS_TABLES
+    from app.models_registry import GLOBAL_READ_TABLES, OWNER_CLAIM_TABLES, RLS_TABLES
 
     rows = (
         await owner_conn.execute(
@@ -176,5 +176,5 @@ async def test_every_tenant_table_has_row_level_security(owner_conn: Any) -> Non
             continue
         assert name in RLS_TABLES, f"{name} has organization_id but is not in RLS_TABLES"
         assert enabled and policies >= 1, f"{name} has no row-level security policy"
-        if name not in GLOBAL_READ_TABLES:
+        if name not in GLOBAL_READ_TABLES and name not in OWNER_CLAIM_TABLES:
             assert forced, f"{name} must FORCE row-level security"

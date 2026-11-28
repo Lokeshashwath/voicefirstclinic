@@ -24,6 +24,7 @@ celery_app.conf.update(
     task_routes={
         "app.workers.tasks.maintenance.*": {"queue": "maintenance"},
         "app.workers.tasks.jobs.run": {"queue": "ai"},
+        "app.workers.tasks.sync.*": {"queue": "sync"},
     },
     task_acks_late=True,
     task_reject_on_worker_lost=True,
@@ -37,13 +38,18 @@ celery_app.conf.update(
             "task": "app.workers.tasks.maintenance.ensure_partitions",
             "schedule": crontab(hour=1, minute=0),
         },
+        "sync-outbox-poll": {"task": "app.workers.tasks.sync.poll", "schedule": 15.0},
         "purge-expired-auth-daily": {
             "task": "app.workers.tasks.maintenance.purge_expired_auth",
             "schedule": crontab(hour=1, minute=30),
         },
     },
 )
-celery_app.conf.include = ["app.workers.tasks.maintenance", "app.workers.tasks.jobs"]
+celery_app.conf.include = [
+    "app.workers.tasks.maintenance",
+    "app.workers.tasks.jobs",
+    "app.workers.tasks.sync",
+]
 
 
 def run_async(coro: Coroutine[Any, Any, T]) -> T:

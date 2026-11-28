@@ -98,6 +98,18 @@ type = "forbidden"
 source_modules = ["app.ai"]
 forbidden_modules = ["app.modules"]
 
+[[tool.importlinter.contracts]]
+name = "The clinical core must not depend on the EHR integration engine (works standalone; Workflow F)"
+type = "forbidden"
+source_modules = ["app.modules", "app.ai", "app.core", "app.pdf"]
+forbidden_modules = ["app.integrations"]
+
+[[tool.importlinter.contracts]]
+name = "Connectors must not write clinical tables (they only map to and from the canonical model)"
+type = "forbidden"
+source_modules = ["app.integrations.connectors"]
+forbidden_modules = ["app.modules"]
+
 [tool.coverage.run]
 # SQLAlchemy's async driver runs our code inside greenlets; trace them or coverage under-reports.
 concurrency = ["greenlet", "thread"]

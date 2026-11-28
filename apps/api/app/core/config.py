@@ -74,6 +74,9 @@ class Settings(BaseSettings):
 
     # Background jobs: celery (worker process) or inline (in-process task; tests/single-process dev)
     job_runner: Literal["celery", "inline"] = "celery"
+    # EHR sync worker: with JOB_RUNNER=inline the API polls the outbox itself; with Celery, beat does.
+    sync_worker_inline: bool = True
+    sync_poll_interval_s: float = Field(default=5.0, ge=0.5, le=300)
 
     # Product
     supported_languages: str = ",".join(LANGUAGE_CODES)

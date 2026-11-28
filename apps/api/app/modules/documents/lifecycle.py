@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any, Literal, Protocol
 
 from sqlalchemy import select
@@ -89,6 +90,17 @@ def ensure_draft(doc: ClinicalDocument) -> None:
         )
 
 
+ApprovalHook = Callable[[AsyncSession, ClinicalDocument, DocType, uuid.UUID], Awaitable[None]]
+_APPROVAL_HOOKS: list[ApprovalHook] = []
+
+
+def register_approval_hook(hook: ApprovalHook) -> ApprovalHook:
+    """Called in the approval transaction (e.g. the EHR outbox). Clinical code never imports its owner."""
+    if hook not in _APPROVAL_HOOKS:
+        _APPROVAL_HOOKS.append(hook)
+    return hook
+
+
 async def approve(
     session: AsyncSession, doc: ClinicalDocument, doc_type: DocType, user_id: uuid.UUID
 ) -> bool:
@@ -100,6 +112,10 @@ async def approve(
     doc.approved_by = user_id
     doc.approved_at = utcnow()
     await snapshot(session, doc, doc_type, "approval", user_id, "Approved")
+    for hook in _APPROVAL_HOOKS:
+        await hook(
+            session, doc, doc_type, user_id
+        )  # same transaction: a failing hook rolls back the approval
     return True
 
 
