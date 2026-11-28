@@ -9,6 +9,7 @@ from app.integrations.models import (
     SynchronizationJob,
     SynchronizationLog,
 )
+from app.modules.admin.models import NotePhraseTemplate
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.billing.models import Plan, Subscription, UsageCounter
@@ -74,11 +75,14 @@ RLS_TABLES: tuple[str, ...] = (
     # Phase 6
     "subscriptions",
     "usage_counters",
+    "note_phrase_templates",
+    # roles: system roles (organization_id NULL) readable by all; custom roles by their organization only.
+    "roles",
 )
 
 # RLS tables whose global rows (organization_id NULL) every tenant may read but none may write. RLS is
 # enabled but not forced, so the owner role (catalogue seeder, migrations) maintains the global rows.
-GLOBAL_READ_TABLES: tuple[str, ...] = ("medicine_catalogue", "dose_rules")
+GLOBAL_READ_TABLES: tuple[str, ...] = ("medicine_catalogue", "dose_rules", "roles")
 
 # RLS tables that are enabled but not FORCEd, so SECURITY DEFINER functions owned by the migration role can
 # work across tenants: the sync worker's claim (``claim_sync_jobs``) and the inbound webhook lookup
@@ -114,6 +118,7 @@ __all__ = [
     "ExternalRecord",
     "MedicalDocument",
     "Medicine",
+    "NotePhraseTemplate",
     "OrgSequence",
     "Organization",
     "Patient",

@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.db import set_tenant
-from app.core.deps import CurrentUser, CurrentUserDep, DbSession, TenantSession, require
+from app.core.deps import CurrentUser, CurrentUserDep, TenantSession, require
 from app.core.email import send_email
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.permissions import ASSIGNABLE_ROLES, SYSTEM_ROLES
@@ -21,12 +21,14 @@ from app.core.security import unusable_password_hash
 from app.modules.audit.service import audit
 from app.modules.auth.service import create_invite_token, revoke_all_sessions
 from app.modules.billing import service as billing
-from app.modules.users.models import Doctor, Role, User, UserRole
+from app.modules.organizations.models import Department
+from app.modules.users.models import Doctor, Permission, Role, RolePermission, User, UserRole
 from app.storage.objects import get_decrypted, put_encrypted
 
 router = APIRouter(tags=["users"])
 
-RoleKey = Literal["org_admin", "doctor", "nurse", "receptionist"]
+# System roles (org_admin, doctor, nurse, receptionist) or this organization's custom roles (custom_*).
+RoleKey = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{1,63}$")]
 Manager = Annotated[CurrentUser, Depends(require("user:manage"))]
 
 
@@ -36,6 +38,7 @@ class UserOut(BaseModel):
     full_name: str
     status: str
     roles: list[str]
+    department_id: uuid.UUID | None = None
     last_login_at: datetime | None
     created_at: datetime
 
@@ -45,15 +48,18 @@ class InviteRequest(BaseModel):
 
     email: EmailStr
     full_name: str = Field(min_length=2, max_length=200)
-    roles: list[RoleKey] = Field(min_length=1, max_length=4)
+    roles: list[RoleKey] = Field(min_length=1, max_length=6)
     registration_number: str | None = Field(default=None, max_length=64)
+    department_id: uuid.UUID | None = None
 
 
 class UserUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     full_name: str | None = Field(default=None, min_length=2, max_length=200)
-    roles: list[RoleKey] | None = Field(default=None, min_length=1, max_length=4)
+    roles: list[RoleKey] | None = Field(default=None, min_length=1, max_length=6)
+    department_id: uuid.UUID | None = None
+    clear_department: bool = False
 
 
 class RoleOut(BaseModel):
@@ -95,37 +101,80 @@ def _to_out(user: User, roles: list[str]) -> UserOut:
     )
 
 
-async def _set_roles(session: AsyncSession, user: User, roles: list[str]) -> None:
-    role_ids = dict(
-        (
-            await session.execute(
-                select(Role.key, Role.id).where(Role.key.in_(roles), Role.organization_id.is_(None))
+async def _set_roles(
+    session: AsyncSession, user: User, roles: list[str], department_id: uuid.UUID | None = None
+) -> None:
+    """System roles or this organization's custom roles. ``department_id`` scopes the assignment."""
+    assert user.organization_id is not None
+    await set_tenant(session, user.organization_id)  # roles: global-read RLS (custom roles of this org only)
+    rows = (
+        await session.execute(
+            select(Role.key, Role.id).where(
+                Role.key.in_(roles),
+                or_(
+                    and_(Role.organization_id.is_(None), Role.key.in_(ASSIGNABLE_ROLES)),
+                    Role.organization_id == user.organization_id,
+                ),
             )
-        ).all()
-    )
+        )
+    ).all()
+    role_ids = dict(rows)
+    unknown = sorted(set(roles) - set(role_ids))
+    if unknown:
+        raise AppError(f"Unknown roles: {', '.join(unknown)}")
+    if department_id is not None:
+        dept = await session.get(Department, department_id)
+        if dept is None or dept.organization_id != user.organization_id or dept.deleted_at is not None:
+            raise AppError("Unknown department.")
     await session.execute(delete(UserRole).where(UserRole.user_id == user.id))
     for key in sorted(set(roles)):
-        session.add(UserRole(user_id=user.id, role_id=role_ids[key], organization_id=user.organization_id))
-    if "doctor" in roles:
-        await set_tenant(session, user.organization_id)
-        existing = (
-            await session.execute(select(Doctor).where(Doctor.user_id == user.id))
-        ).scalar_one_or_none()
-        if existing is None:
-            session.add(Doctor(organization_id=user.organization_id, user_id=user.id))
+        session.add(
+            UserRole(
+                user_id=user.id,
+                role_id=role_ids[key],
+                organization_id=user.organization_id,
+                department_id=department_id,
+            )
+        )
+    existing = (await session.execute(select(Doctor).where(Doctor.user_id == user.id))).scalar_one_or_none()
+    if "doctor" in roles and existing is None:
+        existing = Doctor(organization_id=user.organization_id, user_id=user.id)
+        session.add(existing)
+    if existing is not None:
+        existing.department_id = department_id
     await session.flush()
 
 
+async def _department_of(session: AsyncSession, user_id: uuid.UUID) -> uuid.UUID | None:
+    return (
+        await session.execute(select(UserRole.department_id).where(UserRole.user_id == user_id).limit(1))
+    ).scalar_one_or_none()
+
+
 @router.get("/roles", response_model=list[RoleOut])
-async def list_roles(_: Manager) -> list[RoleOut]:
-    return [
+async def list_roles(manager: Manager, session: TenantSession) -> list[RoleOut]:
+    """Roles an administrator can assign: the system roles, then this organization's custom roles."""
+    out = [
         RoleOut(key=k, name=SYSTEM_ROLES[k][0], permissions=sorted(SYSTEM_ROLES[k][1]))
         for k in ASSIGNABLE_ROLES
     ]
+    custom = (
+        await session.execute(select(Role).where(Role.organization_id == manager.org_id).order_by(Role.name))
+    ).scalars()
+    for role in custom:
+        perms = (
+            await session.execute(
+                select(Permission.key)
+                .join(RolePermission, RolePermission.permission_id == Permission.id)
+                .where(RolePermission.role_id == role.id)
+            )
+        ).scalars()
+        out.append(RoleOut(key=role.key, name=role.name, permissions=sorted(perms)))
+    return out
 
 
 @router.get("/users", response_model=list[UserOut])
-async def list_users(manager: Manager, session: DbSession) -> list[UserOut]:
+async def list_users(manager: Manager, session: TenantSession) -> list[UserOut]:
     users = (
         (
             await session.execute(
@@ -142,7 +191,9 @@ async def list_users(manager: Manager, session: DbSession) -> list[UserOut]:
 
 
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def invite_user(data: InviteRequest, request: Request, manager: Manager, session: DbSession) -> UserOut:
+async def invite_user(
+    data: InviteRequest, request: Request, manager: Manager, session: TenantSession
+) -> UserOut:
     if (await session.execute(select(User.id).where(User.email == str(data.email)))).first():
         raise Conflict("A user with this email address already exists.")
     assert manager.org_id is not None
@@ -159,7 +210,7 @@ async def invite_user(data: InviteRequest, request: Request, manager: Manager, s
     )
     session.add(user)
     await session.flush()
-    await _set_roles(session, user, list(data.roles))
+    await _set_roles(session, user, list(data.roles), data.department_id)
     if "doctor" in data.roles and data.registration_number:
         doctor = (await session.execute(select(Doctor).where(Doctor.user_id == user.id))).scalar_one()
         doctor.registration_number = data.registration_number
@@ -185,22 +236,28 @@ async def invite_user(data: InviteRequest, request: Request, manager: Manager, s
 
 
 @router.get("/users/{user_id}", response_model=UserOut)
-async def get_user(user_id: uuid.UUID, manager: Manager, session: DbSession) -> UserOut:
+async def get_user(user_id: uuid.UUID, manager: Manager, session: TenantSession) -> UserOut:
     user = await _get_org_user(session, manager, user_id)
     return _to_out(user, (await _roles_of(session, [user.id]))[user.id])
 
 
 @router.put("/users/{user_id}", response_model=UserOut)
 async def update_user(
-    user_id: uuid.UUID, data: UserUpdate, request: Request, manager: Manager, session: DbSession
+    user_id: uuid.UUID, data: UserUpdate, request: Request, manager: Manager, session: TenantSession
 ) -> UserOut:
     user = await _get_org_user(session, manager, user_id)
     if data.full_name:
         user.full_name = data.full_name
-    if data.roles is not None:
-        if user.id == manager.id and "org_admin" not in data.roles:
+    if data.roles is not None or data.department_id is not None or data.clear_department:
+        roles = list(data.roles) if data.roles is not None else (await _roles_of(session, [user.id]))[user.id]
+        if user.id == manager.id and "org_admin" not in roles:
             raise AppError("You cannot remove your own administrator role.")
-        await _set_roles(session, user, list(data.roles))
+        dept = (
+            None if data.clear_department else (data.department_id or await _department_of(session, user.id))
+        )
+        await _set_roles(session, user, roles, dept)
+        if user.id != manager.id:  # new permissions apply at once: the user signs in again
+            await revoke_all_sessions(session, user.id, "roles_changed")
     await audit(
         session,
         request=request,
@@ -216,7 +273,7 @@ async def update_user(
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def disable_user(
-    user_id: uuid.UUID, request: Request, manager: Manager, session: DbSession
+    user_id: uuid.UUID, request: Request, manager: Manager, session: TenantSession
 ) -> Response:
     user = await _get_org_user(session, manager, user_id)
     if user.id == manager.id:

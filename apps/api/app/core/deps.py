@@ -48,7 +48,11 @@ class CurrentUser:
         return self.organization_id
 
 
-async def _load_roles(session: AsyncSession, user_id: uuid.UUID) -> tuple[frozenset[str], frozenset[str]]:
+async def _load_roles(
+    session: AsyncSession, user_id: uuid.UUID, organization_id: uuid.UUID | None
+) -> tuple[frozenset[str], frozenset[str]]:
+    # roles has global-read RLS (system roles + this organization's custom roles): bind the tenant first.
+    await set_tenant(session, organization_id)
     rows = (
         await session.execute(
             select(Role.key, Permission.key)
@@ -92,7 +96,7 @@ async def get_current_user(
     if user.organization_id != claims.organization_id:
         raise Unauthorized("Token organization mismatch")
 
-    roles, perms = await _load_roles(session, user.id)
+    roles, perms = await _load_roles(session, user.id, user.organization_id)
     request.state.user_id = user.id
     structlog.contextvars.bind_contextvars(
         user_id=str(user.id), organization_id=str(user.organization_id or "")

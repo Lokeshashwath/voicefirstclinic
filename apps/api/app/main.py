@@ -19,6 +19,7 @@ from app.core.security import get_jwt_keys
 from app.integrations import outbox
 from app.integrations.router import router as integrations_router
 from app.integrations.router import webhooks as webhooks_router
+from app.modules.admin.router import router as admin_router
 from app.modules.ai_status.router import router as ai_router
 from app.modules.auth.router import router as auth_router
 from app.modules.billing.router import admin as platform_admin_router
@@ -152,6 +153,7 @@ def create_app() -> FastAPI:
         webhooks_router,
         billing_router,
         platform_admin_router,
+        admin_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

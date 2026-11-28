@@ -170,7 +170,7 @@ async def test_every_tenant_table_has_row_level_security(owner_conn: Any) -> Non
     # Not tenant data, or protected another way: users/auth (looked up before a tenant is known, scoped in
     # the auth service), audit_logs (append-only, partitioned), roles (system roles today; Phase 6 adds
     # organization custom roles and must give this table global-read RLS like medicine_catalogue).
-    exempt = {"users", "audit_logs", "auth_sessions", "auth_tokens", "org_sequences", "user_roles", "roles"}
+    exempt = {"users", "audit_logs", "auth_sessions", "auth_tokens", "org_sequences", "user_roles"}
     for name, (_, enabled, forced, policies) in tables.items():
         if name in exempt:
             continue

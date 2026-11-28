@@ -220,6 +220,7 @@ class IssuedSession:
 
 
 async def build_me(session: AsyncSession, user: User) -> MeResponse:
+    await set_tenant(session, user.organization_id)  # custom roles are visible to their organization only
     rows = (
         await session.execute(
             select(Role.key, Permission.key)
