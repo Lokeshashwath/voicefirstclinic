@@ -15,6 +15,7 @@ import { ConsultationTable } from "@/features/consultations/consultation-table";
 import { StartConsultationButton } from "@/features/consultations/start-consultation";
 import { Admissions } from "@/features/discharge/admissions";
 import { DocumentList } from "@/features/documents/document-list";
+import { HistoryPanel } from "@/features/history/history-panel";
 import { AllergyList, ConditionList, MedicationList } from "@/features/patients/clinical-lists";
 import { NewPrescriptionButton, PrescriptionList } from "@/features/prescriptions/rx-list";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
@@ -206,6 +207,7 @@ export default function PatientProfilePage() {
       <Tabs defaultValue="overview">
         <TabsList className="flex-wrap">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
           <TabsTrigger value="consultations">Consultations</TabsTrigger>
           <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger>
           <TabsTrigger value="admissions">Admissions</TabsTrigger>
@@ -222,6 +224,7 @@ export default function PatientProfilePage() {
         <TabsContent value="medications"><MedicationList patientId={p.id} canWrite={canWrite} /></TabsContent>
         <TabsContent value="timeline"><Timeline patientId={p.id} /></TabsContent>
         <TabsContent value="consultations"><PatientConsultations patientId={p.id} /></TabsContent>
+        <TabsContent value="history"><HistoryPanel patientId={p.id} /></TabsContent>
         <TabsContent value="admissions"><Admissions patientId={p.id} /></TabsContent>
         <TabsContent value="prescriptions"><PrescriptionList patientId={p.id} showPatient={false} /></TabsContent>
         <TabsContent value="documents"><DocumentList patientId={p.id} /></TabsContent>

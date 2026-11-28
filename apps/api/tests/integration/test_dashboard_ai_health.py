@@ -18,9 +18,12 @@ async def test_dashboard_counts_and_pending_widgets(doctor: Account) -> None:
     assert widgets["consultations_today"]["available"] is True  # phase 3
     assert widgets["consultations_today"]["value"] == 0
     # Not-yet-built features never show fake numbers.
-    assert widgets["prescriptions_generated"]["available"] is False
-    assert widgets["prescriptions_generated"]["value"] is None
-    assert widgets["prescriptions_generated"]["available_from_phase"] == 4
+    # Phase 4: real counts (zero for a new clinic), no longer placeholders
+    assert widgets["prescriptions_generated"]["available"] is True
+    assert widgets["prescriptions_generated"]["value"] == 0
+    assert (
+        widgets["discharge_generated"]["available"] is True and widgets["discharge_generated"]["value"] == 0
+    )
 
 
 async def test_ai_capabilities_reports_mocks(doctor: Account) -> None:

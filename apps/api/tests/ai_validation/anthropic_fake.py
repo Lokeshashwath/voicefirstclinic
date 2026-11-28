@@ -32,8 +32,38 @@ class FakeAnthropic:
             return httpx2.Response(
                 self.status, json={"type": "error", "error": {"type": "api_error", "message": "x"}}
             )
-        text = json.dumps(self.output if self.output is not None else {"chief_complaint": "Fever for 3 days"})
-        content = [] if self.stop_reason == "refusal" else [{"type": "text", "text": text}]
+        documents = [
+            block
+            for message in body.get("messages", [])
+            if isinstance(message.get("content"), list)
+            for block in message["content"]
+            if block.get("type") == "document"
+        ]
+        if documents and self.stop_reason != "refusal":
+            # Cited answer, in the documented shape: text blocks with char_location citations.
+            data = documents[0]["source"]["data"]
+            content: list[dict[str, Any]] = [
+                {"type": "text", "text": "The record shows: "},
+                {
+                    "type": "text",
+                    "text": data,
+                    "citations": [
+                        {
+                            "type": "char_location",
+                            "cited_text": data,
+                            "document_index": 0,
+                            "document_title": documents[0].get("title"),
+                            "start_char_index": 0,
+                            "end_char_index": len(data),
+                        }
+                    ],
+                },
+            ]
+        else:
+            text = json.dumps(
+                self.output if self.output is not None else {"chief_complaint": "Fever for 3 days"}
+            )
+            content = [] if self.stop_reason == "refusal" else [{"type": "text", "text": text}]
         return httpx2.Response(
             200,
             json={

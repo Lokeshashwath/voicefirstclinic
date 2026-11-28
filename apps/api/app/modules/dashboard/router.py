@@ -13,8 +13,10 @@ from sqlalchemy import func, select
 from app.ai.models import AIUsageRecord
 from app.core.deps import CurrentUserDep, TenantSession
 from app.modules.consultations.models import Consultation
+from app.modules.discharge.models import DischargeSummary
 from app.modules.organizations.models import Organization
 from app.modules.patients.models import Patient
+from app.modules.prescriptions.models import Prescription
 from app.modules.scribe.models import ClinicalNote
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -90,12 +92,67 @@ async def summary(user: CurrentUserDep, session: TenantSession) -> DashboardSumm
             )
         )
     ).scalar_one()
+    # Drafts waiting for the doctor: prescriptions with items, and drafted discharge summaries.
+    pending += (
+        await session.execute(
+            select(func.count())
+            .select_from(Prescription)
+            .where(
+                Prescription.organization_id == user.org_id,
+                Prescription.status == "draft",
+                func.jsonb_array_length(Prescription.content["items"]) > 0,
+            )
+        )
+    ).scalar_one()
+    pending += (
+        await session.execute(
+            select(func.count())
+            .select_from(DischargeSummary)
+            .where(
+                DischargeSummary.organization_id == user.org_id,
+                DischargeSummary.status == "draft",
+                DischargeSummary.generation_status.in_(("succeeded", "failed")),
+            )
+        )
+    ).scalar_one()
+    signed_rx = (
+        await session.execute(
+            select(func.count())
+            .select_from(Prescription)
+            .where(
+                Prescription.organization_id == user.org_id,
+                Prescription.status.in_(("approved", "amended")),
+                Prescription.approved_at >= month_start,
+            )
+        )
+    ).scalar_one()
+    approved_ds = (
+        await session.execute(
+            select(func.count())
+            .select_from(DischargeSummary)
+            .where(
+                DischargeSummary.organization_id == user.org_id,
+                DischargeSummary.status.in_(("approved", "amended")),
+                DischargeSummary.approved_at >= month_start,
+            )
+        )
+    ).scalar_one()
     widgets += [
         Widget(key="consultations_today", label="Today's consultations", value=today_count, available=True),
         Widget(key="consultations_completed", label="Completed today", value=completed_today, available=True),
         Widget(key="pending_approvals", label="Pending clinical approvals", value=pending, available=True),
-        _pending("prescriptions_generated", "Generated prescriptions", 4),
-        _pending("discharge_generated", "Generated discharge summaries", 4),
+        Widget(
+            key="prescriptions_generated",
+            label="Prescriptions signed this month",
+            value=signed_rx,
+            available=True,
+        ),
+        Widget(
+            key="discharge_generated",
+            label="Discharge summaries approved this month",
+            value=approved_ds,
+            available=True,
+        ),
         Widget(
             key="ai_requests_month",
             label="AI requests this month",

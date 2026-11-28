@@ -42,7 +42,7 @@ from app.ai.interfaces import (
 )
 from app.ai.interfaces.common import Capability
 from app.ai.interfaces.speech import AudioEncoding, LanguageScore, WordConfidence
-from app.ai.interfaces.text import Citation
+from app.ai.interfaces.text import AnswerSegment, Citation
 from app.ai.registry import register_adapter
 
 T = TypeVar("T", bound=BaseModel)
@@ -215,12 +215,17 @@ class MockLLM(_MockBase):
     ) -> CitedAnswer:
         if not documents:
             return CitedAnswer(meta=_meta(), answer="Not found in this patient's records.", not_found=True)
-        doc = documents[0]
-        quote = doc.text[:80]
+        # Quote the first line of the (already ranked) top documents verbatim, so citations verify.
+        segments = []
+        for doc in documents[:3]:
+            quote = (doc.text.splitlines() or [""])[0][:200]
+            cite = Citation(document_id=doc.id, quote=quote)
+            segments.append(AnswerSegment(text=f"[MOCK] {quote}", citations=[cite]))
         return CitedAnswer(
             meta=_meta(),
-            answer=f"[MOCK] Based on {doc.title}: {quote}",
-            citations=[Citation(document_id=doc.id, quote=quote)],
+            answer=" ".join(seg.text for seg in segments),
+            citations=[c for seg in segments for c in seg.citations],
+            segments=segments,
         )
 
 

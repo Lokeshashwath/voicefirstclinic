@@ -175,6 +175,7 @@ class RxView:
     approved_at: datetime | None
     signature_image: bytes | None
     ai_assisted: bool
+    allergies: str = "No allergies recorded"
 
 
 def render_prescription(rx: RxView) -> bytes:
@@ -209,6 +210,9 @@ def render_prescription(rx: RxView) -> bytes:
     pdf.set_font("NotoSans", "", 9)
     pdf.set_text_color(*MUTED)
     pdf.cell(0, 5, f"{rx.patient_line} · {rx.prescribed_on:%d %b %Y}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font("NotoSans", "B", 9)
+    pdf.set_text_color(*(RED if rx.allergies != "No allergies recorded" else MUTED))
+    pdf.multi_cell(0, 5, f"Allergies: {rx.allergies}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_text_color(*ink)
     if rx.diagnosis:
         pdf.ln(1)

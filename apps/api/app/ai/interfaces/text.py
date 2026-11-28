@@ -63,9 +63,17 @@ class Citation(BaseModel):
     quote: str
 
 
+class AnswerSegment(BaseModel):
+    """One piece of the answer and the quotes it rests on (empty for connecting text)."""
+
+    text: str
+    citations: list[Citation] = Field(default_factory=list)
+
+
 class CitedAnswer(ProviderResult):
     answer: str
     citations: list[Citation] = Field(default_factory=list)
+    segments: list[AnswerSegment] = Field(default_factory=list)  # the answer, piece by piece, with citations
     not_found: bool = False
 
 

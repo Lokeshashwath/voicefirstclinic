@@ -472,6 +472,13 @@ async def render_pdf(session: AsyncSession, rx: Prescription) -> bytes:
     age, estimated = age_years(patient)
     age_text = f"{'~' if estimated else ''}{age} y" if age is not None else "Age unknown"
     c = content_of(rx)
+    allergy_facts = await active_allergies(session, rx.organization_id, rx.patient_id)
+    allergies = (
+        "; ".join(
+            f"{a.substance} ({a.severity})" if a.severity != "unknown" else a.substance for a in allergy_facts
+        )
+        or "No allergies recorded"
+    )
     view = RxView(
         organization_name=org.name,
         patient_name=full_name(patient),
@@ -498,6 +505,7 @@ async def render_pdf(session: AsyncSession, rx: Prescription) -> bytes:
         approved_at=rx.approved_at,
         signature_image=signature,
         ai_assisted=bool(c.dictations),
+        allergies=allergies,
     )
     return render_prescription(view)
 

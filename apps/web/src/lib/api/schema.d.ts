@@ -1687,6 +1687,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{patient_id}/history/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Summary */
+        post: operations["summary_api_v1_patients__patient_id__history_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patient_id}/history/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_v1_patients__patient_id__history_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1833,6 +1867,28 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** AskIn */
+        AskIn: {
+            /** Question */
+            question: string;
+        };
+        /** AskOut */
+        AskOut: {
+            /** Not Found */
+            not_found: boolean;
+            /** Message */
+            message?: string | null;
+            /** Statements */
+            statements: components["schemas"]["Statement"][];
+            /** Records Considered */
+            records_considered: number;
+            /** Dropped Unverified */
+            dropped_unverified: number;
+            /** Ai Meta */
+            ai_meta: {
+                [key: string]: unknown;
+            } | null;
         };
         /** Body_audio_turn_api_v1_translation_sessions__session_id__process_post */
         Body_audio_turn_api_v1_translation_sessions__session_id__process_post: {
@@ -2510,6 +2566,37 @@ export interface components {
                 [key: string]: string;
             } | null;
         };
+        /**
+         * HistorySummaryOut
+         * @description Every item cites the records it comes from. Sections without records are empty, never guessed.
+         */
+        HistorySummaryOut: {
+            /** Allergies */
+            allergies: components["schemas"]["SummaryItem"][];
+            /** Current Medications */
+            current_medications: components["schemas"]["SummaryItem"][];
+            /** Diagnoses */
+            diagnoses: components["schemas"]["SummaryItem"][];
+            /** Hospitalizations */
+            hospitalizations: components["schemas"]["SummaryItem"][];
+            /** Consultations */
+            consultations: components["schemas"]["SummaryItem"][];
+            /** Investigations */
+            investigations: components["schemas"]["SummaryItem"][];
+            /** Timeline */
+            timeline: components["schemas"]["SummaryItem"][];
+            /** Records */
+            records: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Ai Meta */
+            ai_meta: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** IdentifierIn */
         IdentifierIn: {
             /**
@@ -3178,6 +3265,19 @@ export interface components {
             /** Languages */
             languages: string[];
         };
+        /** RecordRef */
+        RecordRef: {
+            /** Record Id */
+            record_id: string;
+            /** Record Type */
+            record_type: string;
+            /** Title */
+            title: string;
+            /** Href */
+            href?: string | null;
+            /** Quote */
+            quote?: string | null;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /** Full Name */
@@ -3546,6 +3646,13 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** Statement */
+        Statement: {
+            /** Text */
+            text: string;
+            /** Citations */
+            citations: components["schemas"]["RecordRef"][];
+        };
         /** StopRequest */
         StopRequest: {
             /**
@@ -3581,6 +3688,13 @@ export interface components {
              * @enum {string}
              */
             state: "pending" | "accepted" | "dismissed";
+        };
+        /** SummaryItem */
+        SummaryItem: {
+            /** Text */
+            text: string;
+            /** Sources */
+            sources: components["schemas"]["RecordRef"][];
         };
         /** TemplateIn */
         TemplateIn: {
@@ -7696,6 +7810,72 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_patients__patient_id__history_summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorySummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_patients__patient_id__history_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
                 };
             };
             /** @description Validation Error */

@@ -23,6 +23,7 @@ from app.modules.discharge.router import router as discharge_router
 from app.modules.documents.router import router as documents_router
 from app.modules.encounters.router import router as encounters_router
 from app.modules.health.router import router as health_router
+from app.modules.history.router import router as history_router
 from app.modules.medicines.router import router as medicines_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.patients.router import router as patients_router
@@ -130,6 +131,7 @@ def create_app() -> FastAPI:
         prescriptions_router,
         encounters_router,
         discharge_router,
+        history_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

@@ -72,6 +72,16 @@ test("doctor dictates, edits, verifies and signs a prescription; ambiguity block
   await page.getByRole("tab", { name: "Documents" }).click();
   await expect(page.getByText(/Prescription/).first()).toBeVisible();
 
+  // History Q&A: cited answers from this patient's records; absent data is "not found"
+  await page.getByRole("tab", { name: "History", exact: true }).click();
+  await page.getByRole("button", { name: "What medications is this patient currently taking?" }).click();
+  const answer = page.getByTestId("history-answer");
+  await expect(answer).toContainText(/paracetamol 650 mg/i);
+  await expect(answer.getByRole("link").first()).toBeVisible(); // each statement cites a record
+  await page.getByLabel("Question about the patient's records").fill("What did the MRI show?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(answer).toContainText("Not found in this patient's records.");
+
   // Ambiguous variant: a question blocks signing
   await page.getByRole("button", { name: "New prescription" }).click();
   await page.getByLabel("Prescription dictation").fill("Paracetamol twice daily");

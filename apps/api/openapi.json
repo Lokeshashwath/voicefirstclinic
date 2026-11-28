@@ -6440,6 +6440,112 @@
      }
     }
    }
+  },
+  "/api/v1/patients/{patient_id}/history/summary": {
+   "post": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Summary",
+    "operationId": "summary_api_v1_patients__patient_id__history_summary_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HistorySummaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/patients/{patient_id}/history/ask": {
+   "post": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Ask",
+    "operationId": "ask_api_v1_patients__patient_id__history_ask_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AskIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AskOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -6880,6 +6986,77 @@
      "created_at"
     ],
     "title": "AllergyOut"
+   },
+   "AskIn": {
+    "properties": {
+     "question": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Question"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "question"
+    ],
+    "title": "AskIn"
+   },
+   "AskOut": {
+    "properties": {
+     "not_found": {
+      "type": "boolean",
+      "title": "Not Found"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "statements": {
+      "items": {
+       "$ref": "#/components/schemas/Statement"
+      },
+      "type": "array",
+      "title": "Statements"
+     },
+     "records_considered": {
+      "type": "integer",
+      "title": "Records Considered"
+     },
+     "dropped_unverified": {
+      "type": "integer",
+      "title": "Dropped Unverified"
+     },
+     "ai_meta": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ai Meta"
+     }
+    },
+    "type": "object",
+    "required": [
+     "not_found",
+     "statements",
+     "records_considered",
+     "dropped_unverified",
+     "ai_meta"
+    ],
+    "title": "AskOut"
    },
    "Body_audio_turn_api_v1_translation_sessions__session_id__process_post": {
     "properties": {
@@ -8887,6 +9064,95 @@
      "status"
     ],
     "title": "Health"
+   },
+   "HistorySummaryOut": {
+    "properties": {
+     "allergies": {
+      "items": {
+       "$ref": "#/components/schemas/SummaryItem"
+      },
+      "type": "array",
+      "title": "Allergies"
+     },
+     "current_medications": {
+      "items": {
+       "$ref": "#/components/schemas/SummaryItem"
+      },
+      "type": "array",
+      "title": "Current Medications"
+     },
+     "diagnoses": {
+      "items": {
+       "$ref": "#/components/schemas/SummaryItem"
+      },
+      "type": "array",
+      "title": "Diagnoses"
+     },
+     "hospitalizations": {
+      "items": {
+       "$ref": "#/components/schemas/SummaryItem"
+      },
+      "type": "array",
+      "title": "Hospitalizations"
+     },
+     "consultations": {
+      "items": {
+       "$ref": "#/components/schemas/SummaryItem"
+      },
+      "type": "array",
+      "title": "Consultations"
+     },
+     "investigations": {
+      "items": {
+       "$ref": "#/components/schemas/SummaryItem"
+      },
+      "type": "array",
+      "title": "Investigations"
+     },
+     "timeline": {
+      "items": {
+       "$ref": "#/components/schemas/SummaryItem"
+      },
+      "type": "array",
+      "title": "Timeline"
+     },
+     "records": {
+      "type": "integer",
+      "title": "Records"
+     },
+     "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Generated At"
+     },
+     "ai_meta": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ai Meta"
+     }
+    },
+    "type": "object",
+    "required": [
+     "allergies",
+     "current_medications",
+     "diagnoses",
+     "hospitalizations",
+     "consultations",
+     "investigations",
+     "timeline",
+     "records",
+     "generated_at",
+     "ai_meta"
+    ],
+    "title": "HistorySummaryOut",
+    "description": "Every item cites the records it comes from. Sections without records are empty, never guessed."
    },
    "IdentifierIn": {
     "properties": {
@@ -10987,6 +11253,51 @@
     ],
     "title": "ProviderInfo"
    },
+   "RecordRef": {
+    "properties": {
+     "record_id": {
+      "type": "string",
+      "title": "Record Id"
+     },
+     "record_type": {
+      "type": "string",
+      "title": "Record Type"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "href": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Href"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     }
+    },
+    "type": "object",
+    "required": [
+     "record_id",
+     "record_type",
+     "title"
+    ],
+    "title": "RecordRef"
+   },
    "RegisterRequest": {
     "properties": {
      "full_name": {
@@ -12290,6 +12601,27 @@
     ],
     "title": "SourceRef"
    },
+   "Statement": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/RecordRef"
+      },
+      "type": "array",
+      "title": "Citations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "citations"
+    ],
+    "title": "Statement"
+   },
    "StopRequest": {
     "properties": {
      "generate_note": {
@@ -12394,6 +12726,27 @@
      "text"
     ],
     "title": "Suggestion"
+   },
+   "SummaryItem": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/RecordRef"
+      },
+      "type": "array",
+      "title": "Sources"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "sources"
+    ],
+    "title": "SummaryItem"
    },
    "TemplateIn": {
     "properties": {

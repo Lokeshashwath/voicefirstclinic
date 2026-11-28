@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
+import { HistoryPanel } from "@/features/history/history-panel";
 import { RxEditor } from "@/features/prescriptions/rx-editor";
 import { NewPrescriptionButton } from "@/features/prescriptions/rx-list";
 import { NoteEditor } from "@/features/scribe/note-editor";
@@ -214,6 +215,7 @@ export default function ConsultationWorkspace() {
               <TabsList>
                 <TabsTrigger value="note">Clinical note</TabsTrigger>
                 <TabsTrigger value="prescription">Prescription</TabsTrigger>
+                <TabsTrigger value="history">History</TabsTrigger>
               </TabsList>
               <TabsContent value="note" className="grid gap-3">
                 {note ? (
@@ -233,6 +235,7 @@ export default function ConsultationWorkspace() {
                   </p>
                 )}
               </TabsContent>
+              <TabsContent value="history"><HistoryPanel patientId={c.patient_id} /></TabsContent>
               <TabsContent value="prescription">
                 <ConsultationPrescription consultationId={c.id} patientId={c.patient_id} />
               </TabsContent>
