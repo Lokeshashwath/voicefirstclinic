@@ -195,13 +195,13 @@ async def approve_deletion(
     return _out(r)
 
 
-class RejectIn(Strict):
+class DeletionRejectIn(Strict):
     reason: str = Field(min_length=5, max_length=500)
 
 
 @router.post("/deletion-requests/{rid}/reject", response_model=DeletionOut)
 async def reject_deletion(
-    rid: uuid.UUID, data: RejectIn, request: Request, user: OrgManager, session: TenantSession
+    rid: uuid.UUID, data: DeletionRejectIn, request: Request, user: OrgManager, session: TenantSession
 ) -> DeletionOut:
     r = await _request(session, user.org_id, rid)
     r.status, r.rejection_reason = "rejected", data.reason

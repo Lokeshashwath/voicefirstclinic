@@ -26,7 +26,10 @@ function safeNext(): string {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, completeMfa } = useAuth();
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
   const [resent, setResent] = useState(false);
@@ -37,7 +40,11 @@ export default function LoginPage() {
     setError(null);
     setUnverified(false);
     try {
-      await login(values.email, values.password);
+      const result = await login(values.email, values.password);
+      if ("challenge" in result) {
+        setChallenge(result.challenge);
+        return;
+      }
       router.replace(safeNext());
     } catch (err) {
       if (err instanceof ApiError && err.code === "email_not_verified") setUnverified(true);
@@ -48,6 +55,48 @@ export default function LoginPage() {
   async function resend() {
     await api.POST("/api/v1/auth/resend-verification", { body: { email: form.getValues("email") } });
     setResent(true);
+  }
+
+  async function onCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!challenge) return;
+    setError(null);
+    setVerifying(true);
+    try {
+      await completeMfa(challenge, code);
+      router.replace(safeNext());
+    } catch (err) {
+      setError(errorMessage(err));
+      if (err instanceof ApiError && /expired|Too many/.test(err.problem.detail)) setChallenge(null);
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  if (challenge) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-xl">Two-factor authentication</CardTitle>
+          <CardDescription>Enter the 6-digit code from your authenticator app, or one of your recovery codes.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={onCode} className="grid gap-4">
+            {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
+            <Field id="mfa-code" label="Code">
+              <Input id="mfa-code" inputMode="text" autoComplete="one-time-code" autoFocus value={code}
+                onChange={(e) => setCode(e.target.value)} maxLength={20} />
+            </Field>
+            <Button type="submit" size="lg" disabled={verifying || code.trim().length < 6}>
+              {verifying ? "Checking…" : "Verify"}
+            </Button>
+            <Button type="button" variant="link" className="h-auto px-0" onClick={() => { setChallenge(null); setCode(""); setError(null); }}>
+              Use a different account
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (

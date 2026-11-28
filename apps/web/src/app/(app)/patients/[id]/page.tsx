@@ -16,6 +16,7 @@ import { StartConsultationButton } from "@/features/consultations/start-consulta
 import { Admissions } from "@/features/discharge/admissions";
 import { DocumentList } from "@/features/documents/document-list";
 import { HistoryPanel } from "@/features/history/history-panel";
+import { PatientPrivacy } from "@/features/privacy/patient-privacy";
 import { AllergyList, ConditionList, MedicationList } from "@/features/patients/clinical-lists";
 import { NewPrescriptionButton, PrescriptionList } from "@/features/prescriptions/rx-list";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
@@ -205,9 +206,10 @@ export default function PatientProfilePage() {
       </Card>
 
       <Tabs defaultValue="overview">
-        <TabsList className="flex-wrap">
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
+          {can("patient:write") ? <TabsTrigger value="privacy">Privacy</TabsTrigger> : null}
           <TabsTrigger value="consultations">Consultations</TabsTrigger>
           <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger>
           <TabsTrigger value="admissions">Admissions</TabsTrigger>
@@ -225,6 +227,7 @@ export default function PatientProfilePage() {
         <TabsContent value="timeline"><Timeline patientId={p.id} /></TabsContent>
         <TabsContent value="consultations"><PatientConsultations patientId={p.id} /></TabsContent>
         <TabsContent value="history"><HistoryPanel patientId={p.id} /></TabsContent>
+        {can("patient:write") ? <TabsContent value="privacy"><PatientPrivacy patientId={p.id} mrn={p.mrn} /></TabsContent> : null}
         <TabsContent value="admissions"><Admissions patientId={p.id} /></TabsContent>
         <TabsContent value="prescriptions"><PrescriptionList patientId={p.id} showPatient={false} /></TabsContent>
         <TabsContent value="documents"><DocumentList patientId={p.id} /></TabsContent>

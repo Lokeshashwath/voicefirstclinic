@@ -92,6 +92,12 @@ export function refreshSession(): Promise<TokenResponse | null> {
 
 const retryable = new WeakMap<Request, Request>();
 
+/** Registered by the StepUpProvider: shows the code dialog, resolves true once the step-up succeeded. */
+let stepUpHandler: (() => Promise<boolean>) | null = null;
+export function setStepUpHandler(handler: (() => Promise<boolean>) | null): void {
+  stepUpHandler = handler;
+}
+
 const authMiddleware: Middleware = {
   onRequest({ request }) {
     if (accessToken) request.headers.set("Authorization", `Bearer ${accessToken}`);
@@ -100,6 +106,15 @@ const authMiddleware: Middleware = {
   },
   async onResponse({ request, response }) {
     const retry = retryable.get(request);
+    if (response.status === 403 && retry && stepUpHandler) {
+      // Approving or signing needs a fresh second factor: ask for a code, then retry once.
+      const problem = (await response.clone().json().catch(() => null)) as { code?: string } | null;
+      if (problem?.code === "step_up_required" && (await stepUpHandler())) {
+        retry.headers.set("Authorization", `Bearer ${accessToken ?? ""}`);
+        return fetch(retry);
+      }
+      return response;
+    }
     if (response.status !== 401 || !retry) return response;
     const session = await refreshSession();
     if (!session) {

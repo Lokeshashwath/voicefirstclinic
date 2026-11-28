@@ -29,10 +29,20 @@ function WidgetCard({ w }: { w: Schemas["Widget"] }) {
 
 export default function DashboardPage() {
   const { user, can } = useAuth();
+  const platformStaff = !!user && !user.organization;
   const summary = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => unwrap(api.GET("/api/v1/dashboard/summary")),
+    enabled: !platformStaff,
   });
+  if (platformStaff) {
+    return (
+      <PageHeader
+        title={`Welcome, ${user.full_name}`}
+        description={<>Platform staff work in the <Link href="/platform" className="text-primary hover:underline">platform console</Link>.</>}
+      />
+    );
+  }
 
   return (
     <>

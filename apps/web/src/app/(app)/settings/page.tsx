@@ -18,6 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DoctorProfileCard } from "@/features/prescriptions/doctor-profile-card";
 import { api, errorMessage, refreshSession, type Schemas, unwrap } from "@/lib/api/client";
+import { PlanCard } from "@/features/settings/plan-card";
+import { SecurityCard } from "@/features/settings/security-card";
 import { useAuth } from "@/lib/auth/auth-provider";
 
 const ROLE_OPTIONS = [
@@ -222,13 +224,16 @@ function Staff() {
 }
 
 export default function SettingsPage() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const inOrg = !!user?.organization;
   return (
     <div className="grid max-w-5xl gap-4">
       <PageHeader title="Settings" />
-      {can("rx:sign") ? <DoctorProfileCard /> : null}
-      <OrganizationSettings canEdit={can("org:manage")} />
-      {can("user:manage") ? <Staff /> : null}
+      <SecurityCard />
+      {inOrg && can("rx:sign") ? <DoctorProfileCard /> : null}
+      {inOrg ? <OrganizationSettings canEdit={can("org:manage")} /> : null}
+      {inOrg && can("billing:manage") ? <PlanCard /> : null}
+      {inOrg && can("user:manage") ? <Staff /> : null}
     </div>
   );
 }

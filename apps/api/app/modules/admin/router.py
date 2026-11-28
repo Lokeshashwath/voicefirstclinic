@@ -165,7 +165,7 @@ class PermissionOut(BaseModel):
     description: str
 
 
-class RoleOut(BaseModel):
+class OrgRoleOut(BaseModel):
     id: uuid.UUID
     key: str
     name: str
@@ -199,8 +199,8 @@ async def _role_perms(session: TenantSession, role_ids: list[uuid.UUID]) -> dict
     return {k: sorted(v) for k, v in out.items()}
 
 
-@router.get("/admin/roles", response_model=list[RoleOut])
-async def list_roles(user: UserManager, session: TenantSession) -> list[RoleOut]:
+@router.get("/admin/roles", response_model=list[OrgRoleOut])
+async def list_roles(user: UserManager, session: TenantSession) -> list[OrgRoleOut]:
     rows = (
         await session.execute(
             select(Role, func.count(func.distinct(UserRole.user_id)))
@@ -217,7 +217,7 @@ async def list_roles(user: UserManager, session: TenantSession) -> list[RoleOut]
     ).all()
     perms = await _role_perms(session, [r.id for r, _ in rows])
     return [
-        RoleOut(
+        OrgRoleOut(
             id=r.id,
             key=r.key,
             name=r.name,
@@ -254,13 +254,13 @@ async def _set_role_permissions(session: TenantSession, role: Role, permissions:
 
 @router.post(
     "/admin/roles",
-    response_model=RoleOut,
+    response_model=OrgRoleOut,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_feature("custom_roles"))],
 )
 async def create_role(
     data: CustomRoleIn, request: Request, user: UserManager, session: TenantSession
-) -> RoleOut:
+) -> OrgRoleOut:
     perms = _check_grant(user, data.permissions)
     slug = re.sub(r"[^a-z0-9]+", "_", data.name.lower()).strip("_")[:40] or "role"
     role = Role(
@@ -282,7 +282,7 @@ async def create_role(
         resource_id=role.id,
         metadata={"permissions": perms},
     )
-    return RoleOut(id=role.id, key=role.key, name=role.name, is_system=False, permissions=perms, members=0)
+    return OrgRoleOut(id=role.id, key=role.key, name=role.name, is_system=False, permissions=perms, members=0)
 
 
 async def _custom_role(session: TenantSession, org_id: uuid.UUID, role_id: uuid.UUID) -> Role:
@@ -294,10 +294,10 @@ async def _custom_role(session: TenantSession, org_id: uuid.UUID, role_id: uuid.
     return role
 
 
-@router.patch("/admin/roles/{role_id}", response_model=RoleOut)
+@router.patch("/admin/roles/{role_id}", response_model=OrgRoleOut)
 async def update_role(
     role_id: uuid.UUID, data: CustomRoleIn, request: Request, user: UserManager, session: TenantSession
-) -> RoleOut:
+) -> OrgRoleOut:
     role = await _custom_role(session, user.org_id, role_id)
     perms = _check_grant(user, data.permissions)
     role.name = data.name
@@ -317,7 +317,7 @@ async def update_role(
         resource_id=role.id,
         metadata={"permissions": perms},
     )
-    return RoleOut(
+    return OrgRoleOut(
         id=role.id,
         key=role.key,
         name=role.name,
@@ -350,7 +350,7 @@ async def delete_role(
 # --- sessions ----------------------------------------------------------------------------------------------
 
 
-class SessionOut(BaseModel):
+class AuthSessionOut(BaseModel):
     id: uuid.UUID
     created_at: datetime
     last_used_at: datetime | None
@@ -367,8 +367,10 @@ async def _org_user(session: TenantSession, org_id: uuid.UUID, user_id: uuid.UUI
     return u
 
 
-@router.get("/admin/users/{user_id}/sessions", response_model=list[SessionOut])
-async def list_sessions(user_id: uuid.UUID, user: UserManager, session: TenantSession) -> list[SessionOut]:
+@router.get("/admin/users/{user_id}/sessions", response_model=list[AuthSessionOut])
+async def list_sessions(
+    user_id: uuid.UUID, user: UserManager, session: TenantSession
+) -> list[AuthSessionOut]:
     await _org_user(session, user.org_id, user_id)
     rows = (
         await session.execute(
@@ -382,7 +384,7 @@ async def list_sessions(user_id: uuid.UUID, user: UserManager, session: TenantSe
         )
     ).scalars()
     return [
-        SessionOut(
+        AuthSessionOut(
             id=s.id,
             created_at=s.created_at,
             last_used_at=s.last_used_at,

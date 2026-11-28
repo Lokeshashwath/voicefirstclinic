@@ -24,9 +24,10 @@ describe("MockBanner", () => {
 describe("Sidebar", () => {
   const all = visibleNavItems("hybrid", () => true);
 
-  it("renders all 11 navigation items for hybrid mode", () => {
+  it("renders every organization navigation item for hybrid mode (the platform console is separate)", () => {
     render(<Sidebar items={all} />);
-    for (const item of NAV_ITEMS) expect(screen.getByText(item.label)).toBeInTheDocument();
+    for (const item of NAV_ITEMS.filter((i) => !i.platformOnly)) expect(screen.getByText(item.label)).toBeInTheDocument();
+    expect(screen.queryByText("Platform")).toBeNull();
   });
 
   it("links built features and disables future ones (no fake screens)", () => {
@@ -37,9 +38,8 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Prescriptions" })).toHaveAttribute("href", "/prescriptions"); // phase 4
     expect(screen.getByRole("link", { name: "Discharge Summaries" })).toHaveAttribute("href", "/discharge");
     expect(screen.getByRole("link", { name: "EHR Integrations" })).toHaveAttribute("href", "/integrations"); // phase 5
-    // A later phase: disabled, never a placeholder screen
-    expect(screen.queryByRole("link", { name: /Reports/ })).toBeNull();
-    expect(screen.getByText("Reports").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/reports"); // phase 6
+    expect(screen.getByRole("link", { name: "Administration" })).toHaveAttribute("href", "/admin");
   });
 
   it("marks the current section", () => {
@@ -55,6 +55,11 @@ describe("Sidebar", () => {
     expect(standalone.map((i) => i.key)).not.toContain("patients");
     const noManage = visibleNavItems("hybrid", (p) => p !== "integration:manage");
     expect(noManage.map((i) => i.key)).not.toContain("integrations");
+    // The plan decides too: EHR integrations hidden when the plan does not include them
+    const clinicPlan = visibleNavItems("hybrid", () => true, { features: { ehr_integration: false } });
+    expect(clinicPlan.map((i) => i.key)).not.toContain("integrations");
+    // Platform staff see the platform console, not clinical screens
+    expect(visibleNavItems(undefined, () => true, { platform: true }).map((i) => i.key)).toEqual(["platform", "settings"]);
   });
 });
 

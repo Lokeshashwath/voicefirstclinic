@@ -194,6 +194,55 @@
       "content": {
        "application/json": {
         "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/TokenResponse"
+          },
+          {
+           "$ref": "#/components/schemas/MfaChallengeResponse"
+          }
+         ],
+         "title": "Response Login Api V1 Auth Login Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/login/mfa": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login Mfa",
+    "operationId": "login_mfa_api_v1_auth_login_mfa_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MfaLoginRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
          "$ref": "#/components/schemas/TokenResponse"
         }
        }
@@ -210,6 +259,243 @@
       }
      }
     }
+   }
+  },
+  "/api/v1/auth/mfa": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Mfa Status",
+    "operationId": "mfa_status_api_v1_auth_mfa_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MfaStatus"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/mfa/setup": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Mfa Setup",
+    "operationId": "mfa_setup_api_v1_auth_mfa_setup_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MfaSetupResponse"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/mfa/enable": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Mfa Enable",
+    "operationId": "mfa_enable_api_v1_auth_mfa_enable_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MfaCodeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MfaCodesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/mfa/disable": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Mfa Disable",
+    "operationId": "mfa_disable_api_v1_auth_mfa_disable_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MfaDisableRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/mfa/recovery-codes": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Mfa New Codes",
+    "operationId": "mfa_new_codes_api_v1_auth_mfa_recovery_codes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MfaCodeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MfaCodesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/step-up": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Step Up",
+    "description": "Prove the second factor again before approving or signing.",
+    "operationId": "step_up_api_v1_auth_step_up_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MfaCodeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MfaStatus"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/v1/auth/refresh": {
@@ -592,6 +878,7 @@
      "users"
     ],
     "summary": "List Roles",
+    "description": "Roles an administrator can assign: the system roles, then this organization's custom roles.",
     "operationId": "list_roles_api_v1_roles_get",
     "responses": {
      "200": {
@@ -8002,10 +8289,2400 @@
      }
     }
    }
+  },
+  "/api/v1/billing/entitlements": {
+   "get": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "My Entitlements",
+    "description": "For every signed-in user: the UI hides what the plan does not include.",
+    "operationId": "my_entitlements_api_v1_billing_entitlements_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntitlementsOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/billing/usage": {
+   "get": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "Usage",
+    "operationId": "usage_api_v1_billing_usage_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UsageOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/billing/plans": {
+   "get": {
+    "tags": [
+     "billing"
+    ],
+    "summary": "Plans",
+    "operationId": "plans_api_v1_billing_plans_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PlanOut"
+         },
+         "type": "array",
+         "title": "Response Plans Api V1 Billing Plans Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/plans": {
+   "get": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Plans",
+    "operationId": "admin_plans_api_v1_admin_plans_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PlanOut"
+         },
+         "type": "array",
+         "title": "Response Admin Plans Api V1 Admin Plans Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Create Plan",
+    "operationId": "admin_create_plan_api_v1_admin_plans_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/plans/{plan_id}": {
+   "patch": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Update Plan",
+    "operationId": "admin_update_plan_api_v1_admin_plans__plan_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/organizations": {
+   "get": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Orgs",
+    "operationId": "admin_orgs_api_v1_admin_organizations_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OrgRow"
+         },
+         "type": "array",
+         "title": "Response Admin Orgs Api V1 Admin Organizations Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/organizations/{org_id}/subscription": {
+   "put": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Set Subscription",
+    "operationId": "admin_set_subscription_api_v1_admin_organizations__org_id__subscription_put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SubscriptionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntitlementsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/organizations/{org_id}/invoice-preview": {
+   "get": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Invoice Preview",
+    "operationId": "admin_invoice_preview_api_v1_admin_organizations__org_id__invoice_preview_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvoiceOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/organizations/{org_id}/suspend": {
+   "post": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Suspend",
+    "description": "Suspend a tenant: every user is signed out and sign-in is refused. Data is kept; nothing is deleted.",
+    "operationId": "admin_suspend_api_v1_admin_organizations__org_id__suspend_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SuspendIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgRow"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/organizations/{org_id}/reactivate": {
+   "post": {
+    "tags": [
+     "platform admin"
+    ],
+    "summary": "Admin Reactivate",
+    "operationId": "admin_reactivate_api_v1_admin_organizations__org_id__reactivate_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "org_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Org Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgRow"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/departments": {
+   "get": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "List Departments",
+    "operationId": "list_departments_api_v1_departments_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DepartmentOut"
+         },
+         "type": "array",
+         "title": "Response List Departments Api V1 Departments Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Create Department",
+    "operationId": "create_department_api_v1_departments_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DepartmentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DepartmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/departments/{dept_id}": {
+   "patch": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Update Department",
+    "operationId": "update_department_api_v1_departments__dept_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dept_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dept Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DepartmentIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DepartmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Delete Department",
+    "operationId": "delete_department_api_v1_departments__dept_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dept_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dept Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/permissions": {
+   "get": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "List Permissions",
+    "operationId": "list_permissions_api_v1_permissions_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PermissionOut"
+         },
+         "type": "array",
+         "title": "Response List Permissions Api V1 Permissions Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/roles": {
+   "get": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "List Roles",
+    "operationId": "list_roles_api_v1_admin_roles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OrgRoleOut"
+         },
+         "type": "array",
+         "title": "Response List Roles Api V1 Admin Roles Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Create Role",
+    "operationId": "create_role_api_v1_admin_roles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomRoleIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgRoleOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/roles/{role_id}": {
+   "patch": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Update Role",
+    "operationId": "update_role_api_v1_admin_roles__role_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "role_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Role Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomRoleIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgRoleOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Delete Role",
+    "operationId": "delete_role_api_v1_admin_roles__role_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "role_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Role Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/users/{user_id}/sessions": {
+   "get": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "List Sessions",
+    "operationId": "list_sessions_api_v1_admin_users__user_id__sessions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AuthSessionOut"
+         },
+         "title": "Response List Sessions Api V1 Admin Users  User Id  Sessions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/users/{user_id}/sessions/revoke": {
+   "post": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Force Logout",
+    "operationId": "force_logout_api_v1_admin_users__user_id__sessions_revoke_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/audit": {
+   "get": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Audit Log",
+    "operationId": "audit_log_api_v1_admin_audit_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "action",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 60,
+         "pattern": "^[a-z_.]+$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Action"
+      }
+     },
+     {
+      "name": "actor_user_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Actor User Id"
+      }
+     },
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
+      }
+     },
+     {
+      "name": "resource_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 40
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Resource Type"
+      }
+     },
+     {
+      "name": "outcome",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|denied|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Outcome"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Since"
+      }
+     },
+     {
+      "name": "until",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Until"
+      }
+     },
+     {
+      "name": "before",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Before"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AuditOut"
+         },
+         "title": "Response Audit Log Api V1 Admin Audit Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/templates/phrases": {
+   "get": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "List Phrases",
+    "operationId": "list_phrases_api_v1_templates_phrases_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "section",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Section"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PhraseOut"
+         },
+         "title": "Response List Phrases Api V1 Templates Phrases Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Create Phrase",
+    "operationId": "create_phrase_api_v1_templates_phrases_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhraseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhraseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/templates/phrases/{phrase_id}": {
+   "delete": {
+    "tags": [
+     "administration"
+    ],
+    "summary": "Delete Phrase",
+    "operationId": "delete_phrase_api_v1_templates_phrases__phrase_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "phrase_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Phrase Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/deletion-requests": {
+   "get": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "List Deletions",
+    "operationId": "list_deletions_api_v1_privacy_deletion_requests_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DeletionOut"
+         },
+         "type": "array",
+         "title": "Response List Deletions Api V1 Privacy Deletion Requests Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Request Deletion",
+    "operationId": "request_deletion_api_v1_privacy_deletion_requests_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeletionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeletionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/privacy/deletion-requests/{rid}/approve": {
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Approve Deletion",
+    "description": "A second administrator approves; the legal hold is checked at execution time; then it is executed.",
+    "operationId": "approve_deletion_api_v1_privacy_deletion_requests__rid__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeletionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/deletion-requests/{rid}/reject": {
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Reject Deletion",
+    "operationId": "reject_deletion_api_v1_privacy_deletion_requests__rid__reject_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeletionRejectIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeletionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/patients/{patient_id}/legal-hold": {
+   "put": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Set Legal Hold",
+    "operationId": "set_legal_hold_api_v1_privacy_patients__patient_id__legal_hold_put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LegalHoldIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/patients/{patient_id}/export": {
+   "get": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Export",
+    "description": "The patient's data package (access request). Hand it to the patient through a verified channel.",
+    "operationId": "export_api_v1_privacy_patients__patient_id__export_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/zip": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/correction-requests": {
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Log Correction",
+    "operationId": "log_correction_api_v1_privacy_correction_requests_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CorrectionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "List Corrections",
+    "operationId": "list_corrections_api_v1_privacy_correction_requests_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CorrectionOut"
+         },
+         "title": "Response List Corrections Api V1 Privacy Correction Requests Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/correction-requests/{cid}/resolve": {
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Resolve Correction",
+    "operationId": "resolve_correction_api_v1_privacy_correction_requests__cid__resolve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Cid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectionResolve"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CorrectionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/settings": {
+   "get": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Get Settings ",
+    "operationId": "get_settings__api_v1_privacy_settings_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PrivacySettingsOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Put Settings",
+    "operationId": "put_settings_api_v1_privacy_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PrivacySettings"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PrivacySettingsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/privacy/retention/run": {
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Run Retention",
+    "operationId": "run_retention_api_v1_privacy_retention_run_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RetentionReport"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/ai-providers": {
+   "get": {
+    "tags": [
+     "reports"
+    ],
+    "summary": "Get Ai Providers",
+    "operationId": "get_ai_providers_api_v1_admin_ai_providers_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProviderOptions"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "reports"
+    ],
+    "summary": "Put Ai Providers",
+    "operationId": "put_ai_providers_api_v1_admin_ai_providers_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProviderSettingsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProviderOptions"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/reports/summary": {
+   "get": {
+    "tags": [
+     "reports"
+    ],
+    "summary": "Report Summary",
+    "operationId": "report_summary_api_v1_reports_summary_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Since"
+      }
+     },
+     {
+      "name": "until",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Until"
+      }
+     },
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/branding": {
+   "get": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Get Branding",
+    "operationId": "get_branding_api_v1_branding_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BrandingOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/branding/logo": {
+   "get": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Get Logo",
+    "operationId": "get_logo_api_v1_branding_logo_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "image/png": {}
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/branding": {
+   "put": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Put Branding",
+    "operationId": "put_branding_api_v1_admin_branding_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BrandingIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BrandingOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/branding/logo": {
+   "put": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Put Logo",
+    "operationId": "put_logo_api_v1_admin_branding_logo_put",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_put_logo_api_v1_admin_branding_logo_put"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BrandingOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/branding/nginx": {
+   "get": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Nginx Snippet",
+    "description": "The Nginx server block for the organization's custom domain (for the operations team to deploy).",
+    "operationId": "nginx_snippet_api_v1_admin_branding_nginx_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/plain": {}
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/api-clients": {
+   "get": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "List Clients",
+    "operationId": "list_clients_api_v1_admin_api_clients_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ApiClientOut"
+         },
+         "type": "array",
+         "title": "Response List Clients Api V1 Admin Api Clients Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Create Client",
+    "operationId": "create_client_api_v1_admin_api_clients_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApiClientIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiClientCreated"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/api-clients/{cid}/rotate": {
+   "post": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Rotate Client",
+    "operationId": "rotate_client_api_v1_admin_api_clients__cid__rotate_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Cid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiClientCreated"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/api-clients/{cid}": {
+   "delete": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Revoke Client",
+    "operationId": "revoke_client_api_v1_admin_api_clients__cid__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Cid"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/oauth/token": {
+   "post": {
+    "tags": [
+     "white-label and partner access"
+    ],
+    "summary": "Oauth Token",
+    "description": "OAuth 2.0 client credentials (RFC 6749 4.4). Credentials in HTTP Basic or the form body.",
+    "operationId": "oauth_token_api_v1_oauth_token_post",
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_oauth_token_api_v1_oauth_token_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBasic": []
+     }
+    ]
+   }
   }
  },
  "components": {
   "schemas": {
+   "AIUsageRow": {
+    "properties": {
+     "capability": {
+      "type": "string",
+      "title": "Capability"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "calls": {
+      "type": "integer",
+      "title": "Calls"
+     },
+     "errors": {
+      "type": "integer",
+      "title": "Errors"
+     },
+     "units": {
+      "type": "integer",
+      "title": "Units"
+     },
+     "unit_type": {
+      "type": "string",
+      "title": "Unit Type"
+     },
+     "estimated_cost": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimated Cost"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "mock_calls": {
+      "type": "integer",
+      "title": "Mock Calls"
+     }
+    },
+    "type": "object",
+    "required": [
+     "capability",
+     "provider",
+     "calls",
+     "errors",
+     "units",
+     "unit_type",
+     "estimated_cost",
+     "currency",
+     "mock_calls"
+    ],
+    "title": "AIUsageRow"
+   },
    "AcceptInviteRequest": {
     "properties": {
      "token": {
@@ -8443,6 +11120,182 @@
     ],
     "title": "AllergyOut"
    },
+   "ApiClientCreated": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes"
+     },
+     "rate_limit_per_minute": {
+      "type": "integer",
+      "title": "Rate Limit Per Minute"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At"
+     },
+     "client_secret": {
+      "type": "string",
+      "title": "Client Secret"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "client_id",
+     "scopes",
+     "rate_limit_per_minute",
+     "created_at",
+     "last_used_at",
+     "revoked_at",
+     "client_secret"
+    ],
+    "title": "ApiClientCreated"
+   },
+   "ApiClientIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Scopes"
+     },
+     "rate_limit_per_minute": {
+      "type": "integer",
+      "maximum": 6000.0,
+      "minimum": 1.0,
+      "title": "Rate Limit Per Minute",
+      "default": 120
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "scopes"
+    ],
+    "title": "ApiClientIn"
+   },
+   "ApiClientOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes"
+     },
+     "rate_limit_per_minute": {
+      "type": "integer",
+      "title": "Rate Limit Per Minute"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "client_id",
+     "scopes",
+     "rate_limit_per_minute",
+     "created_at",
+     "last_used_at",
+     "revoked_at"
+    ],
+    "title": "ApiClientOut"
+   },
    "AskIn": {
     "properties": {
      "question": {
@@ -8513,6 +11366,202 @@
      "ai_meta"
     ],
     "title": "AskOut"
+   },
+   "AuditOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "outcome": {
+      "type": "string",
+      "title": "Outcome"
+     },
+     "actor_type": {
+      "type": "string",
+      "title": "Actor Type"
+     },
+     "actor_user_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor User Id"
+     },
+     "actor_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor Name"
+     },
+     "resource_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resource Type"
+     },
+     "resource_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resource Id"
+     },
+     "patient_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patient Id"
+     },
+     "ip": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ip"
+     },
+     "request_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request Id"
+     },
+     "metadata": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Metadata"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "created_at",
+     "action",
+     "outcome",
+     "actor_type",
+     "actor_user_id",
+     "actor_name",
+     "resource_type",
+     "resource_id",
+     "patient_id",
+     "ip",
+     "request_id",
+     "metadata"
+    ],
+    "title": "AuditOut"
+   },
+   "AuthSessionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "user_agent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "User Agent"
+     },
+     "ip": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ip"
+     },
+     "current": {
+      "type": "boolean",
+      "title": "Current"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "created_at",
+     "last_used_at",
+     "expires_at",
+     "user_agent",
+     "ip",
+     "current"
+    ],
+    "title": "AuthSessionOut"
    },
    "AuthorizeIn": {
     "properties": {
@@ -8680,6 +11729,66 @@
     ],
     "title": "Body_dictate_audio_api_v1_prescriptions__rx_id__dictation_audio_post"
    },
+   "Body_oauth_token_api_v1_oauth_token_post": {
+    "properties": {
+     "grant_type": {
+      "type": "string",
+      "title": "Grant Type"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     },
+     "client_secret": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Secret"
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grant_type"
+    ],
+    "title": "Body_oauth_token_api_v1_oauth_token_post"
+   },
+   "Body_put_logo_api_v1_admin_branding_logo_put": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_put_logo_api_v1_admin_branding_logo_put"
+   },
    "Body_upload_signature_api_v1_users_me_signature_put": {
     "properties": {
      "file": {
@@ -8694,6 +11803,108 @@
      "file"
     ],
     "title": "Body_upload_signature_api_v1_users_me_signature_put"
+   },
+   "BrandingIn": {
+    "properties": {
+     "display_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Display Name"
+     },
+     "primary_color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Primary Color"
+     },
+     "custom_domain": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 253
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Custom Domain"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "BrandingIn"
+   },
+   "BrandingOut": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "primary_color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Primary Color"
+     },
+     "contrast_ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contrast Ratio"
+     },
+     "has_logo": {
+      "type": "boolean",
+      "title": "Has Logo"
+     },
+     "custom_domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Custom Domain"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled",
+     "display_name",
+     "primary_color",
+     "contrast_ratio",
+     "has_logo",
+     "custom_domain"
+    ],
+    "title": "BrandingOut"
    },
    "CallbackIn": {
     "properties": {
@@ -9939,6 +13150,125 @@
     ],
     "title": "ConsultationOut"
    },
+   "CorrectionIn": {
+    "properties": {
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "details": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 5,
+      "title": "Details"
+     },
+     "received_via": {
+      "type": "string",
+      "enum": [
+       "in_person",
+       "phone",
+       "email",
+       "letter",
+       "portal"
+      ],
+      "title": "Received Via",
+      "default": "in_person"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "patient_id",
+     "details"
+    ],
+    "title": "CorrectionIn"
+   },
+   "CorrectionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "details": {
+      "type": "string",
+      "title": "Details"
+     },
+     "received_via": {
+      "type": "string",
+      "title": "Received Via"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "logged_by": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Logged By"
+     },
+     "resolved_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved By"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     },
+     "response": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Response"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "patient_id",
+     "details",
+     "received_via",
+     "status",
+     "logged_by",
+     "resolved_by",
+     "resolved_at",
+     "response",
+     "created_at"
+    ],
+    "title": "CorrectionOut"
+   },
    "CorrectionRequest": {
     "properties": {
      "corrected_text": {
@@ -9957,6 +13287,57 @@
     "additionalProperties": false,
     "type": "object",
     "title": "CorrectionRequest"
+   },
+   "CorrectionResolve": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "corrected",
+       "declined"
+      ],
+      "title": "Outcome"
+     },
+     "response": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 5,
+      "title": "Response"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "outcome",
+     "response"
+    ],
+    "title": "CorrectionResolve"
+   },
+   "CustomRoleIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 17,
+      "minItems": 1,
+      "title": "Permissions"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "permissions"
+    ],
+    "title": "CustomRoleIn"
    },
    "DDictation": {
     "properties": {
@@ -10074,6 +13455,241 @@
      "generated_at"
     ],
     "title": "DashboardSummary"
+   },
+   "DeletionIn": {
+    "properties": {
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "scope": {
+      "$ref": "#/components/schemas/Scope"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 10,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "patient_id",
+     "scope",
+     "reason"
+    ],
+    "title": "DeletionIn"
+   },
+   "DeletionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Patient Id"
+     },
+     "scope": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Scope"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "requested_by": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Requested By"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "executed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Executed At"
+     },
+     "legal_hold": {
+      "type": "boolean",
+      "title": "Legal Hold"
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     },
+     "certificate": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Certificate"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "patient_id",
+     "scope",
+     "reason",
+     "status",
+     "requested_by",
+     "approved_by",
+     "executed_at",
+     "legal_hold",
+     "rejection_reason",
+     "certificate",
+     "created_at"
+    ],
+    "title": "DeletionOut"
+   },
+   "DeletionRejectIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "DeletionRejectIn"
+   },
+   "DepartmentIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 50
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "DepartmentIn"
+   },
+   "DepartmentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id"
+     },
+     "members": {
+      "type": "integer",
+      "title": "Members"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "code",
+     "parent_id",
+     "members"
+    ],
+    "title": "DepartmentOut"
    },
    "Dictation": {
     "properties": {
@@ -10508,6 +14124,52 @@
      "has_signature"
     ],
     "title": "DoctorProfileOut"
+   },
+   "DoctorRow": {
+    "properties": {
+     "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "User Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "department": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department"
+     },
+     "consultations": {
+      "type": "integer",
+      "title": "Consultations"
+     },
+     "notes_approved": {
+      "type": "integer",
+      "title": "Notes Approved"
+     },
+     "prescriptions_signed": {
+      "type": "integer",
+      "title": "Prescriptions Signed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "name",
+     "department",
+     "consultations",
+     "notes_approved",
+     "prescriptions_signed"
+    ],
+    "title": "DoctorRow"
    },
    "DocumentOut": {
     "properties": {
@@ -11212,6 +14874,69 @@
     ],
     "title": "EncounterOut"
    },
+   "EntitlementsOut": {
+    "properties": {
+     "plan_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Key"
+     },
+     "plan_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "in_good_standing": {
+      "type": "boolean",
+      "title": "In Good Standing"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "features": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Features"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan_key",
+     "plan_name",
+     "status",
+     "in_good_standing",
+     "period_end",
+     "features"
+    ],
+    "title": "EntitlementsOut"
+   },
    "GenerateRequest": {
     "properties": {
      "consultation_id": {
@@ -11226,6 +14951,40 @@
      "consultation_id"
     ],
     "title": "GenerateRequest"
+   },
+   "GrievanceContact": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 30
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "email"
+    ],
+    "title": "GrievanceContact"
    },
    "HTTPValidationError": {
     "properties": {
@@ -11469,15 +15228,10 @@
      "roles": {
       "items": {
        "type": "string",
-       "enum": [
-        "org_admin",
-        "doctor",
-        "nurse",
-        "receptionist"
-       ]
+       "pattern": "^[a-z][a-z0-9_]{1,63}$"
       },
       "type": "array",
-      "maxItems": 4,
+      "maxItems": 6,
       "minItems": 1,
       "title": "Roles"
      },
@@ -11492,6 +15246,18 @@
        }
       ],
       "title": "Registration Number"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
      }
     },
     "additionalProperties": false,
@@ -11502,6 +15268,108 @@
      "roles"
     ],
     "title": "InviteRequest"
+   },
+   "InvoiceLineOut": {
+    "properties": {
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "quantity": {
+      "type": "string",
+      "title": "Quantity"
+     },
+     "unit_amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit Amount"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     }
+    },
+    "type": "object",
+    "required": [
+     "description",
+     "quantity",
+     "unit_amount",
+     "amount"
+    ],
+    "title": "InvoiceLineOut"
+   },
+   "InvoiceOut": {
+    "properties": {
+     "organization_name": {
+      "type": "string",
+      "title": "Organization Name"
+     },
+     "period_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Period Start"
+     },
+     "period_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Period End"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/InvoiceLineOut"
+      },
+      "type": "array",
+      "title": "Lines"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "organization_name",
+     "period_start",
+     "period_end",
+     "currency",
+     "provider",
+     "lines",
+     "total",
+     "note"
+    ],
+    "title": "InvoiceOut"
    },
    "ItemEdit": {
     "properties": {
@@ -12230,6 +16098,32 @@
     ],
     "title": "LaunchContext"
    },
+   "LegalHoldIn": {
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "title": "On"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "on"
+    ],
+    "title": "LegalHoldIn"
+   },
    "LinkOut": {
     "properties": {
      "patient_id": {
@@ -12559,6 +16453,11 @@
         "type": "null"
        }
       ]
+     },
+     "mfa_enabled": {
+      "type": "boolean",
+      "title": "Mfa Enabled",
+      "default": false
      }
     },
     "type": "object",
@@ -13053,6 +16952,157 @@
     ],
     "title": "MessageResponse"
    },
+   "MfaChallengeResponse": {
+    "properties": {
+     "mfa_required": {
+      "type": "boolean",
+      "const": true,
+      "title": "Mfa Required",
+      "default": true
+     },
+     "challenge": {
+      "type": "string",
+      "title": "Challenge"
+     }
+    },
+    "type": "object",
+    "required": [
+     "challenge"
+    ],
+    "title": "MfaChallengeResponse"
+   },
+   "MfaCodeRequest": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 6,
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "MfaCodeRequest"
+   },
+   "MfaCodesResponse": {
+    "properties": {
+     "recovery_codes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Recovery Codes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recovery_codes"
+    ],
+    "title": "MfaCodesResponse"
+   },
+   "MfaDisableRequest": {
+    "properties": {
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Password"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 6,
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "password",
+     "code"
+    ],
+    "title": "MfaDisableRequest"
+   },
+   "MfaLoginRequest": {
+    "properties": {
+     "challenge": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Challenge"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 6,
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "challenge",
+     "code"
+    ],
+    "title": "MfaLoginRequest"
+   },
+   "MfaSetupResponse": {
+    "properties": {
+     "secret": {
+      "type": "string",
+      "title": "Secret"
+     },
+     "otpauth_uri": {
+      "type": "string",
+      "title": "Otpauth Uri"
+     }
+    },
+    "type": "object",
+    "required": [
+     "secret",
+     "otpauth_uri"
+    ],
+    "title": "MfaSetupResponse"
+   },
+   "MfaStatus": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "recovery_codes_left": {
+      "type": "integer",
+      "title": "Recovery Codes Left"
+     },
+     "required_by_organization": {
+      "type": "boolean",
+      "title": "Required By Organization"
+     },
+     "step_up_valid_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step Up Valid Until"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled",
+     "recovery_codes_left",
+     "required_by_organization",
+     "step_up_valid_until"
+    ],
+    "title": "MfaStatus"
+   },
    "NoteBrief": {
     "properties": {
      "id": {
@@ -13348,6 +17398,95 @@
      "label"
     ],
     "title": "Option"
+   },
+   "OrgRoleOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "is_system": {
+      "type": "boolean",
+      "title": "Is System"
+     },
+     "permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Permissions"
+     },
+     "members": {
+      "type": "integer",
+      "title": "Members"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "key",
+     "name",
+     "is_system",
+     "permissions",
+     "members"
+    ],
+    "title": "OrgRoleOut"
+   },
+   "OrgRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "operating_mode": {
+      "type": "string",
+      "title": "Operating Mode"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "plan_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Key"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "operating_mode",
+     "created_at",
+     "plan_key",
+     "status"
+    ],
+    "title": "OrgRow"
    },
    "OrganizationOut": {
     "properties": {
@@ -14167,6 +18306,439 @@
     ],
     "title": "PatientUpdate"
    },
+   "PermissionOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "description"
+    ],
+    "title": "PermissionOut"
+   },
+   "PhraseIn": {
+    "properties": {
+     "section": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "pattern": "^[a-z_]+$",
+      "title": "Section"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 2,
+      "title": "Text"
+     },
+     "shared": {
+      "type": "boolean",
+      "title": "Shared",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "section",
+     "title",
+     "text"
+    ],
+    "title": "PhraseIn"
+   },
+   "PhraseOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "section": {
+      "type": "string",
+      "title": "Section"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "shared": {
+      "type": "boolean",
+      "title": "Shared"
+     },
+     "mine": {
+      "type": "boolean",
+      "title": "Mine"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "section",
+     "title",
+     "text",
+     "shared",
+     "mine"
+    ],
+    "title": "PhraseOut"
+   },
+   "PlanIn": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,39}$",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "features": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Features"
+     },
+     "limits": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Limits"
+     },
+     "price_amount": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price Amount"
+     },
+     "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "default": "INR"
+     },
+     "billing_interval": {
+      "type": "string",
+      "enum": [
+       "month",
+       "year"
+      ],
+      "title": "Billing Interval",
+      "default": "month"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "features"
+    ],
+    "title": "PlanIn"
+   },
+   "PlanOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "features": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Features"
+     },
+     "limits": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Limits"
+     },
+     "price_amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price Amount"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "billing_interval": {
+      "type": "string",
+      "title": "Billing Interval"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "key",
+     "name",
+     "features",
+     "limits",
+     "price_amount",
+     "currency",
+     "billing_interval",
+     "is_active"
+    ],
+    "title": "PlanOut"
+   },
+   "PlanPatch": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "features": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Features"
+     },
+     "limits": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limits"
+     },
+     "price_amount": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price Amount"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "billing_interval": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "month",
+         "year"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Billing Interval"
+     },
+     "is_active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Active"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "PlanPatch"
+   },
+   "PrivacySettings": {
+    "properties": {
+     "grievance_contact": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GrievanceContact"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "require_mfa_for_approvers": {
+      "type": "boolean",
+      "title": "Require Mfa For Approvers",
+      "default": false
+     },
+     "audio_retention_days": {
+      "type": "integer",
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Audio Retention Days",
+      "default": 0
+     },
+     "staged_records_retention_days": {
+      "type": "integer",
+      "maximum": 3650.0,
+      "minimum": 1.0,
+      "title": "Staged Records Retention Days",
+      "default": 90
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "PrivacySettings"
+   },
+   "PrivacySettingsOut": {
+    "properties": {
+     "grievance_contact": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GrievanceContact"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "require_mfa_for_approvers": {
+      "type": "boolean",
+      "title": "Require Mfa For Approvers",
+      "default": false
+     },
+     "audio_retention_days": {
+      "type": "integer",
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Audio Retention Days",
+      "default": 0
+     },
+     "staged_records_retention_days": {
+      "type": "integer",
+      "maximum": 3650.0,
+      "minimum": 1.0,
+      "title": "Staged Records Retention Days",
+      "default": 90
+     },
+     "retention_reports": {
+      "items": {
+       "$ref": "#/components/schemas/RetentionReport"
+      },
+      "type": "array",
+      "title": "Retention Reports"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "PrivacySettingsOut"
+   },
    "ProtectedTerm": {
     "properties": {
      "kind": {
@@ -14210,6 +18782,142 @@
      "languages"
     ],
     "title": "ProviderInfo"
+   },
+   "ProviderOptions": {
+    "properties": {
+     "settings": {
+      "items": {
+       "$ref": "#/components/schemas/ProviderSettingOut"
+      },
+      "type": "array",
+      "title": "Settings"
+     },
+     "approved": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Approved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "settings",
+     "approved"
+    ],
+    "title": "ProviderOptions"
+   },
+   "ProviderSettingIn": {
+    "properties": {
+     "capability": {
+      "type": "string",
+      "title": "Capability"
+     },
+     "language_or_task": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^(\\*|[a-z][a-z0-9_]{0,59})$",
+      "title": "Language Or Task",
+      "default": "*"
+     },
+     "provider": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Provider"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "capability",
+     "provider"
+    ],
+    "title": "ProviderSettingIn"
+   },
+   "ProviderSettingOut": {
+    "properties": {
+     "capability": {
+      "type": "string",
+      "title": "Capability"
+     },
+     "language_or_task": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^(\\*|[a-z][a-z0-9_]{0,59})$",
+      "title": "Language Or Task",
+      "default": "*"
+     },
+     "provider": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Provider"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "capability",
+     "provider",
+     "id",
+     "is_active"
+    ],
+    "title": "ProviderSettingOut"
+   },
+   "ProviderSettingsIn": {
+    "properties": {
+     "settings": {
+      "items": {
+       "$ref": "#/components/schemas/ProviderSettingIn"
+      },
+      "type": "array",
+      "maxItems": 100,
+      "title": "Settings"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "settings"
+    ],
+    "title": "ProviderSettingsIn"
    },
    "RecordRef": {
     "properties": {
@@ -14406,6 +19114,71 @@
     ],
     "title": "RejectRequest"
    },
+   "ReportOut": {
+    "properties": {
+     "since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Since"
+     },
+     "until": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Until"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "doctors": {
+      "items": {
+       "$ref": "#/components/schemas/DoctorRow"
+      },
+      "type": "array",
+      "title": "Doctors"
+     },
+     "turnaround": {
+      "items": {
+       "$ref": "#/components/schemas/TurnaroundRow"
+      },
+      "type": "array",
+      "title": "Turnaround"
+     },
+     "ai_usage": {
+      "items": {
+       "$ref": "#/components/schemas/AIUsageRow"
+      },
+      "type": "array",
+      "title": "Ai Usage"
+     },
+     "translation": {
+      "$ref": "#/components/schemas/TranslationQuality"
+     },
+     "sync": {
+      "$ref": "#/components/schemas/SyncHealth"
+     }
+    },
+    "type": "object",
+    "required": [
+     "since",
+     "until",
+     "department_id",
+     "doctors",
+     "turnaround",
+     "ai_usage",
+     "translation",
+     "sync"
+    ],
+    "title": "ReportOut"
+   },
    "ResetPasswordRequest": {
     "properties": {
      "token": {
@@ -14443,6 +19216,31 @@
      "option_index"
     ],
     "title": "ResolveIn"
+   },
+   "RetentionReport": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "counts": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Counts"
+     },
+     "trigger": {
+      "type": "string",
+      "title": "Trigger"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "counts",
+     "trigger"
+    ],
+    "title": "RetentionReport"
    },
    "RoleOut": {
     "properties": {
@@ -15219,6 +20017,33 @@
     ],
     "title": "RxWarning"
    },
+   "Scope": {
+    "properties": {
+     "audio": {
+      "type": "boolean",
+      "title": "Audio",
+      "default": false
+     },
+     "transcripts": {
+      "type": "boolean",
+      "title": "Transcripts",
+      "default": false
+     },
+     "documents": {
+      "type": "boolean",
+      "title": "Documents",
+      "default": false
+     },
+     "identity": {
+      "type": "boolean",
+      "title": "Identity",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Scope"
+   },
    "ScribeDraft": {
     "properties": {
      "schema_version": {
@@ -15814,6 +20639,57 @@
     ],
     "title": "StopResult"
    },
+   "SubscriptionIn": {
+    "properties": {
+     "plan_key": {
+      "type": "string",
+      "title": "Plan Key"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "trialing",
+       "active",
+       "past_due",
+       "cancelled"
+      ],
+      "title": "Status",
+      "default": "active"
+     },
+     "current_period_end": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current Period End"
+     },
+     "limit_overrides": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Limit Overrides"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "plan_key"
+    ],
+    "title": "SubscriptionIn"
+   },
    "Suggestion": {
     "properties": {
      "id": {
@@ -15950,6 +20826,38 @@
      "staged_patients"
     ],
     "title": "SummaryOut"
+   },
+   "SuspendIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 5,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "SuspendIn"
+   },
+   "SyncHealth": {
+    "properties": {
+     "by_status": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "By Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "by_status"
+    ],
+    "title": "SyncHealth"
    },
    "SyncRequest": {
     "properties": {
@@ -16205,6 +21113,34 @@
      "resource_id"
     ],
     "title": "TimelineEvent"
+   },
+   "TokenOut": {
+    "properties": {
+     "access_token": {
+      "type": "string",
+      "title": "Access Token"
+     },
+     "token_type": {
+      "type": "string",
+      "title": "Token Type",
+      "default": "bearer"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     },
+     "scope": {
+      "type": "string",
+      "title": "Scope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "access_token",
+     "expires_in",
+     "scope"
+    ],
+    "title": "TokenOut"
    },
    "TokenRequest": {
     "properties": {
@@ -16463,6 +21399,46 @@
     ],
     "title": "TranslationOut"
    },
+   "TranslationQuality": {
+    "properties": {
+     "translations": {
+      "type": "integer",
+      "title": "Translations"
+     },
+     "with_warnings": {
+      "type": "integer",
+      "title": "With Warnings"
+     },
+     "low_confidence": {
+      "type": "integer",
+      "title": "Low Confidence"
+     },
+     "corrected": {
+      "type": "integer",
+      "title": "Corrected"
+     },
+     "warning_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Warning Rate"
+     }
+    },
+    "type": "object",
+    "required": [
+     "translations",
+     "with_warnings",
+     "low_confidence",
+     "corrected",
+     "warning_rate"
+    ],
+    "title": "TranslationQuality"
+   },
    "TurnOut": {
     "properties": {
      "transcript": {
@@ -16521,6 +21497,119 @@
     ],
     "title": "TurnOut"
    },
+   "TurnaroundRow": {
+    "properties": {
+     "document": {
+      "type": "string",
+      "title": "Document"
+     },
+     "approved": {
+      "type": "integer",
+      "title": "Approved"
+     },
+     "median_minutes": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median Minutes"
+     },
+     "p90_minutes": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P90 Minutes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "document",
+     "approved",
+     "median_minutes",
+     "p90_minutes"
+    ],
+    "title": "TurnaroundRow"
+   },
+   "UsageItem": {
+    "properties": {
+     "metric": {
+      "type": "string",
+      "title": "Metric"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "used": {
+      "type": "integer",
+      "title": "Used"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit"
+     },
+     "monthly": {
+      "type": "boolean",
+      "title": "Monthly"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metric",
+     "label",
+     "unit",
+     "used",
+     "limit",
+     "monthly"
+    ],
+    "title": "UsageItem"
+   },
+   "UsageOut": {
+    "properties": {
+     "period_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Period Start"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/EntitlementsOut"
+     },
+     "usage": {
+      "items": {
+       "$ref": "#/components/schemas/UsageItem"
+      },
+      "type": "array",
+      "title": "Usage"
+     }
+    },
+    "type": "object",
+    "required": [
+     "period_start",
+     "plan",
+     "usage"
+    ],
+    "title": "UsageOut"
+   },
    "UserOut": {
     "properties": {
      "id": {
@@ -16546,6 +21635,18 @@
       },
       "type": "array",
       "title": "Roles"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
      },
      "last_login_at": {
       "anyOf": [
@@ -16597,15 +21698,10 @@
        {
         "items": {
          "type": "string",
-         "enum": [
-          "org_admin",
-          "doctor",
-          "nurse",
-          "receptionist"
-         ]
+         "pattern": "^[a-z][a-z0-9_]{1,63}$"
         },
         "type": "array",
-        "maxItems": 4,
+        "maxItems": 6,
         "minItems": 1
        },
        {
@@ -16613,6 +21709,23 @@
        }
       ],
       "title": "Roles"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "clear_department": {
+      "type": "boolean",
+      "title": "Clear Department",
+      "default": false
      }
     },
     "additionalProperties": false,
@@ -16882,6 +21995,10 @@
    "HTTPBearer": {
     "type": "http",
     "scheme": "bearer"
+   },
+   "HTTPBasic": {
+    "type": "http",
+    "scheme": "basic"
    }
   }
  }

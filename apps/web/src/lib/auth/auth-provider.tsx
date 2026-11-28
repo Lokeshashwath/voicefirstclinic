@@ -6,10 +6,14 @@ import { api, onSessionChange, readCookie, refreshSession, setSession, unwrap, t
 
 type Status = "loading" | "authenticated" | "anonymous";
 
+/** A password sign-in either signs in, or asks for the second factor. */
+export type LoginResult = { user: Me } | { challenge: string };
+
 interface AuthContextValue {
   status: Status;
   user: Me | null;
-  login: (email: string, password: string) => Promise<Me>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  completeMfa: (challenge: string, code: string) => Promise<Me>;
   logout: () => Promise<void>;
   can: (permission: string) => boolean;
 }
@@ -44,8 +48,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const session = await unwrap(api.POST("/api/v1/auth/login", { body: { email, password } }));
+  const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
+    const result = await unwrap(api.POST("/api/v1/auth/login", { body: { email, password } }));
+    if ("mfa_required" in result) return { challenge: result.challenge };
+    setSession(result);
+    return { user: result.user };
+  }, []);
+
+  const completeMfa = useCallback(async (challenge: string, code: string) => {
+    const session = await unwrap(api.POST("/api/v1/auth/login/mfa", { body: { challenge, code } }));
     setSession(session);
     return session.user;
   }, []);
@@ -64,7 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const can = useCallback((permission: string) => !!user?.permissions.includes(permission), [user]);
 
-  const value = useMemo(() => ({ status, user, login, logout, can }), [status, user, login, logout, can]);
+  const value = useMemo(
+    () => ({ status, user, login, completeMfa, logout, can }),
+    [status, user, login, completeMfa, logout, can],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
