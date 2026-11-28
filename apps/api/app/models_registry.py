@@ -9,7 +9,7 @@ from app.integrations.models import (
     SynchronizationJob,
     SynchronizationLog,
 )
-from app.modules.admin.models import NotePhraseTemplate
+from app.modules.admin.models import ApiClient, NotePhraseTemplate
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.billing.models import Plan, Subscription, UsageCounter
@@ -80,6 +80,7 @@ RLS_TABLES: tuple[str, ...] = (
     "data_deletion_requests",
     "correction_requests",
     "ai_provider_settings",
+    "api_clients",
     # roles: system roles (organization_id NULL) readable by all; custom roles by their organization only.
     "roles",
 )
@@ -104,6 +105,7 @@ __all__ = [
     "AIPricing",
     "AIProviderSetting",
     "AIUsageRecord",
+    "ApiClient",
     "AudioSession",
     "AuditLog",
     "AuthSession",

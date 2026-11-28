@@ -37,6 +37,7 @@ from app.modules.discharge.sources import Source, fmt, gather
 from app.modules.discharge.validator import allowed_dates_for, validate
 from app.modules.documents import lifecycle
 from app.modules.documents.service import store_generated_pdf
+from app.modules.organizations.branding import letterhead
 from app.modules.organizations.models import Organization
 from app.modules.patients.models import Patient
 from app.modules.patients.service import age_years, full_name
@@ -458,6 +459,7 @@ async def render_pdf(session: AsyncSession, ds: DischargeSummary) -> bytes:
             signature = await get_decrypted(doctor.signature_storage_key, doctor.signature_wrapped_key)
     draft = draft_of(ds)
     view = DischargeView(
+        letterhead=await letterhead(session, ds.organization_id),
         organization_name=org.name,
         sections=[(title, [i.text for i in draft.sections[key].items]) for key, title in SECTIONS],
         status=ds.status,

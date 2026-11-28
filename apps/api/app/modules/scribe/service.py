@@ -21,6 +21,7 @@ from app.jobs.dispatch import enqueue, job
 from app.modules.consultations.models import Consultation
 from app.modules.documents import lifecycle
 from app.modules.documents.service import store_generated_pdf
+from app.modules.organizations.branding import letterhead
 from app.modules.organizations.models import Organization
 from app.modules.patients.models import Patient, PatientAllergy, PatientMedication
 from app.modules.patients.service import age_years, full_name
@@ -429,6 +430,7 @@ async def _note_view(session: AsyncSession, note: ClinicalNote) -> NoteView:
     ]
     age = f"{'~' if estimated else ''}{years} y" if years is not None else "age not recorded"
     return NoteView(
+        letterhead=await letterhead(session, note.organization_id),
         organization_name=org.name,
         patient_name=full_name(p),
         patient_line=f"MRN {p.mrn} · {age} · {p.gender.capitalize()}",

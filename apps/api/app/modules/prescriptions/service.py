@@ -22,6 +22,7 @@ from app.core.timefmt import local, org_zone
 from app.modules.consultations.models import Consultation
 from app.modules.documents import lifecycle
 from app.modules.documents.service import store_generated_pdf
+from app.modules.organizations.branding import letterhead
 from app.modules.organizations.models import Organization
 from app.modules.patients.models import Patient, PatientMedication
 from app.modules.patients.service import age_years, full_name
@@ -480,6 +481,7 @@ async def render_pdf(session: AsyncSession, rx: Prescription) -> bytes:
         or "No allergies recorded"
     )
     view = RxView(
+        letterhead=await letterhead(session, rx.organization_id),
         organization_name=org.name,
         patient_name=full_name(patient),
         patient_line=f"MRN {patient.mrn} · {age_text} · {patient.gender.title()}",

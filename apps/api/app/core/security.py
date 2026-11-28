@@ -139,6 +139,56 @@ def decode_access_token(token: str) -> AccessClaims:
     )
 
 
+# --- Partner API client tokens (OAuth 2.0 client credentials; Phase 6.5) ---
+
+PARTNER_AUDIENCE = "clinical-copilot-partner-api"
+PARTNER_TOKEN_TTL_S = 900
+
+
+@dataclass(frozen=True)
+class ClientClaims:
+    client_id: uuid.UUID
+    organization_id: uuid.UUID
+    scopes: frozenset[str]
+
+
+def create_client_token(client_id: uuid.UUID, organization_id: uuid.UUID, scopes: list[str]) -> str:
+    keys = get_jwt_keys()
+    now = datetime.now(UTC)
+    payload = {
+        "iss": JWT_ISSUER,
+        "aud": PARTNER_AUDIENCE,
+        "sub": f"client:{client_id}",
+        "org": str(organization_id),
+        "scope": " ".join(sorted(scopes)),
+        "iat": now,
+        "nbf": now,
+        "exp": now + timedelta(seconds=PARTNER_TOKEN_TTL_S),
+        "jti": secrets.token_hex(8),
+    }
+    return jwt.encode(payload, keys.private, algorithm=JWT_ALGORITHM, headers={"kid": keys.kid})
+
+
+def decode_client_token(token: str) -> ClientClaims:
+    keys = get_jwt_keys()
+    data = jwt.decode(
+        token,
+        keys.public,
+        algorithms=[JWT_ALGORITHM],
+        audience=PARTNER_AUDIENCE,
+        issuer=JWT_ISSUER,
+        options={"require": ["exp", "iat", "sub", "aud", "iss"]},
+    )
+    sub_ = str(data["sub"])
+    if not sub_.startswith("client:"):
+        raise jwt.InvalidTokenError("not a client token")
+    return ClientClaims(
+        client_id=uuid.UUID(sub_.removeprefix("client:")),
+        organization_id=uuid.UUID(data["org"]),
+        scopes=frozenset(str(data.get("scope", "")).split()),
+    )
+
+
 # --- Opaque tokens (refresh, email verification, password reset, invites, WS tickets) ---
 
 

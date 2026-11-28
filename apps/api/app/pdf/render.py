@@ -8,7 +8,9 @@ import io
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
+import structlog
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
@@ -29,6 +31,9 @@ PROVENANCE_LABEL = {
     "doctor_observed": "Doctor-observed",
     "doctor_confirmed": "Doctor-confirmed",
 }
+
+
+log = structlog.get_logger(__name__)
 
 
 @dataclass
@@ -52,6 +57,7 @@ class NoteView:
     approved_by: str | None
     approved_at: datetime | None
     ai_generated: bool
+    letterhead: Any = None  # organizations.branding.Letterhead (white-label plans)
 
 
 class _ClinicalPDF(FPDF):
@@ -83,6 +89,19 @@ class _ClinicalPDF(FPDF):
         self.cell(0, 3.6, f"Page {self.page_no()}/{{nb}}", align="R")
 
 
+def _letterhead(pdf: FPDF, default_name: str, lh: Any) -> None:
+    """Organization name (and logo, colour) at the top of every clinical PDF."""
+    name = lh.display_name if lh is not None else default_name
+    color = lh.color if lh is not None and lh.color else BLUE
+    if lh is not None and lh.logo:
+        try:
+            pdf.image(io.BytesIO(lh.logo), x=pdf.w - pdf.r_margin - 32, y=max(pdf.t_margin - 6, 6), h=13)
+        except Exception as exc:  # an unreadable logo must never block a clinical PDF
+            log.warning("letterhead_logo_unreadable", error_type=type(exc).__name__)
+    pdf.set_text_color(*color)
+    pdf.cell(0, 8, name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+
 def render_clinical_note(note: NoteView) -> bytes:
     approved = note.status == "approved"
     if approved and note.approved_at:
@@ -99,8 +118,7 @@ def render_clinical_note(note: NoteView) -> bytes:
     pdf.add_page()
 
     pdf.set_font("NotoSans", "B", 14)
-    pdf.set_text_color(*BLUE)
-    pdf.cell(0, 8, note.organization_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    _letterhead(pdf, note.organization_name, note.letterhead)
     pdf.set_font("NotoSans", "B", 11)
     pdf.set_text_color(15, 23, 42)
     pdf.cell(0, 6, "Clinical consultation note", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
@@ -176,6 +194,7 @@ class RxView:
     signature_image: bytes | None
     ai_assisted: bool
     allergies: str = "No allergies recorded"
+    letterhead: Any = None  # organizations.branding.Letterhead (white-label plans)
 
 
 def render_prescription(rx: RxView) -> bytes:
@@ -194,8 +213,7 @@ def render_prescription(rx: RxView) -> bytes:
     ink = (15, 23, 42)
 
     pdf.set_font("NotoSans", "B", 14)
-    pdf.set_text_color(*BLUE)
-    pdf.cell(0, 8, rx.organization_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    _letterhead(pdf, rx.organization_name, rx.letterhead)
     pdf.set_font("NotoSans", "", 9)
     pdf.set_text_color(*MUTED)
     reg = f" · Reg. {rx.doctor_registration}" if rx.doctor_registration else ""
@@ -274,6 +292,7 @@ class DischargeView:
     approved_at: datetime | None
     signature_image: bytes | None
     ai_assisted: bool
+    letterhead: Any = None  # organizations.branding.Letterhead (white-label plans)
 
 
 def render_discharge(ds: DischargeView) -> bytes:
@@ -289,8 +308,7 @@ def render_discharge(ds: DischargeView) -> bytes:
     pdf.add_page()
     ink = (15, 23, 42)
     pdf.set_font("NotoSans", "B", 14)
-    pdf.set_text_color(*BLUE)
-    pdf.cell(0, 8, ds.organization_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    _letterhead(pdf, ds.organization_name, ds.letterhead)
     pdf.set_font("NotoSans", "B", 12)
     pdf.set_text_color(*ink)
     pdf.cell(0, 7, "Discharge summary", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
