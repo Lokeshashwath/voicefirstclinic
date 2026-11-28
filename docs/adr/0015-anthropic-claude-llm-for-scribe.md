@@ -52,3 +52,10 @@ These are to **confirm with Anthropic and record here**; none of them is assumed
 - Clinical data reaches a second vendor (Sarvam for voice, Anthropic for the note) unless a single-vendor
   option is chosen later.
 - Requires `ANTHROPIC_API_KEY`; until then the scribe runs on the labelled development mock.
+
+## Update (Phase 4, 2026-11-28)
+The same adapter now serves `rx_parse` (prescription dictation), `discharge_draft` and `history_summary`
+(structured output) and `history_qa`, which uses Claude's document citations: each patient record is a plain-text
+`document` block with `citations: {enabled: true}` (structured output cannot be combined with citations). The
+service verifies every cited quote against the record and drops anything unverifiable. The data-handling actions
+above apply to all of these tasks.

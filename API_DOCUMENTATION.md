@@ -166,35 +166,73 @@ API (consent is recorded per consultation or translation session), and a dedicat
 `rtl` flags (`tts: null` for text-only languages). Turn results carry `text_only: true` when the listener's
 language has no spoken playback, and `GET /translation/translations/{id}/audio` answers `404` for those.
 
-### Phase 4: Prescriptions, medicines, discharge, history
+### Phase 4: Prescriptions, medicines, discharge, history (as built)
+
+Every change to a prescription or discharge summary needs `If-Match: "<version>"` (`428` if missing, `409
+version_conflict` if stale); responses carry `ETag`. Approval is refused with `409 approval_blocked` and the
+reasons in `extra.blockers`.
+
+**Doctor profile**
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
-| POST | `/prescriptions/generate` | `rx:draft` | `{patient_id, consultation_id?, transcript_segment_ids? \| dictation_text?}` → draft + clarifications |
-| POST | `/prescriptions/dictate` | `rx:draft` | Multipart audio → transcript → `generate` |
+| GET · PUT | `/users/me/doctor-profile` | signed-in doctor | Registration number, council, specialization, qualifications; `has_signature` |
+| GET · PUT | `/users/me/signature` | signed-in doctor | PNG or JPEG up to 300 KB, stored encrypted; required to sign |
+
+**Medicine catalogue**
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| GET | `/medicines?q=&limit=` | `rx:draft` | Trigram search over generic, brand, synonyms. `matched_on`: generic/brand/synonym/fuzzy; `unverified_source` for the dev sample |
+| GET | `/medicines/{id}` | `rx:draft` | |
+| POST | `/medicines` | `org:manage` | Organization-local entry (`409` if it already exists) |
+
+**Prescriptions**
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| POST | `/prescriptions` | `rx:draft` | `{patient_id, consultation_id?, encounter_id?}` → empty draft |
+| GET | `/prescriptions?patient_id=&consultation_id=` | `patient:read` | With patient name/MRN and a `summary` (open questions, unverified items, unacknowledged warnings, blockers, `can_approve`) |
 | GET | `/prescriptions/{id}` | `patient:read` | |
-| PUT | `/prescriptions/{id}` | `rx:draft` | `If-Match`. Items edit → revalidation |
-| POST | `/prescriptions/{id}/items/{item_id}/verify` | `rx:sign` | Doctor confirms the item fields |
-| POST | `/prescriptions/{id}/clarifications/{cid}/resolve` | `rx:draft` | |
-| POST | `/prescriptions/{id}/validate` | `rx:draft` | Re-runs allergy, dose and interaction checks |
-| POST | `/prescriptions/{id}/approve` | `rx:sign` | Requires every item `verified`, `open_clarifications=0`, signature on file. `Idempotency-Key`. |
-| POST | `/prescriptions/{id}/cancel` | `rx:sign` | |
-| GET | `/prescriptions/{id}/pdf` | `document:read` | |
-| GET/POST/PUT/DELETE | `/prescription-templates` | `rx:draft` | |
-| GET | `/medicines?q=` | auth | Catalogue search (generic, brand, synonyms) |
-| GET | `/medicines/{id}` | auth | |
-| POST | `/medicines` | `org:manage` | Org-local catalogue entries |
-| GET/PUT | `/doctors/me/signature` | doctor | Upload or replace the signature image |
-| POST | `/encounters` · GET/PUT `/encounters/{id}` | `patient:write` | Admission details for inpatients |
-| POST | `/encounters/{id}/discharge` | `patient:write` | Sets the discharge date and condition |
-| POST | `/discharge/generate` | `discharge:draft` | `{encounter_id, voice_instruction_segment_ids?}` → `202 {job_id, summary_id}` |
-| GET | `/discharge/{id}` | `patient:read` | |
-| PUT | `/discharge/{id}` | `discharge:draft` | `If-Match` |
-| POST | `/discharge/{id}/sections/{section}/regenerate` | `discharge:draft` | |
-| POST | `/discharge/{id}/approve` · `/reject` · `/amend` | `discharge:approve` | |
-| GET | `/discharge/{id}/pdf` | `document:read` | |
-| POST | `/patients/{id}/history/summary` | `patient:read` | Structured summary with source record IDs |
-| POST | `/patients/{id}/history/ask` | `patient:read` | `{question}` → `{answer, citations:[{record_type, record_id, quote}], not_found: bool}` |
+| POST | `/prescriptions/{id}/dictation` | `rx:draft` | `{text, language}` → items parsed from the doctor's words (prompt `rx_parse/v1`), clarifications, checks |
+| POST | `/prescriptions/{id}/dictation/audio` | `rx:draft` | Multipart audio (≤ 60 s): transcribed (not stored), then parsed |
+| PUT | `/prescriptions/{id}` | `rx:draft` | `{items: [ItemEdit], diagnosis_text?, general_instructions?, follow_up_text?}`. Editing an item resets it to unverified and re-runs matching and checks |
+| POST | `/prescriptions/{id}/items/{item}/clarifications/{c}/resolve` | `rx:draft` | `{option_index}` |
+| POST | `/prescriptions/{id}/items/{item}/verify` | `rx:sign` | Refused while the item has open questions |
+| POST | `/prescriptions/{id}/items/{item}/warnings/{w}/acknowledge` | `rx:sign` | `{reason}` (≥ 5 chars), audited |
+| POST | `/prescriptions/{id}/approve` | `rx:sign` | Sign: all items verified, no open questions, hard warnings acknowledged, registration + signature. DB CHECK enforces the same. Adds medications to the patient, stores the PDF |
+| POST | `/prescriptions/{id}/reject` · `/amend` | `rx:sign` | Amendment re-verifies every item |
+| GET | `/prescriptions/{id}/versions` · `/pdf` | `patient:read` · `document:read` | Draft PDF is watermarked |
+| GET · POST | `/prescriptions/templates` | `rx:draft` | `{name, prescription_id, shared}` |
+| POST | `/prescriptions/{id}/apply-template/{tid}` | `rx:draft` | Items arrive unverified |
+
+**Admissions and discharge summaries**
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| POST | `/encounters` | `patient:write` | Admit: `{patient_id, admitted_at, ward_bed?, admission_reason?, admission_diagnosis_text?}`; future times refused |
+| GET | `/encounters?patient_id=` | `patient:read` | Inpatient admissions |
+| GET · PATCH | `/encounters/{id}` | `patient:read` · `patient:write` | PATCH refused after discharge |
+| POST | `/encounters/{id}/discharge` | `patient:write` | `{discharged_at, discharge_condition}`; not before admission, not in the future |
+| POST | `/discharge` | `discharge:draft` | `{encounter_id}` → draft (`409` if a draft exists for the admission) |
+| GET | `/discharge?patient_id=&encounter_id=` · `/discharge/{id}` | `patient:read` | Drafts show the record as it is now; `blockers` |
+| POST | `/discharge/{id}/dictation` · `/dictation/audio` | `discharge:draft` | Discharge instructions (a citable source) |
+| POST | `/discharge/{id}/generate` | `discharge:draft` | `202`; background draft (prompt `discharge_draft/v1`); doctor items survive a redraft |
+| PUT | `/discharge/{id}` | `discharge:draft` | `{sections: {key: [{id?, text}]}}`; record sections refused |
+| POST | `/discharge/{id}/approve` · `/reject` · `/amend` | `discharge:approve` | Approve needs the discharge recorded and registration + signature |
+| GET | `/discharge/{id}/versions` · `/pdf` | `patient:read` · `document:read` | |
+
+**Patient history**
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| POST | `/patients/{id}/history/summary` | `patient:read` | Allergies, current medications, diagnoses, consultations, investigations, hospitalizations, timeline; every item has `sources` |
+| POST | `/patients/{id}/history/ask` | `patient:read` | `{question}` → `statements[{text, citations[{record_id, record_type, title, href, quote}]}]`, or `not_found` with "Not found in this patient's records." Unverifiable statements are dropped (`dropped_unverified`). The question is not logged |
+
+Not built in Phase 4: the planned `/prescriptions/generate` one-shot endpoint (replaced by create + dictation),
+`/encounters/{id}/discharge` instruction segment IDs from the Phase 2 pipeline (discharge instructions are
+dictated on the summary), dose-rule administration endpoints (rules are loaded with a cited source by the
+owner role), and drug-interaction checks (no licensed source configured: the check reports "unavailable").
 
 ### Phase 5: Integrations
 

@@ -297,6 +297,21 @@ Status for all clinical documents: `draft`, `approved`, `rejected`, `amended`, `
 | created_at | timestamptz | |
 UNIQUE `(document_type, document_id, version)`. Append-only (no UPDATE/DELETE grant).
 
+> **As built (Phase 4, migrations `0004`–`0006`):**
+> - `medicine_catalogue` (0004): global rows (`organization_id` NULL) plus organization-local rows. Per-command
+>   RLS: tenants read global rows and their own, and can insert/update/delete only their own (not FORCEd, so the
+>   owner role seeds global rows). `search_text` is GIN-trigram indexed. `drug_class` drives allergy class matching.
+> - `prescriptions` (0005): the structured draft lives in `content` (JSONB: dictations, items with clarifications,
+>   warnings and dose checks, instructions) instead of a `prescription_items` table, like clinical notes. CHECK
+>   `approve_gate` reads the content itself: signed, ≥ 1 item, every item verified, no open clarification, every
+>   hard warning acknowledged. Also `signed_by/at`, `ai_meta`, `amends_prescription_id`, `pdf_document_id`.
+> - `prescription_templates` (0005, `owner_user_id` NULL = shared) and `dose_rules` (0005, global-read like the
+>   catalogue, CHECK: a source citation and at least one limit; none are seeded).
+> - `doctors.signature_wrapped_key`, `doctors.signature_mime` (0005): envelope-encrypted signature image.
+> - `encounters.discharge_condition` (0006) and `discharge_summaries` (0006): 13-section `content`,
+>   `generation_status`, `signed_by/at`, CHECK `approve_requires_signature`, `amends_id`.
+> - The history Q&A adds no tables; it reads existing records for one patient.
+
 **prescriptions**: `id, organization_id, patient_id, doctor_id, consultation_id NULL, encounter_id NULL, status, current_version, dictation_transcript_ids uuid[], diagnosis_text, general_instructions, follow_up_text, open_clarifications int NOT NULL DEFAULT 0, signed_at, signature_storage_key, approved_by, approved_at, pdf_document_id, amends_prescription_id`. CHECK: `status <> 'approved' OR open_clarifications = 0`.
 
 **prescription_items**
@@ -421,7 +436,7 @@ AI suggestions are kept in a separate list and only move into a section when the
 | 1 | extensions, organizations, departments, users, roles, permissions, role_permissions, user_roles, doctors, auth_sessions, auth_tokens, patients, patient_identifiers, patient_allergies, patient_conditions, patient_medications, audit_logs (+partitions), ai_usage_records (+partitions), ai_pricing, RLS policies, seed roles/permissions |
 | 2 | translation_sessions, audio_sessions, transcripts, translations, translation_glossary, consent_records |
 | 3 | encounters, consultations, clinical_notes, clinical_document_versions, medical_documents, translation_sessions.mode (built). consultation_participants and observations deferred. |
-| 4 | medicine_catalogue (+ seed), prescriptions, prescription_items, prescription_templates, discharge_summaries |
+| 4 | medicine_catalogue (seeded by a script, not a migration), prescriptions (items in JSONB), prescription_templates, dose_rules, discharge_summaries, encounters.discharge_condition, doctor signature columns (built) |
 | 5 | ehr_connections, ehr_field_mappings, synchronization_jobs, synchronization_logs, external_records |
 | 6 | plans, subscriptions, usage_counters, ai_provider_settings, data_deletion_requests, MFA columns |
 

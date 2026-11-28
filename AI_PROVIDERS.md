@@ -137,7 +137,7 @@ says "Interaction check unavailable: no validated source configured". It never s
 |---|---|---|
 | `mock` | all six | Development only, labelled everywhere, refused in production |
 | `sarvam` | ASR (`saaras:v4`, 23 languages), language ID (text, 11), MT (`mayura:v1` for the 11 voice languages, `sarvam-translate:v1` for any pair outside them), TTS (`bulbul:v4-flash`, 11) | Phase 2, widened in Phase 3. See [ADR-0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) for configuration, limits and the data-handling actions required before real patient data |
-| `anthropic` | LLM (`claude-opus-5-5`, structured output via `messages.parse`) | Phase 3, used by the medical scribe. See [ADR-0015](docs/adr/0015-anthropic-claude-llm-for-scribe.md) and § 7.1 |
+| `anthropic` | LLM (`claude-opus-5-5`): structured output via `messages.parse`; cited answers via `document` blocks with citations (Phase 4 history Q&A) | Phase 3, used by the scribe; Phase 4 tasks `rx_parse`, `discharge_draft`, `history_summary`, `history_qa`. See [ADR-0015](docs/adr/0015-anthropic-claude-llm-for-scribe.md) and § 7.1 |
 
 To route a capability to Sarvam: `AI_ASR_PROVIDER=sarvam` (and/or `AI_LANGID_PROVIDER`, `AI_MT_PROVIDER`,
 `AI_TTS_PROVIDER`) plus `SARVAM_API_KEY`. Startup fails with a clear message if a routed adapter has no key.

@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added (Phase 4: Prescriptions, discharge summaries, patient history)
+- Medicine catalogue with per-command global-read RLS, trigram search, trusted vs fuzzy matching, unverified dev
+  sample seeder, feeding the translation term guard (ADR-0014 proposed).
+- Prescription dictation (text or voice) → structured items; deterministic parsers; LLM extracts the doctor's
+  words only, every field grounded; 12 clarification types; allergy (name + class) and sourced dose checks;
+  interaction check "unavailable" without a licensed source; signature + registration; approve gate in service
+  and DB; PDF with allergies; templates; amendments; medications added to the patient on approval.
+- Admissions and discharge summaries: 13 sections, record sections from code in the clinic's time zone, AI
+  sections only from cited sources with a validator for dates, medicines and numbers; approval and PDF.
+- Patient history: cited summary and Q&A with verified Claude citations; "not found" when unsupported.
+- Screens for all of the above; dashboard counts; E2E Workflows C and D.
+
+### Fixed
+- Clinical documents show local time with a zone label (was bare UTC).
+- Discharge record lines kept stable ids (editing no longer duplicated them).
+- Soft-deleted allergies no longer trigger prescription warnings.
+
 ### Added (Phase 3: AI Medical Scribe)
 - Consultations with per-consultation consent and capture through the Phase 2 pipeline (transcribe or translate mode).
 - Anthropic Claude LLM adapter (structured output, refusal and error mapping; ADR-0015).

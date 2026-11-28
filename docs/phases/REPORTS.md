@@ -6,6 +6,100 @@ The newest report goes at the top.
 
 ---
 
+## Phase 4 report: Prescriptions, discharge summaries, patient history (2026-11-28)
+
+Branch: `phase-4-prescription` (built on `phase-3-scribe`). Started at the owner's request while Phase 3
+acceptance waits for an `ANTHROPIC_API_KEY` and clinician review. All AI runs here are on the labelled mocks.
+
+### 1. Features completed
+- **Medicine catalogue (4.1):** global catalogue plus organization-local entries; trigram search over generic,
+  brand and synonyms; exact and synonym matches are trusted, fuzzy matches are only options. A development
+  sample (~45 generics, 8 brands) is loaded by a seeder, flagged unverified and refused in production. Catalogue
+  names now protect medicine names in translation.
+- **Prescription dictation (4.2):** typed or spoken; the LLM (prompt `rx_parse/v1`) only copies the doctor's
+  words per field and every field must be grounded in the dictation; deterministic parsers derive frequency,
+  duration, dose, strength, route, food timing and quantity. Twelve clarification types (missing strength, dose,
+  frequency or duration; unit missing or implausible; fuzzy or unknown name; strength not in catalogue;
+  brand/strength conflict; multiple forms; conflicting frequencies; sound-alike names; low ASR confidence).
+- **Checks (4.3):** allergies by name and drug class (hard warning, override needs a reason, audited); dose
+  rules only with a cited source (none shipped, so "No dose rule available"); drug interactions report
+  "unavailable" until a licensed source is configured, never "no interactions".
+- **Signing (4.4):** registration number and encrypted signature; approval needs every item verified, no open
+  question, every hard warning acknowledged, enforced by the service and by a database CHECK on the content.
+  Signed prescriptions add medications to the patient and store a PDF (letterhead, allergies, Rx table,
+  signature, audit footer). Templates; amendments re-verify.
+- **Discharge summaries (4.5):** admissions (admit, record discharge); the specification's 13 sections; record
+  sections built by code in the clinic's time zone; AI sections (prompt `discharge_draft/v1`) only from cited
+  sources (admission record, conditions, approved notes and prescriptions, discharge dictation) with a validator
+  for dates, discharge medicines, numbers and source types; edits survive a redraft; approval and PDF.
+- **Patient history (4.6):** a summary built by code from structured records with sources, plus validated
+  one-line consultation summaries; Q&A using Claude's document citations, with every quote verified in its
+  record and every number checked; "Not found in this patient's records." otherwise; one patient per query.
+- **UI and dashboard (4.7):** prescription editor, lists and detail; Settings prescribing profile; Admissions
+  tab; discharge editor; History tab on the patient profile and in the consultation workspace; real dashboard
+  counts.
+
+### 2. Key files
+`apps/api/app/modules/{medicines,prescriptions,encounters,discharge,history}/`, `apps/api/app/core/timefmt.py`,
+`apps/api/app/ai/adapters/anthropic/` (cited answers), `apps/api/app/pdf/render.py`, migrations `0004`–`0006`,
+`apps/web/src/features/{prescriptions,discharge,history}/`, `apps/web/src/lib/languages.ts`,
+`apps/web/e2e/phase4-{prescription,discharge}.spec.ts`, `docs/adr/0014-medicine-catalogue-data-source.md`.
+
+### 3. Database changes
+`0004` medicine_catalogue (per-command global-read RLS). `0005` prescriptions (JSONB content, CHECK
+`approve_gate`), prescription_templates, dose_rules (global-read), doctor signature columns. `0006`
+discharge_summaries, encounters.discharge_condition. A new security test fails if any table with
+`organization_id` lacks RLS (`roles` is exempt until Phase 6 custom roles). `alembic check`: no drift.
+
+### 4. APIs implemented
+`/users/me/doctor-profile`, `/users/me/signature`, `/medicines`, `/prescriptions` (+ dictation, clarifications,
+verify, acknowledge, approve, reject, amend, templates, versions, pdf), `/encounters` (+ discharge),
+`/discharge` (+ dictation, generate, approve, reject, amend, versions, pdf),
+`/patients/{id}/history/summary`, `/patients/{id}/history/ask`. See API_DOCUMENTATION.md § Phase 4.
+
+### 5. Tests executed and results
+| Suite | Result |
+|---|---|
+| Backend pytest | **248 passed** |
+| ruff, mypy --strict, import-linter, `alembic check` | clean |
+| Frontend: ESLint, tsc, Vitest | clean; **26 passed** |
+| Playwright E2E (Phases 1–4: foundation, translator, scribe, prescription + history, discharge) | **5 passed** |
+| Prescription golden set (`rx_golden/v1`, 19 dictations) | clarification recall **100%**, no field filled in |
+| Live LLM (rx_parse, discharge_draft, history) | **not run: no `ANTHROPIC_API_KEY`** |
+
+Exit criteria: Workflows C and D pass E2E; approval with an open clarification is refused by the API and by the
+database (tested); interaction checks show "unavailable"; history answers are cited (tested, including dropped
+fabrications and no cross-patient leakage). All on mocks.
+
+A hands-on walkthrough found and fixed: UTC times printed without a label on discharge summaries (and a date
+check that would reject correct local dates after midnight IST); duplicated discharge-condition lines after an
+edit; "TDS (tds)" in directions; a repeated banner title; soft-deleted allergies still warning.
+
+### 6. External credentials required
+- `ANTHROPIC_API_KEY` with `AI_LLM_PROVIDER=anthropic` for live prescription parsing, discharge drafting and
+  history Q&A (and the Phase 3 scribe). ADR-0015 data-handling actions before real data.
+- A licensed medicine data source (ADR-0014, owner decision) and, optionally, a licensed drug-interaction source.
+
+### 7. Outstanding issues / known limitations
+- **Not accepted:** needs a live LLM run on synthetic prescriptions, discharge cases and history questions, with
+  clinician review (golden set `rx_golden/v1` for prescriptions).
+- **Medicine catalogue** is an unverified development sample; production starts with an empty global catalogue
+  until a source is chosen (every name then becomes a question).
+- **No dose rules** ship; the sound-alike list is a starter set that needs pharmacist review.
+- **Mock limitations:** the development mock sorts sentences by keywords (e.g. it put "Continue cetirizine" under
+  hospital course); the history mock quotes the first line of matching records.
+- Not built: version diff view, observations/vitals table, prescription item table (items are JSONB), dose-rule
+  admin UI, streaming for long discharge drafts.
+
+### 8. Recommended next tasks
+1. Add `ANTHROPIC_API_KEY`; run the Phase 3 and Phase 4 acceptance scripts live with a clinician; tag `v0.3.0`
+   and `v0.4.0`.
+2. Choose the medicine data source (ADR-0014) and, if available, a licensed interaction source.
+3. Review the sound-alike list and consent drafts with a pharmacist and native speakers.
+4. Phase 5 (EHR integration) builds on the approved-document hook and the canonical records from Phases 3–4.
+
+---
+
 ## Phase 3 report: AI Medical Scribe (2026-11-28)
 
 Branch: `phase-3-scribe`. LLM: **Anthropic Claude** adapter (ADR-0015), running on the labelled development mock until `ANTHROPIC_API_KEY` is set. Voice: Sarvam AI (ADR-0013), now live.

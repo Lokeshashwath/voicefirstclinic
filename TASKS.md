@@ -54,10 +54,10 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [x] 4.3 Allergy (name + class) and sourced dose-rule checks (none shipped: "No dose rule available"); interaction check reports "unavailable" until a licensed source is configured
 - [x] 4.4 Doctor profile + encrypted signature, approve gate (service + DB CHECK on the content itself), Rx PDF, patient medications on approval, templates, amend. UI pending (4.7)
 - [x] 4.5 Admissions API (admit, discharge with condition) + discharge summaries: 13 sections, record sections from code (dates never generated), AI sections only from cited sources (admission, conditions, approved notes and prescriptions, dictation), validator (fabricated dates, unsourced medicines, numbers, source types), background draft job, edits survive redraft, approve + PDF. UI pending
-- [ ] 4.6 History summarizer + cited Q&A
-- [~] 4.7 UI: prescription editor, prescriptions list/detail, patient and consultation tabs, doctor profile + signature; admissions tab (admit, record discharge), discharge summary editor (13 sections, record sections locked, sources shown, edit/add/remove), discharge list. History UI and dashboard counts pending
-- [~] 4.8 Tests: Workflows C and D pass E2E (5 workflows in total); history Q&A tests pending
-- [ ] Workflows C + D accepted → tag `v0.4.0`
+- [x] 4.6 History summary (code-built, cited; LLM consultation lines validated) + cited Q&A (Claude document citations; every quote verified in its record, numbers checked; not found otherwise; one patient per query)
+- [x] 4.7 UI: prescription editor, prescriptions list/detail, doctor profile + signature, admissions tab, discharge summary editor and list, History tab (patient profile + consultation), dashboard counts
+- [x] 4.8 Tests: 248 backend (parsing, ambiguity golden set at 100% recall, fabricated LLM output, approve gate in API and DB, discharge validator, history citations and isolation), 26 frontend, 5 E2E workflows
+- [ ] Workflows C + D accepted → tag `v0.4.0`. Exit criteria pass on mocks; owner decisions pending: medicine data source (ADR-0014), licensed interaction source, and live LLM review (with Phase 3)
 
 ## Phase 5: EHR Integration (Priority 4) → [build file](docs/phases/PHASE_5_EHR_INTEGRATION.md)
 - [ ] 5.1 Canonical model, connector SDK, contract suite
