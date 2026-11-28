@@ -53,7 +53,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [x] 4.2 Dictation (text or audio) → structured items: LLM extracts the doctor's words only, every field grounded in the dictation; ambiguity detector with 12 clarification types; golden set recall 100%
 - [x] 4.3 Allergy (name + class) and sourced dose-rule checks (none shipped: "No dose rule available"); interaction check reports "unavailable" until a licensed source is configured
 - [x] 4.4 Doctor profile + encrypted signature, approve gate (service + DB CHECK on the content itself), Rx PDF, patient medications on approval, templates, amend. UI pending (4.7)
-- [ ] 4.5 Discharge summary generation + validator + PDF
+- [x] 4.5 Admissions API (admit, discharge with condition) + discharge summaries: 13 sections, record sections from code (dates never generated), AI sections only from cited sources (admission, conditions, approved notes and prescriptions, dictation), validator (fabricated dates, unsourced medicines, numbers, source types), background draft job, edits survive redraft, approve + PDF. UI pending
 - [ ] 4.6 History summarizer + cited Q&A
 - [~] 4.7 UI: prescription editor (dictation by text or voice, clarifications, overrides, verify, sign), prescriptions list/detail, patient and consultation tabs, doctor profile + signature in Settings. Discharge and history UI pending
 - [~] 4.8 Tests: Workflow C E2E passes; Workflow D pending

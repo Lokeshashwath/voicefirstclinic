@@ -19,7 +19,9 @@ from app.modules.ai_status.router import router as ai_router
 from app.modules.auth.router import router as auth_router
 from app.modules.consultations.router import router as consultations_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.discharge.router import router as discharge_router
 from app.modules.documents.router import router as documents_router
+from app.modules.encounters.router import router as encounters_router
 from app.modules.health.router import router as health_router
 from app.modules.medicines.router import router as medicines_router
 from app.modules.organizations.router import router as organizations_router
@@ -126,6 +128,8 @@ def create_app() -> FastAPI:
         documents_router,
         medicines_router,
         prescriptions_router,
+        encounters_router,
+        discharge_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

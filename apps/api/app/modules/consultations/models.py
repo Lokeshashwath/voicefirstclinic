@@ -35,6 +35,7 @@ class Encounter(UUIDPrimaryKey, TenantMixin, TimestampMixin, Base):
     admission_reason: Mapped[str | None] = mapped_column(Text)
     admission_diagnosis_text: Mapped[str | None] = mapped_column(Text)
     ward_bed: Mapped[str | None] = mapped_column(String(60))
+    discharge_condition: Mapped[str | None] = mapped_column(String(500))
     external_ref: Mapped[str | None] = mapped_column(String(120))
 
 

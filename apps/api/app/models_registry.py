@@ -6,6 +6,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.consent.models import ConsentRecord
 from app.modules.consultations.models import Consultation, Encounter
+from app.modules.discharge.models import DischargeSummary
 from app.modules.documents.models import ClinicalDocumentVersion, MedicalDocument
 from app.modules.medicines.models import Medicine
 from app.modules.organizations.models import Department, Organization, OrgSequence
@@ -55,6 +56,7 @@ RLS_TABLES: tuple[str, ...] = (
     "prescriptions",
     "prescription_templates",
     "dose_rules",
+    "discharge_summaries",
 )
 
 # RLS tables whose global rows (organization_id NULL) every tenant may read but none may write. RLS is
@@ -80,6 +82,7 @@ __all__ = [
     "ConsentRecord",
     "Consultation",
     "Department",
+    "DischargeSummary",
     "Doctor",
     "DoseRule",
     "Encounter",

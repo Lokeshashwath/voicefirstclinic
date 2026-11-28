@@ -255,3 +255,57 @@ def render_prescription(rx: RxView) -> bytes:
     pdf.set_text_color(*MUTED)
     pdf.multi_cell(60, 4.5, f"Dr {rx.doctor_name.removeprefix('Dr ')}\n{reg.removeprefix(' · ')}", align="C")
     return bytes(pdf.output())
+
+
+# --- discharge summaries ---------------------------------------------------------------------------
+
+
+@dataclass
+class DischargeView:
+    organization_name: str
+    sections: list[tuple[str, list[str]]]  # (title, item texts) in specification order
+    status: str
+    version: int
+    content_sha256: str
+    approved_at: datetime | None
+    signature_image: bytes | None
+    ai_assisted: bool
+
+
+def render_discharge(ds: DischargeView) -> bytes:
+    approved = ds.status == "approved"
+    if approved and ds.approved_at:
+        how = "AI-assisted draft reviewed and approved" if ds.ai_assisted else "Approved"
+        statement = f"{how} on {ds.approved_at:%d %b %Y %H:%M} UTC by the signing doctor below."
+    else:
+        statement = "DRAFT: not reviewed or approved by a doctor. Not valid as a discharge summary."
+    footer = f"{statement}  Version {ds.version} · SHA-256 {ds.content_sha256[:16]}…"
+    pdf = _ClinicalPDF(footer, watermark=None if approved else "DRAFT, NOT APPROVED")
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    ink = (15, 23, 42)
+    pdf.set_font("NotoSans", "B", 14)
+    pdf.set_text_color(*BLUE)
+    pdf.cell(0, 8, ds.organization_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font("NotoSans", "B", 12)
+    pdf.set_text_color(*ink)
+    pdf.cell(0, 7, "Discharge summary", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_draw_color(226, 232, 240)
+    pdf.line(pdf.l_margin, pdf.get_y() + 1, pdf.w - pdf.r_margin, pdf.get_y() + 1)
+    pdf.ln(4)
+    for number, (title, items) in enumerate(ds.sections, start=1):
+        pdf.set_font("NotoSans", "B", 10)
+        pdf.set_text_color(*BLUE)
+        pdf.cell(0, 6, f"{number}. {title}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_font("NotoSans", "", 9.5)
+        if not items:
+            pdf.set_text_color(*MUTED)
+            pdf.cell(0, 5, "Not documented", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_text_color(*ink)
+        for text in items:
+            pdf.multi_cell(0, 5, f"•  {text}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.ln(1.5)
+    if approved and ds.signature_image:
+        pdf.ln(2)
+        pdf.image(io.BytesIO(ds.signature_image), x=pdf.l_margin, w=50, h=18, keep_aspect_ratio=True)
+    return bytes(pdf.output())

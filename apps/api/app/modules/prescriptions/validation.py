@@ -68,6 +68,7 @@ async def active_allergies(
                     PatientAllergy.patient_id == patient_id,
                     PatientAllergy.clinical_status == "active",
                     PatientAllergy.verification_status.not_in(("refuted", "entered_in_error")),
+                    PatientAllergy.deleted_at.is_(None),
                 )
             )
         )

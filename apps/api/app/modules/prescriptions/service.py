@@ -412,7 +412,7 @@ async def _record_medications(session: AsyncSession, rx: Prescription, user_id: 
                 organization_id=rx.organization_id,
                 patient_id=rx.patient_id,
                 medicine_id=uuid.UUID(item.medicine_id) if item.medicine_id else None,
-                name_text=_display_name(item)[:200],
+                name_text=display_name(item)[:200],
                 dose_text=dose,
                 route=item.route,
                 frequency_text=(item.frequency_text or item.frequency_code),
@@ -427,14 +427,14 @@ async def _record_medications(session: AsyncSession, rx: Prescription, user_id: 
         )
 
 
-def _display_name(item: RxItem) -> str:
+def display_name(item: RxItem) -> str:
     name = item.generic_name or item.medicine_name_text
     brand = f" ({item.brand_name})" if item.brand_name else ""
     strength = f" {item.strength}" if item.strength else ""
     return f"{name}{strength}{brand}"
 
 
-def _directions(item: RxItem) -> str:
+def directions(item: RxItem) -> str:
     parts = []
     if item.dose_value and item.dose_unit:
         parts.append(f"{item.dose_value:g} {item.dose_unit}{'s' if item.dose_value > 1 else ''}")
@@ -483,7 +483,7 @@ async def render_pdf(session: AsyncSession, rx: Prescription) -> bytes:
                 medicine=(i.generic_name or i.medicine_name_text)
                 + (f" ({i.brand_name})" if i.brand_name else ""),
                 strength_form=" ".join(p for p in (i.strength, i.dosage_form) if p),
-                directions=_directions(i),
+                directions=directions(i),
                 quantity=str(i.quantity) if i.quantity is not None else "",
             )
             for i in c.items
