@@ -17,11 +17,13 @@ from dataclasses import dataclass
 from typing import Any, TypeVar
 
 import structlog
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.interfaces.common import Capability, ProviderError, ProviderResult
 from app.ai.metering import record_usage
-from app.ai.registry import get_provider, get_routing
+from app.ai.models import AIProviderSetting
+from app.ai.registry import available_adapters, get_provider, get_routing
 
 log = structlog.get_logger(__name__)
 
@@ -39,6 +41,24 @@ class AICallContext:
     resource_id: uuid.UUID | None = None
 
 
+async def _org_override(ctx: AICallContext, capability: Capability, key: str | None) -> str | None:
+    """The organization's own provider choice for this capability and key ("*" applies to all keys)."""
+    if ctx.session is None:
+        return None
+    rows = (
+        await ctx.session.execute(
+            select(AIProviderSetting.language_or_task, AIProviderSetting.provider).where(
+                AIProviderSetting.organization_id == ctx.organization_id,
+                AIProviderSetting.capability == capability.value,
+                AIProviderSetting.is_active.is_(True),
+                AIProviderSetting.language_or_task.in_([(key or "").lower(), "*"]),
+            )
+        )
+    ).all()
+    chosen = dict(rows)
+    return chosen.get((key or "").lower()) or chosen.get("*")
+
+
 async def call(
     capability: Capability,
     op: Callable[[Any], Awaitable[R]],
@@ -47,6 +67,9 @@ async def call(
     key: str | None = None,
 ) -> R:
     chain = get_routing().routes[capability].chain(key)
+    override = await _org_override(ctx, capability, key)
+    if override and override in available_adapters(capability):
+        chain = [override, *[c for c in chain if c != override]]
     failed_primary: str | None = None
     for index, name in enumerate(chain):
         provider = get_provider(capability, name)

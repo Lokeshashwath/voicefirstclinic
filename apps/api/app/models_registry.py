@@ -1,6 +1,6 @@
 """Imports every ORM model so Alembic and the app see the full metadata."""
 
-from app.ai.models import AIPricing, AIUsageRecord
+from app.ai.models import AIPricing, AIProviderSetting, AIUsageRecord
 from app.core.db import Base
 from app.integrations.models import (
     EhrConnection,
@@ -79,6 +79,7 @@ RLS_TABLES: tuple[str, ...] = (
     "note_phrase_templates",
     "data_deletion_requests",
     "correction_requests",
+    "ai_provider_settings",
     # roles: system roles (organization_id NULL) readable by all; custom roles by their organization only.
     "roles",
 )
@@ -101,6 +102,7 @@ __all__ = [
     "OWNER_CLAIM_TABLES",
     "RLS_TABLES",
     "AIPricing",
+    "AIProviderSetting",
     "AIUsageRecord",
     "AudioSession",
     "AuditLog",

@@ -6,7 +6,19 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Index, Integer, Numeric, String, Uuid, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, new_uuid, utcnow
@@ -72,4 +84,30 @@ class AIPricing(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default="USD")
     effective_from: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class AIProviderSetting(Base):
+    """Per-organization provider override (Phase 6.4, enterprise plans). Key: a language for
+    ASR/MT/TTS/LANGID, a task for LLM/EXTRACTION, or "*" for every call. Validated before saving."""
+
+    __tablename__ = "ai_provider_settings"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "capability", "language_or_task", name="uq_ai_provider_settings_key"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_uuid)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    capability: Mapped[str] = mapped_column(String(12), nullable=False)
+    language_or_task: Mapped[str] = mapped_column(String(60), nullable=False, server_default="*")
+    provider: Mapped[str] = mapped_column(String(40), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(80))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, server_default=text("now()")
     )

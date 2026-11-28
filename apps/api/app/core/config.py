@@ -80,6 +80,11 @@ class Settings(BaseSettings):
     signup_plan: str = "clinic"
     # Phase 6.3: approving or signing needs a second factor proven within this window (if the user has MFA).
     step_up_window_minutes: int = Field(default=10, ge=1, le=240)
+    # Phase 6.4: providers an organization may choose, as "capability:provider" pairs that passed the
+    # evaluation (Sarvam ADR-0013, Anthropic ADR-0015). Mock is allowed only where mocks are.
+    ai_override_approved: str = (
+        "asr:sarvam,mt:sarvam,tts:sarvam,langid:sarvam,llm:anthropic,extraction:anthropic"
+    )
     # Upload scanning (Phase 6.3): clamav in staging/production; none only for development.
     upload_scanner: Literal["none", "clamav"] = "none"
     clamav_host: str = "127.0.0.1"
