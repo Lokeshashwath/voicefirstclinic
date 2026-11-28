@@ -60,16 +60,16 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [ ] Workflows C + D accepted → tag `v0.4.0`. Exit criteria pass on mocks; owner decisions pending: medicine data source (ADR-0014), licensed interaction source, and live LLM review (with Phase 3)
 
 ## Phase 5: EHR Integration (Priority 4) → [build file](docs/phases/PHASE_5_EHR_INTEGRATION.md)
-- [ ] 5.1 Canonical model, connector SDK, contract suite
-- [ ] 5.2 Outbox + sync worker + retry + idempotency
-- [ ] 5.3 FHIR R4 connector + SMART
-- [ ] 5.4 REST connector + mapping engine
-- [ ] 5.5 Webhooks
-- [ ] 5.6 HL7 v2 (MLLP)
-- [ ] 5.7 Operating-mode behaviours
-- [ ] 5.8 Integrations dashboard UI
-- [ ] 5.9 Tests; E2E Workflows E and F
-- [ ] MVP complete → tag `v0.5.0`
+- [x] 5.1 Canonical model + converters, connector protocol/registry/error kinds, credential encryption, token cache, connection test, capability storage (migration 0007)
+- [x] 5.2 Outbox via approval hook (same transaction), manual sync, worker (SKIP LOCKED claim + lease, backoff + jitter, max attempts, error classification, sanitized logs, audit), idempotency keys, auth errors set the connection to error
+- [x] 5.3 FHIR R4: discovery (R4 only), patient search/read and bundle fetch with strict validation, Composition Bundle or DocumentReference + PDF, MedicationRequest per item, conditional create; auth none/basic/bearer/OAuth client credentials/SMART Backend Services; SMART App Launch (EHR + standalone, PKCE) into a consultation. `$match` not built (ADR-0016)
+- [x] 5.4 REST: declarative endpoints, versioned mappings, fixed transform library, dry run; mock hospital API
+- [x] 5.5 Webhooks: signed outbound events (stable event ids); inbound receiver with signature + 5-minute window, staged
+- [x] 5.6 HL7 v2: MDM^T02 over MLLP with ACK and control-id idempotency; MLLP listener for ADT A01/A03/A04/A08
+- [x] 5.7 Operating modes: integrations only in hybrid/integrated; EHR search on the patients page; import-linter keeps the clinical core independent
+- [x] 5.8 UI: hub (summary, connections, jobs with logs/retry/cancel, import, review queue), setup wizard, connection page (test, capabilities, sync policy, endpoints, mappings + dry run), staged review, sync badges
+- [x] 5.9 Tests: 38 integration/unit tests (fake FHIR, mock hospital, webhook receiver, MLLP peer), E2E Workflows E and F + SMART launch; opt-in HAPI contract test
+- [ ] MVP complete → tag `v0.5.0` after the owner reviews the Phase 5 report (and Phases 2–4 are accepted live)
 
 ## Phase 6: Enterprise SaaS → [build file](docs/phases/PHASE_6_ENTERPRISE_SAAS.md)
 - [ ] 6.1 Plans, subscriptions, entitlements, usage

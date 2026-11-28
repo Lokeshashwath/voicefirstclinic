@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added (Phase 5: EHR integration)
+- Integration engine (ADR-0007, ADR-0016): canonical model, connectors for FHIR R4, declarative REST, webhooks
+  and HL7 v2; transactional outbox written in the approval transaction; worker with backoff, leases and
+  error classification; idempotency across replays and crashes.
+- Inbound staging and review: EHR patient search, staging with validation, link or create after the duplicate
+  check, selected facts only; inbound webhooks (HMAC, replay window); HL7 ADT listener.
+- SMART App Launch (PKCE) into a consultation; SMART Backend Services and OAuth client credentials for sync.
+- Integrations screens, sync badges on approved documents, EHR search on the patients page in hybrid mode.
+- Test EHR stack (HAPI FHIR + mock hospital API) and seed script; fake FHIR server for CI and E2E.
+
+### Changed
+- Changing the operating mode refreshes the session, so the menu updates immediately.
+
 ### Added (Phase 4: Prescriptions, discharge summaries, patient history)
 - Medicine catalogue with per-command global-read RLS, trigram search, trusted vs fuzzy matching, unverified dev
   sample seeder, feeding the translation term guard (ADR-0014 proposed).

@@ -348,6 +348,17 @@ UNIQUE `(document_type, document_id, version)`. Append-only (no UPDATE/DELETE gr
 
 ### 4.6 EHR integration (Phase 5)
 
+> **As built (migration `0007`):** the five tables below, all with RLS. Differences from the plan:
+> `ehr_connections` adds `settings` (non-secret connector settings such as REST endpoints) and `status_reason`;
+> `synchronization_jobs` adds `lease_expires_at` (crash-safe re-claim) and the index `(status, next_attempt_at)`;
+> `synchronization_logs` adds `outcome`; `external_records` adds `summary` (a label, no clinical values),
+> `reviewed_at`, and a unique key `(connection_id, resource_type, external_id, payload_sha256)` that makes
+> re-staging the same content idempotent. `payload_enc` holds `{patient_external_id, resource}` encrypted.
+> `ehr_connections` and `synchronization_jobs` are RLS-enabled but **not FORCEd**, so the SECURITY DEFINER
+> functions `claim_sync_jobs(batch, lease_seconds)` and `webhook_connection_org(connection)` can work across
+> tenants; both return ids only (ADR-0016). Patients are linked to an EHR through `patient_identifiers` with
+> system `ehr:<connection_id>`.
+
 **ehr_connections**: `id, organization_id, name, connector_type ('fhir_r4'|'hl7v2'|'rest'|'webhook'|'custom'), base_url, auth_type ('none'|'basic'|'bearer'|'oauth2_client_credentials'|'smart_backend_services'|'smart_app_launch'|'mtls'|'hmac'), credentials_enc bytea, capabilities jsonb (discovered: supported resources and interactions), sync_policy jsonb (per document type: manual|auto_on_approval), status ('draft'|'active'|'paused'|'error'), last_tested_at, last_test_result jsonb, created_by, created_at, updated_at`
 
 **ehr_field_mappings**: `id, organization_id, connection_id, resource_type, direction ('inbound'|'outbound'), canonical_path, external_path, transform, transform_params jsonb, required bool, version int, is_active bool`

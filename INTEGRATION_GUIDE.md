@@ -181,6 +181,15 @@ synthetic patients by `infra/scripts/seed_test_ehr.py`. The E2E suite:
 3. Runs a consultation → approves the note → the job succeeds → the Composition/DocumentReference exists on HAPI.
 4. Stops HAPI → approves another document → the job goes `failed_retryable`, scribe still works → restarts HAPI → the job succeeds exactly once (**Workflow F**).
 
+### As built (Phase 5)
+- CI and Playwright use an in-process fake FHIR R4 server (`apps/api/tests/fakes/fhir_server.py`, also runnable
+  as `tests.fakes.fhir_dev_server` with an outage switch), so Workflows E and F run without HAPI. The HAPI
+  contract test is opt-in: `HAPI_FHIR_URL=http://127.0.0.1:8096/fhir uv run pytest tests/integration/test_hapi_contract.py`.
+- In the E2E outage drill the administrator presses "Retry now" after the EHR is back; without it the backoff
+  retries within minutes. Either way the document is created exactly once.
+- Implementation decisions (claim function, launch-only SMART connections, linked patients required for
+  outbound, subset validation): [ADR-0016](docs/adr/0016-ehr-integration-implementation.md).
+
 ## 9. ABDM (future track)
 
 ABDM integration (HIP/HIU, ABHA linking, consent-manager flows) follows its own sandbox

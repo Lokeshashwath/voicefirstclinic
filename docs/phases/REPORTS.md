@@ -6,6 +6,101 @@ The newest report goes at the top.
 
 ---
 
+## Phase 5 report: EHR integration engine (2026-11-28)
+
+Branch: `phase-5-ehr` (built on `phase-4-prescription`). Started at the owner's request while Phases 2–4 wait
+for live-provider acceptance. All AI in these runs is the labelled development mock; all EHR data is synthetic.
+
+### 1. Features completed
+- **Foundation (5.1):** canonical clinical model and converters (the core never sees FHIR, HL7 or vendor JSON);
+  connector protocol, registry and sanitized error kinds; encrypted credentials (write-only in the API); token
+  cache; connection test and capability storage.
+- **Outbox and worker (5.2):** approving a note, prescription or discharge summary writes its sync jobs in the
+  same transaction (integrated/hybrid mode, per-document-type policy). A unique idempotency key per connection,
+  document and version. The worker claims with `FOR UPDATE SKIP LOCKED` and a lease, retries transient errors
+  with backoff and jitter (up to 10 attempts), sets the connection to `error` on authentication failures without
+  using up attempts, and marks validation/unsupported/conflict failures permanent with a fix-it hint. Logs hold
+  ids and codes only; successes are audited. In-process loop for single-process mode; Celery beat otherwise.
+- **FHIR R4 (5.3):** CapabilityStatement discovery (R4 only; unsupported operations disabled); patient search,
+  read and bundle fetch with strict validation (invalid resources rejected and counted); Composition document
+  Bundle or DocumentReference with the PDF, plus a MedicationRequest per prescription item; conditional create,
+  or search before create. Auth: none, basic, bearer, OAuth client credentials, SMART Backend Services
+  (private_key_jwt). **SMART App Launch** (EHR and standalone, PKCE) opens a consultation for a linked patient,
+  or stages an unlinked one for review.
+- **REST (5.4):** declarative endpoints, versioned field mappings, a fixed transform library (no code execution),
+  dry run; a sample mock hospital API.
+- **Webhooks (5.5):** HMAC-signed outbound events with stable event ids; inbound receiver with signature check
+  and a 5-minute replay window, staging only.
+- **HL7 v2 (5.6):** MDM^T02 over MLLP with ACK handling and control-id idempotency; an MLLP listener process for
+  ADT A01/A03/A04/A08 (AA/AE/AR, resends idempotent).
+- **Operating modes (5.7):** integrations exist only in hybrid/integrated mode; the patients page offers an EHR
+  search with results labelled as EHR; import-linter keeps the clinical core independent of the engine.
+- **UI (5.8):** Integrations hub (summary, connections with health and counts, sync jobs with attempt logs,
+  retry and cancel, import from EHR, review queue), setup wizard, connection page (test, capabilities, sync
+  policy, REST endpoints, mapping editor with dry run, webhook inbound URL), staged review, sync badges on
+  approved documents.
+
+### 2. Key files
+`apps/api/app/integrations/` (models, canonical, connectors/{fhir,rest,webhook,hl7v2}, auth, mapping, outbox,
+worker, staging, smart, hl7_listener, service, router), `app/modules/documents/lifecycle.py` (approval hooks),
+`migrations/versions/20261128_0007_phase5_ehr_integration.py`, `app/workers/tasks/sync.py`,
+`apps/web/src/features/integrations/`, `apps/web/src/app/(app)/integrations/`, `apps/web/src/app/(app)/smart/`,
+`apps/api/tests/fakes/`, `infra/compose/docker-compose.test-ehr.yml`, `infra/scripts/seed_test_ehr.py`,
+`docs/adr/0016-ehr-integration-implementation.md`.
+
+### 3. Database changes
+Migration `0007`: `ehr_connections`, `ehr_field_mappings`, `synchronization_jobs`, `synchronization_logs`,
+`external_records`, all with RLS. `claim_sync_jobs()` and `webhook_connection_org()` are SECURITY DEFINER and
+return ids only; their two tables are RLS-enabled but not FORCEd, which the security test now lists explicitly.
+Additive only; nothing existing changed. `alembic check`: no drift.
+
+### 4. APIs implemented
+`/integrations/connector-types`, `/summary`, `/sources`, `/connections` (+ test, pause, resume, mappings,
+dry-run, sync, patients/search, patients/stage), `/jobs` (+ retry, cancel), `/sync-status`, `/staged` (+ link,
+reject), `/smart/authorize`, `/smart/callback`, `/webhooks/inbound/{id}`. See API_DOCUMENTATION.md § Phase 5.
+
+### 5. Tests executed and results
+| Suite | Result |
+|---|---|
+| Backend pytest | **286 passed**, 1 skipped (HAPI contract test: opt-in) |
+| ruff, mypy --strict, import-linter (4 contracts), `alembic check` | clean |
+| Frontend: ESLint, tsc, Vitest | clean; **26 passed** |
+| Playwright E2E | **6 passed** (Workflows A–F; Phase 5 includes the outage drill and a SMART launch) |
+| HAPI FHIR contract test | **not run**: HAPI not started (about 1.5 GB of memory; owner to confirm) |
+
+Exit criteria: Workflows A–F pass E2E (A–D on the development AI mocks). The sync dashboard shows queued,
+retrying, failed and synced states from the database. The outage test shows no loss and no duplicates: during
+the outage the job is retried, after it exactly one remote document exists, a duplicate approval reuses the job,
+and a replay after a simulated crash finds the existing remote document (conditional create).
+
+Security tests: credentials never returned or found in audit metadata, encrypted at rest; another organization
+sees no connections or jobs; bad, replayed-too-late or tampered webhooks are refused; malformed inbound data is
+rejected; inbound data never merges without review; mapping transforms cannot run code; connectors cannot import
+clinical modules (import-linter + AST test); SMART state is single use and bound to the user, and an unknown
+`iss` is refused.
+
+### 6. External credentials required
+None for development: the fake FHIR server, mock hospital API, webhook receiver and MLLP peer are in the repo.
+Per customer: the hospital's EHR address and credentials (or SMART client registration and keys).
+
+### 7. Outstanding issues / known limitations
+- **HAPI not exercised yet.** The connector is tested against an in-process FHIR server that mimics HAPI's
+  conditional create and search. Run the opt-in contract test once HAPI can be started.
+- Not built: mTLS, `$match` patient matching, ABDM/NRCeS profiles, HL7 outbound other than MDM^T02, the desktop
+  agent (all planned later; ADR-0016).
+- Tokens are cached per process (not shared in Redis).
+- Webhook events carry the canonical document but no PDF link (short-lived links come with Phase 6 storage work).
+- Imported observations and encounters are shown for reference only; there is no vitals table yet.
+
+### 8. Recommended next tasks
+1. Start the test EHR stack and run the HAPI contract test; confirm Composition storage and conditional create.
+2. Owner review of this report; accept Phases 2–4 live (Sarvam demo; Anthropic key and clinician review); tag
+   `v0.5.0` (MVP).
+3. Phase 6 (Enterprise SaaS): plans and billing, custom roles, per-organization AI provider settings, data
+   deletion requests, monitoring, compliance and an approved production deployment.
+
+---
+
 ## Phase 4 report: Prescriptions, discharge summaries, patient history (2026-11-28)
 
 Branch: `phase-4-prescription` (built on `phase-3-scribe`). Started at the owner's request while Phase 3

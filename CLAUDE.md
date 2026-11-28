@@ -102,6 +102,9 @@ uv run alembic revision --autogenerate -m "<message>"   # then review by hand; a
 uv run alembic check                                       # models and migrations must not drift
 uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run lint-imports
 uv run uvicorn app.main:app --reload --port 8010
+uv run python -m app.integrations.hl7_listener --connection <id> --organization <id> --port 2575  # HL7 ADT in
+# Test EHR (synthetic): HAPI FHIR on 8096, mock hospital REST API on 8097 (HAPI needs ~1.5 GB of memory)
+docker compose -f infra/compose/docker-compose.test-ehr.yml up -d && python infra/scripts/seed_test_ehr.py
 
 # Frontend (apps/web)
 pnpm install && pnpm dev              # http://localhost:3010, proxies /api/* to 127.0.0.1:8010

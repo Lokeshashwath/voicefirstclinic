@@ -234,27 +234,64 @@ Not built in Phase 4: the planned `/prescriptions/generate` one-shot endpoint (r
 dictated on the summary), dose-rule administration endpoints (rules are loaded with a cited source by the
 owner role), and drug-interaction checks (no licensed source configured: the check reports "unavailable").
 
-### Phase 5: Integrations
+### Phase 5: Integrations (as built)
+
+Connections are refused (`409`) in standalone mode. Credentials are write-only: responses show `has_credentials`
+only. Every call is audited with ids only. Design: ADR-0007 and ADR-0016.
+
+**Connections**
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
-| GET | `/integrations` | `integration:manage` | Connections + health |
-| POST | `/integrations` | `integration:manage` | Create a connection (credentials encrypted, never returned) |
-| GET/PUT/DELETE | `/integrations/{id}` | `integration:manage` | DELETE = disable |
-| POST | `/integrations/{id}/test` | `integration:manage` | Connectivity + auth + capability discovery |
-| GET | `/integrations/{id}/capabilities` | `integration:manage` | Discovered resources and interactions |
-| GET/PUT | `/integrations/{id}/mappings` | `integration:manage` | Field mappings (versioned) |
-| POST | `/integrations/{id}/mappings/validate` | `integration:manage` | Dry run against sample data |
-| POST | `/integrations/{id}/sync` | `sync:approve` | `{resource_type, resource_id}` → queue an approved document (rejects drafts) |
-| GET | `/integrations/{id}/jobs` | `integration:manage` | Filter by status |
-| POST | `/integrations/jobs/{job_id}/retry` · `/cancel` | `integration:manage` | |
-| GET | `/integrations/jobs/{job_id}/logs` | `integration:manage` | |
-| GET | `/integrations/{id}/patients/search` | `patient:read` | Search the external EHR (hybrid/integrated) |
-| POST | `/integrations/{id}/patients/import` | `patient:write` | Stage → link or create a local patient (duplicate check) |
-| GET | `/integrations/external-records` | `patient:read` | Staged inbound records awaiting review |
-| POST | `/integrations/external-records/{id}/link` · `/reject` | `patient:write` | |
-| GET | `/integrations/smart/launch` · `/smart/callback` | public (OAuth flow) | SMART App Launch |
-| POST | `/webhooks/inbound/{connection_id}` | HMAC signature | Inbound webhook receiver |
+| GET | `/integrations/connector-types` | `integration:manage` | Registered connector types, auth types, mapping transforms |
+| GET | `/integrations/summary` | `patient:read` | Mode, connections, queued, failed, action needed, patients to review |
+| GET | `/integrations/sources` | `patient:read` | Active connections that can import patients (patient search in hybrid/integrated) |
+| GET · POST | `/integrations/connections` | `integration:manage` | List with job counts (24 h / 7 d) · create `{name, connector_type, base_url, auth_type, credentials?, settings?, sync_policy?}` as `draft` |
+| GET · PATCH | `/integrations/connections/{id}` | `integration:manage` | Changing address, auth, credentials or settings returns an active connection to `draft` until re-tested |
+| POST | `/integrations/connections/{id}/test` | `integration:manage` | Reachability, authentication, version, then capability discovery; a pass activates it (`error` → `active` resumes queued jobs) |
+| POST | `/integrations/connections/{id}/pause` · `/resume` | `integration:manage` | |
+| GET · PUT | `/integrations/connections/{id}/mappings` | `integration:manage` | PUT replaces the set as a new version (old rows kept inactive); unknown transforms `400` |
+| POST | `/integrations/connections/{id}/mappings/dry-run` | `integration:manage` | `{resource_type, direction, sample, mappings?}` → `{ok, output, errors}` (errors name fields, never values) |
+
+`connector_type`: `fhir_r4`, `rest`, `webhook`, `hl7v2`. `auth_type`: `none`, `basic`, `bearer`,
+`oauth2_client_credentials`, `smart_backend_services`, `smart_app_launch` (FHIR, launch-only), `hmac` (webhooks).
+`sync_policy`: per `clinical_note` / `prescription` / `discharge_summary`: `manual` or `auto_on_approval`.
+
+**Sync (outbox)**
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| POST | `/integrations/connections/{id}/sync` | `sync:approve` | `{resource_type, resource_id}` → `202` job. Approved documents only; the same version returns the same job |
+| GET | `/integrations/jobs?connection_id&status&resource_type&resource_id` | `integration:manage` | `status`: a job status, or `queued` / `failed` |
+| GET | `/integrations/jobs/{id}` | `integration:manage` | With per-attempt logs (outcome, HTTP status, code, duration) and `action_hint` |
+| POST | `/integrations/jobs/{id}/retry` · `/cancel` | `sync:approve` | Retry resets attempts and makes it due now |
+| GET | `/integrations/sync-status?resource_type&resource_id` | `patient:read` | Jobs for one document (the badge) |
+
+Job statuses: `pending`, `in_progress`, `succeeded`, `failed_retryable`, `failed_permanent`, `cancelled`.
+Error codes: `transient`, `rate_limited` (retried with backoff 1 m, 5 m, 15 m, 1 h, 6 h, up to 10 attempts),
+`auth` (connection set to `error`; attempt not counted), `validation`, `unsupported`, `conflict`, `not_found`,
+`not_syncable` (permanent, with an action hint).
+
+**Inbound (staged, never automatic)**
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| POST | `/integrations/connections/{id}/patients/search` | `patient:read` | `{family_name?, given_name?, birth_date?, identifier_system?, identifier_value?}` → EHR patients with `linked_patient_id` and local duplicate candidates |
+| POST | `/integrations/connections/{id}/patients/stage` | `patient:write` | `{external_patient_id, include[]}` → staged patient + facts; `rejected` counts invalid resources |
+| GET | `/integrations/staged?status&connection_id` · `/integrations/staged/{id}` | `patient:read` | Queue · detail with facts and local matches |
+| POST | `/integrations/staged/{id}/link` | `patient:write` | `{action: link\|create, patient_id?, confirm_not_duplicate, import_record_ids[]}`: only the selected allergies, conditions and medications are added, labelled `source: ehr`; duplicates on the record are skipped |
+| POST | `/integrations/staged/reject` | `patient:write` | `{record_ids[]}` |
+| POST | `/webhooks/inbound/{connection_id}` | HMAC signature | `X-Timestamp` (±5 min), `X-Signature: sha256=<HMAC(secret, "ts.body")>`; body `{event, data: {resource_type, external_id, resource, patient_external_id?}}` → staged (`202`); bad signature `401` |
+
+**SMART App Launch**
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| POST | `/integrations/smart/authorize` | `patient:read` | `{iss, launch?}` → `{authorize_url}` (PKCE S256; `iss` must be a launch connection) |
+| POST | `/integrations/smart/callback` | `patient:read` | `{code, state}` (single use, same user) → `{patient_id?, staged_record_id?, external_patient_id, …}` |
+
+Web routes: `/smart/launch?iss&launch` and `/smart/callback?code&state` (the redirect URI). HL7 v2 ADT arrives
+through the MLLP listener process (`python -m app.integrations.hl7_listener`), not the HTTP API.
 
 ### Phase 6: Enterprise
 
