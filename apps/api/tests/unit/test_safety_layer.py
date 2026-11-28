@@ -86,6 +86,11 @@ def test_mask_and_unmask_round_trip() -> None:
     assert unmask_drug_names("[DRUG_2] ಮತ್ತು [ DRUG_1 ]", masked.names) == "Paracetamol ಮತ್ತು amoxicillin"
 
 
+def test_unmask_accepts_placeholders_the_translator_translated() -> None:
+    assert unmask_drug_names("[औषधम्_1] 500 मि.ग्रा.", ["Metformin"]) == "Metformin 500 मि.ग्रा."
+    assert unmask_drug_names("[ड्रग_1] लैओ", ["Amoxicillin"]) == "Amoxicillin लैओ"
+
+
 def test_unmask_rejects_lost_or_invented_placeholders() -> None:
     assert unmask_drug_names("only [DRUG_1]", ["a", "b"]) is None
     assert unmask_drug_names("[DRUG_1] [DRUG_3]", ["a"]) is None
@@ -120,17 +125,17 @@ async def test_translation_falls_back_to_plain_text_when_placeholder_is_damaged(
 def test_digits_are_normalized_in_every_supported_script() -> None:
     from app.ai.safety.terms import normalize_digits
 
-    samples = ["६५०", "৬৫০", "੬੫੦", "૬૫૦", "୬୫୦", "௬௫௦", "౬౫౦", "೬೫೦", "൬൫൦"]
+    samples = ["६५०", "৬৫০", "੬੫੦", "૬૫૦", "୬୫୦", "௬௫௦", "౬౫౦", "೬೫೦", "൬൫൦", "٦٥٠", "۶۵۰", "᱖᱕᱐", "꯶꯵꯰"]
     assert [normalize_digits(s) for s in samples] == ["650"] * len(samples)
 
 
 def test_every_language_has_a_name_voice_and_consent_draft() -> None:
     from app.ai.adapters.sarvam.client import from_sarvam, get_sarvam_settings, to_sarvam
-    from app.core.languages import LANGUAGE_CODES, LANGUAGE_NAMES
+    from app.core.languages import LANGUAGE_CODES, LANGUAGE_NAMES, VOICE_LANGUAGES
     from app.modules.consent.service import CONSENT_NOTICES
 
     for code in LANGUAGE_CODES:
         assert code in LANGUAGE_NAMES and code in CONSENT_NOTICES
-        assert get_sarvam_settings().tts_voices.get(code), code
+        assert bool(get_sarvam_settings().tts_voices.get(code)) == (code in VOICE_LANGUAGES), code
         assert from_sarvam(to_sarvam(code)) == code
     assert to_sarvam("or") == "od-IN" and from_sarvam("od-IN") == "or"

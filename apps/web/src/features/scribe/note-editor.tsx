@@ -290,7 +290,7 @@ export function NoteEditor({ noteId, onSelectSources }: {
                           <button type="button" className="text-left text-sm"
                             onClick={() => onSelectSources(item.source_segment_ids ?? [])}
                             title={item.source_segment_ids?.length ? "Show where this was said" : "Entered by the doctor"}>
-                            {item.text}
+                            <span dir="auto">{item.text}</span>
                             <span className="mt-0.5 flex flex-wrap gap-1">
                               <ProvenanceChip provenance={item.provenance} />
                               {item.ai_generated && !item.edited_by_doctor ? <Badge variant="outline" className="text-[10px]">AI-drafted</Badge> : null}

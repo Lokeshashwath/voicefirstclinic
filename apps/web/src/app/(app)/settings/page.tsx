@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { LanguageOptions } from "@/components/language-options";
 import { Field } from "@/components/form/field";
 import { ErrorState, PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -17,7 +18,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { languageOptionLabel, LANGUAGES } from "@/lib/languages";
 
 const ROLE_OPTIONS = [
   { key: "doctor", label: "Doctor" },
@@ -82,7 +82,7 @@ function OrganizationSettings({ canEdit }: { canEdit: boolean }) {
             </Field>
             <Field id="org-lang" label="Default language">
               <NativeSelect id="org-lang" name="default_language" defaultValue={o.default_language}>
-                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
+                <LanguageOptions />
               </NativeSelect>
             </Field>
             <Field id="org-audio" label="Audio retention (days)"

@@ -61,3 +61,15 @@ describe("wsUrl", () => {
     expect(wsUrl("/api/v1/ws/translation/x?ticket=y")).toBe(`ws://${window.location.host}/api/v1/ws/translation/x?ticket=y`);
   });
 });
+
+describe("text-only languages", () => {
+  it("shows a text-only note and right-to-left text instead of a replay button", () => {
+    renderTurn({
+      translation: { ...translation, id: "tr-ur", target_language: "ur", translated_text: "کھانسی ہے؟", warnings: [] },
+      audioUrl: null,
+    });
+    expect(screen.getByTestId("text-only")).toHaveTextContent("no spoken playback in Urdu");
+    expect(screen.getByTestId("translated-text")).toHaveAttribute("dir", "rtl");
+    expect(screen.queryByRole("button", { name: /Replay/ })).toBeNull();
+  });
+});

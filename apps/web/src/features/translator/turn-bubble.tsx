@@ -7,10 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
+import { hasVoice, shortLanguage, textDir } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import type { SpeakerRole, Transcript, Translation } from "@/lib/ws/translation-socket";
 
-import { shortLanguage } from "./languages";
 
 export interface TurnView {
   key: string;
@@ -107,7 +107,7 @@ export function TurnBubble({
         ) : null}
 
         {t ? (
-          <p className="text-sm" lang={t.language} data-testid="original-text">
+          <p className="text-sm" lang={t.language} dir={textDir(t.language)} data-testid="original-text">
             {t.corrected_text ?? t.text}
           </p>
         ) : null}
@@ -134,14 +134,15 @@ export function TurnBubble({
                 </div>
               </div>
             ) : (
-              <p className="text-base font-medium" lang={tr.target_language} data-testid="translated-text">
+              <p className="text-base font-medium" lang={tr.target_language} dir={textDir(tr.target_language)}
+                data-testid="translated-text">
                 {tr.corrected_text ?? tr.translated_text}
               </p>
             )}
             {tr.corrected_text && !editing ? (
               <details className="mt-1 text-xs text-muted-foreground">
                 <summary>Corrected by doctor · show machine translation</summary>
-                <p lang={tr.target_language}>{tr.translated_text}</p>
+                <p lang={tr.target_language} dir={textDir(tr.target_language)}>{tr.translated_text}</p>
               </details>
             ) : null}
 
@@ -174,6 +175,10 @@ export function TurnBubble({
                   <Button size="sm" variant="ghost" onClick={() => onReplay(turn.audioUrl!)}>
                     <Volume2 aria-hidden="true" /> Replay
                   </Button>
+                ) : !hasVoice(tr.target_language) ? (
+                  <Badge variant="outline" className="h-8" data-testid="text-only">
+                    Text only: no spoken playback in {shortLanguage(tr.target_language)}. Show or read this out.
+                  </Badge>
                 ) : null}
                 <Button size="sm" variant="ghost" onClick={() => {
                   setDraft(tr.corrected_text ?? tr.translated_text);

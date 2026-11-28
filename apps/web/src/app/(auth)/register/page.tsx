@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
+import { LanguageOptions } from "@/components/language-options";
 import { describedBy, Field } from "@/components/form/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api, errorMessage, fieldErrors, unwrap } from "@/lib/api/client";
 import { PASSWORD_MIN, registerSchema } from "@/lib/validation";
-import { languageOptionLabel, LANGUAGES } from "@/lib/languages";
 
 type Values = z.infer<typeof registerSchema>;
 
@@ -115,7 +115,7 @@ export default function RegisterPage() {
             </Field>
             <Field id="preferred_language" label="Your language">
               <NativeSelect {...reg("preferred_language")}>
-                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
+                <LanguageOptions />
               </NativeSelect>
             </Field>
           </div>

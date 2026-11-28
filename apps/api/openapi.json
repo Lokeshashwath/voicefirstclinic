@@ -4425,7 +4425,19 @@
          "or",
          "pa",
          "ta",
-         "te"
+         "te",
+         "as",
+         "brx",
+         "doi",
+         "kok",
+         "ks",
+         "mai",
+         "mni",
+         "ne",
+         "sa",
+         "sat",
+         "sd",
+         "ur"
         ]
        },
        {
@@ -4770,7 +4782,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Language Presented"
      },
@@ -4853,7 +4877,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Language Presented"
      },
@@ -4898,7 +4934,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Doctor Language",
       "default": "en"
@@ -4916,7 +4964,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Patient Language",
       "default": "en"
@@ -5619,8 +5679,23 @@
       "title": "Mt"
      },
      "tts": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Tts"
+     },
+     "voice": {
+      "type": "boolean",
+      "title": "Voice"
+     },
+     "rtl": {
+      "type": "boolean",
+      "title": "Rtl"
      },
      "is_mock": {
       "type": "boolean",
@@ -5635,6 +5710,8 @@
      "asr",
      "mt",
      "tts",
+     "voice",
+     "rtl",
      "is_mock"
     ],
     "title": "LanguageCoverage"
@@ -6351,7 +6428,19 @@
          "or",
          "pa",
          "ta",
-         "te"
+         "te",
+         "as",
+         "brx",
+         "doi",
+         "kok",
+         "ks",
+         "mai",
+         "mni",
+         "ne",
+         "sa",
+         "sat",
+         "sd",
+         "ur"
         ]
        },
        {
@@ -6561,7 +6650,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Preferred Language",
       "default": "en"
@@ -6959,7 +7060,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Preferred Language",
       "default": "en"
@@ -7085,7 +7198,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Preferred Language",
       "default": "en"
@@ -7248,7 +7373,19 @@
        "or",
        "pa",
        "ta",
-       "te"
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
       ],
       "title": "Doctor Language",
       "default": "en"
@@ -7268,7 +7405,19 @@
          "or",
          "pa",
          "ta",
-         "te"
+         "te",
+         "as",
+         "brx",
+         "doi",
+         "kok",
+         "ks",
+         "mai",
+         "mni",
+         "ne",
+         "sa",
+         "sat",
+         "sd",
+         "ur"
         ]
        },
        {
@@ -7422,7 +7571,19 @@
          "or",
          "pa",
          "ta",
-         "te"
+         "te",
+         "as",
+         "brx",
+         "doi",
+         "kok",
+         "ks",
+         "mai",
+         "mni",
+         "ne",
+         "sa",
+         "sat",
+         "sd",
+         "ur"
         ]
        },
        {
@@ -7446,7 +7607,19 @@
          "or",
          "pa",
          "ta",
-         "te"
+         "te",
+         "as",
+         "brx",
+         "doi",
+         "kok",
+         "ks",
+         "mai",
+         "mni",
+         "ne",
+         "sa",
+         "sat",
+         "sd",
+         "ur"
         ]
        },
        {
@@ -7607,7 +7780,19 @@
          "or",
          "pa",
          "ta",
-         "te"
+         "te",
+         "as",
+         "brx",
+         "doi",
+         "kok",
+         "ks",
+         "mai",
+         "mni",
+         "ne",
+         "sa",
+         "sat",
+         "sd",
+         "ur"
         ]
        },
        {
@@ -7953,6 +8138,11 @@
        }
       ],
       "title": "Tts Error"
+     },
+     "text_only": {
+      "type": "boolean",
+      "title": "Text Only",
+      "default": false
      },
      "latency_ms": {
       "additionalProperties": {

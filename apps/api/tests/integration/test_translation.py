@@ -275,19 +275,11 @@ async def test_translation_is_tenant_isolated(doctor: Account, other_org_doctor:
 
 async def test_languages_and_consent_notice(doctor: Account) -> None:
     langs = (await doctor.client.get(f"{API}/languages", headers=doctor.headers)).json()
-    assert {lang["code"] for lang in langs} == {
-        "en",
-        "hi",
-        "bn",
-        "gu",
-        "kn",
-        "ml",
-        "mr",
-        "or",
-        "pa",
-        "ta",
-        "te",
-    }
+    from app.core.languages import LANGUAGE_CODES
+
+    assert {lang["code"] for lang in langs} == set(LANGUAGE_CODES)
+    urdu = next(lang for lang in langs if lang["code"] == "ur")
+    assert urdu["voice"] is False and urdu["tts"] is None and urdu["rtl"] is True
     odia = next(lang for lang in langs if lang["code"] == "or")
     assert odia["name"] == "Odia" and odia["native_name"] == "ଓଡ଼ିଆ"
     notices = {
@@ -296,9 +288,7 @@ async def test_languages_and_consent_notice(doctor: Account) -> None:
     }
     assert notices["en"]["reviewed"] is True
     assert notices["kn"]["reviewed"] is False  # draft translation, flagged until reviewed
-    assert all(
-        notices[code]["reviewed"] is False for code in ("bn", "gu", "ml", "mr", "or", "pa", "ta", "te")
-    )
+    assert all(n["reviewed"] is False for code, n in notices.items() if code != "en")
 
 
 async def test_receptionist_cannot_use_translator(doctor: Account) -> None:
@@ -307,3 +297,23 @@ async def test_receptionist_cannot_use_translator(doctor: Account) -> None:
     rec = await invite_and_activate(doctor, ["receptionist"])
     r = await rec.client.post(f"{API}/sessions", headers=rec.headers, json={"doctor_language": "en"})
     assert r.status_code == 403
+
+
+async def test_text_only_language_gets_text_and_no_audio(doctor: Account) -> None:
+    s = await _session(doctor, doctor_language="en", patient_language="ur")
+    await _consent(doctor, s["id"])
+    r = await doctor.client.post(
+        f"{API}/sessions/{s['id']}/text",
+        headers=doctor.headers,
+        json={"speaker_role": "doctor", "text": "Any cough?"},
+    )
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["text_only"] is True
+    assert out["audio_url"] is None and out["tts_error"] is None
+    assert out["translation"]["target_language"] == "ur"
+    audio = await doctor.client.get(
+        f"{API}/translations/{out['translation']['id']}/audio", headers=doctor.headers
+    )
+    assert audio.status_code == 404
+    assert "Urdu" in audio.json()["detail"]

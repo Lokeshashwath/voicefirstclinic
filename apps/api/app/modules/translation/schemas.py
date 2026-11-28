@@ -120,6 +120,7 @@ class TurnOut(BaseModel):
     translation: TranslationOut | None
     audio_url: str | None = None
     tts_error: str | None = None
+    text_only: bool = False  # the listener's language has no spoken playback; show the text
     latency_ms: dict[str, int] = {}
 
 
@@ -145,5 +146,7 @@ class LanguageCoverage(BaseModel):
     native_name: str
     asr: str
     mt: str
-    tts: str
+    tts: str | None  # None: text only, no spoken playback in this language
+    voice: bool
+    rtl: bool
     is_mock: bool

@@ -12,7 +12,7 @@ from app.ai.registry import get_provider, get_routing
 from app.core.config import get_settings
 from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError
-from app.core.languages import LANGUAGE_NAMES, Language
+from app.core.languages import LANGUAGE_NAMES, RTL_LANGUAGES, Language, has_voice
 from app.core.redis import get_redis
 from app.modules.audit.service import audit
 from app.modules.consent import service as consent
@@ -64,7 +64,11 @@ async def languages(_: Translator) -> list[LanguageCoverage]:
         names = LANGUAGE_NAMES.get(code, (code, code))
         providers = {cap: routing.routes[cap].chain(code)[0] for cap in (Capability.ASR, Capability.TTS)}
         mt = routing.routes[Capability.MT].default
-        is_mock = any(get_provider(c, n).is_mock for c, n in [*providers.items(), (Capability.MT, mt)])
+        voice = has_voice(code)
+        used = [(Capability.ASR, providers[Capability.ASR]), (Capability.MT, mt)]
+        if voice:
+            used.append((Capability.TTS, providers[Capability.TTS]))
+        is_mock = any(get_provider(c, n).is_mock for c, n in used)
         out.append(
             LanguageCoverage(
                 code=code,
@@ -72,7 +76,9 @@ async def languages(_: Translator) -> list[LanguageCoverage]:
                 native_name=names[1],
                 asr=providers[Capability.ASR],
                 mt=mt,
-                tts=providers[Capability.TTS],
+                tts=providers[Capability.TTS] if voice else None,
+                voice=voice,
+                rtl=code in RTL_LANGUAGES,
                 is_mock=is_mock,
             )
         )

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { LanguageOptions } from "@/components/language-options";
 import { Field } from "@/components/form/field";
 import { ErrorState, PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -15,7 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { languageName, languageOptionLabel, LANGUAGES, type LanguageCode } from "@/features/translator/languages";
+import { languageName, type LanguageCode } from "@/features/translator/languages";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 
 export default function TranslatorPage() {
@@ -54,14 +55,14 @@ export default function TranslatorPage() {
           <Field id="doctor-language" label="Doctor speaks">
             <NativeSelect id="doctor-language" value={doctorLanguage}
               onChange={(e) => setDoctorLanguage(e.target.value as LanguageCode)}>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
+              <LanguageOptions />
             </NativeSelect>
           </Field>
           <Field id="patient-language" label="Patient speaks">
             <NativeSelect id="patient-language" value={patientLanguage}
               onChange={(e) => setPatientLanguage(e.target.value as "auto" | LanguageCode)}>
               <option value="auto">Auto-detect</option>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
+              <LanguageOptions />
             </NativeSelect>
           </Field>
           <Button size="lg" onClick={() => create.mutate()} disabled={create.isPending}>
@@ -73,7 +74,7 @@ export default function TranslatorPage() {
           {coverage.data ? (
             <p className="text-xs text-muted-foreground sm:col-span-3">
               Speech and translation by:{" "}
-              {[...new Set(coverage.data.flatMap((c) => [c.asr, c.mt, c.tts]))].join(", ")}
+              {[...new Set(coverage.data.flatMap((c) => [c.asr, c.mt, c.tts]).filter(Boolean))].join(", ")}
               {coverage.data.some((c) => c.is_mock) ? " (development mocks, not real AI)" : ""}
             </p>
           ) : null}

@@ -48,7 +48,7 @@ os.environ.update(
         "AI_TTS_PROVIDER": "mock",
         "AI_LLM_PROVIDER": "mock",
         "AI_EXTRACTION_PROVIDER": "mock",
-        "SUPPORTED_LANGUAGES": "en,hi,bn,gu,kn,ml,mr,or,pa,ta,te",
+        "SUPPORTED_LANGUAGES": "en,hi,bn,gu,kn,ml,mr,or,pa,ta,te,as,brx,doi,kok,ks,mai,mni,ne,sa,sat,sd,ur",
         "LOG_LEVEL": "INFO",
     }
 )

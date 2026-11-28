@@ -17,6 +17,7 @@ from collections.abc import AsyncIterator
 
 from app.ai.adapters.sarvam import client
 from app.ai.adapters.sarvam.client import (
+    FULL_LANGUAGES,
     PROVIDER,
     SUPPORTED_LANGUAGES,
     from_sarvam,
@@ -170,7 +171,7 @@ class SarvamASR(_SarvamBase):
 
 @register_adapter(Capability.LANGID, PROVIDER)
 class SarvamLanguageId(_SarvamBase):
-    capabilities = ProviderCapabilities(languages=SUPPORTED_LANGUAGES, extras={"confidence": False})
+    capabilities = ProviderCapabilities(languages=FULL_LANGUAGES, extras={"confidence": False})
 
     async def detect_text(self, text: str, candidates: list[LanguageCode]) -> LanguageIdResult:
         body = await client.post("/text-lid", json={"input": text[:1000]})
@@ -209,7 +210,11 @@ class SarvamTranslation(_SarvamBase):
             return TranslationResult(
                 meta=_meta(None), text=text, source=source, target=target, confidence=1.0
             )
-        limit = MAX_MT_CHARS if s.mt_model.startswith("mayura") else 2000
+        # mayura:v1 covers 11 languages; any other pair goes to the wider sarvam-translate model.
+        model = s.mt_model
+        if model.startswith("mayura") and not (source in FULL_LANGUAGES and target in FULL_LANGUAGES):
+            model = s.mt_wide_model
+        limit = MAX_MT_CHARS if model.startswith("mayura") else 2000
         out: list[str] = []
         request_id: str | None = None
         for chunk in split_text(text, limit):
@@ -217,8 +222,8 @@ class SarvamTranslation(_SarvamBase):
                 "input": chunk,
                 "source_language_code": to_sarvam(source),
                 "target_language_code": to_sarvam(target),
-                "model": s.mt_model,
-                "mode": s.mt_mode if s.mt_model.startswith("mayura") else "formal",
+                "model": model,
+                "mode": s.mt_mode if model.startswith("mayura") else "formal",
                 # Keep 0-9 digits so dose/number fidelity checks compare like with like.
                 "numerals_format": "international",
             }
@@ -227,7 +232,7 @@ class SarvamTranslation(_SarvamBase):
             request_id = request_id or body.get("request_id")
         translated = " ".join(o for o in out if o)
         return TranslationResult(
-            meta=_meta(s.mt_model, request_id),
+            meta=_meta(model, request_id),
             text=translated,
             source=source,
             target=target,
@@ -238,7 +243,7 @@ class SarvamTranslation(_SarvamBase):
 
 @register_adapter(Capability.TTS, PROVIDER)
 class SarvamTTS(_SarvamBase):
-    capabilities = ProviderCapabilities(languages=SUPPORTED_LANGUAGES, extras={"ssml": False})
+    capabilities = ProviderCapabilities(languages=FULL_LANGUAGES, extras={"ssml": False})
 
     async def synthesize(
         self, text: str, language: LanguageCode, voice: VoiceSpec, encoding: AudioEncoding

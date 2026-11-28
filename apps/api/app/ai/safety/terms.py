@@ -26,6 +26,10 @@ _ZEROS = {
     "Telugu": 0x0C66,
     "Kannada": 0x0CE6,
     "Malayalam": 0x0D66,
+    "Arabic-Indic": 0x0660,
+    "Extended Arabic-Indic (Urdu, Kashmiri)": 0x06F0,
+    "Ol Chiki (Santali)": 0x1C50,
+    "Meetei Mayek (Manipuri)": 0xABF0,
 }
 _DIGIT_MAP = {zero + i: str(i) for zero in _ZEROS.values() for i in range(10)}
 

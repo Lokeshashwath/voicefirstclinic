@@ -88,3 +88,16 @@ describe("patient payload mapping", () => {
     expect(body.address?.pincode).toBe("570001");
   });
 });
+
+describe("languages", () => {
+  it("has 11 voice and 12 text-only languages with unique codes", async () => {
+    const { LANGUAGES, VOICE_LANGUAGES, TEXT_ONLY_LANGUAGES, hasVoice, textDir } = await import("@/lib/languages");
+    expect(VOICE_LANGUAGES).toHaveLength(11);
+    expect(TEXT_ONLY_LANGUAGES).toHaveLength(12);
+    expect(new Set(LANGUAGES.map((l) => l.code)).size).toBe(23);
+    expect(hasVoice("kn")).toBe(true);
+    expect(hasVoice("ur")).toBe(false);
+    expect(textDir("ur")).toBe("rtl");
+    expect(textDir("hi")).toBe("ltr");
+  });
+});

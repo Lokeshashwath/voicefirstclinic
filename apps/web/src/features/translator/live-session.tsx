@@ -5,6 +5,7 @@ import { Mic, MicOff, Pause, Play, Send, Square, Volume2, VolumeX } from "lucide
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { LanguageOptions } from "@/components/language-options";
 import { ErrorState } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { type ServerMessage, type SpeakerRole, TranslationSocket } from "@/lib/ws/translation-socket";
 
 import { ConsentPanel } from "./consent-panel";
-import { languageOptionLabel, LANGUAGES, type LanguageCode } from "./languages";
+import { type LanguageCode } from "./languages";
 import { type TurnView, TurnBubble } from "./turn-bubble";
 import { useAudioQueue } from "./use-audio-queue";
 
@@ -294,7 +295,7 @@ export function Conversation({
             Doctor speaks
             <NativeSelect value={session.doctor_language} disabled={ended}
               onChange={(e) => void updateLanguages({ doctor_language: e.target.value as LanguageCode })}>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+              <LanguageOptions native={false} />
             </NativeSelect>
           </label>
           <label className="grid gap-1 text-xs font-medium">
@@ -303,7 +304,7 @@ export function Conversation({
               onChange={(e) => void updateLanguages(
                 e.target.value === "auto" ? { auto_detect: true } : { patient_language: e.target.value as LanguageCode })}>
               <option value="auto">Auto-detect</option>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
+              <LanguageOptions />
             </NativeSelect>
           </label>
             </>

@@ -118,3 +118,20 @@ def test_text_and_audio_splitting() -> None:
     chunks = split_text(long, 1000)
     assert all(len(c) <= 1000 for c in chunks) and "".join(chunks).replace(" ", "") == long.replace(" ", "")
     assert len(split_pcm16(b"\x00" * 16000 * 2 * 26, 16000)) == 2
+
+
+async def test_text_only_language_pairs_use_the_wide_translation_model() -> None:
+    with fake_sarvam(translations={"I have fever": "مجھے بخار ہے"}) as fake:
+        result = await SarvamTranslation().translate("I have fever", "en", "ur", None)
+    payload = json.loads(fake.requests[0].content)
+    assert payload["model"] == "sarvam-translate:v1"
+    assert payload["target_language_code"] == "ur-IN"
+    assert payload["mode"] == "formal"  # the only mode sarvam-translate supports
+    assert result.meta.model == "sarvam-translate:v1"
+    assert result.text == "مجھے بخار ہے"
+
+
+def test_capability_language_lists_match_sarvam_coverage() -> None:
+    assert "ur" in SarvamASR.capabilities.languages and "sat" in SarvamTranslation.capabilities.languages
+    assert "ur" not in SarvamTTS.capabilities.languages
+    assert "ur" not in SarvamLanguageId.capabilities.languages

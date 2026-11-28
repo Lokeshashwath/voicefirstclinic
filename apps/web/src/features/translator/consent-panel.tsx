@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
+import { LanguageOptions } from "@/components/language-options";
 import { Field } from "@/components/form/field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 
-import { LANGUAGES, type LanguageCode } from "./languages";
+import { NativeSelect } from "@/components/ui/native-select";
+import { textDir } from "@/lib/languages";
+
+import { type LanguageCode } from "./languages";
 
 /** Shown before any recording: the notice in the patient's language, and an explicit yes/no. */
 type ConsentResult = { consent_missing: string[] };
@@ -50,16 +54,15 @@ export function ConsentPanel({
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <div role="radiogroup" aria-label="Notice language" className="flex flex-wrap gap-2">
-          {LANGUAGES.map((l) => (
-            <Button key={l.code} size="sm" role="radio" aria-checked={language === l.code}
-              variant={language === l.code ? "default" : "outline"} onClick={() => setLanguage(l.code)}>
-              {l.native}
-            </Button>
-          ))}
-        </div>
+        <Field id="consent-language" label="Notice language">
+          <NativeSelect id="consent-language" value={language} className="max-w-xs"
+            onChange={(e) => setLanguage(e.target.value as LanguageCode)}>
+            <LanguageOptions />
+          </NativeSelect>
+        </Field>
         {notice ? (
-          <blockquote className="rounded-lg border bg-muted p-4 text-base leading-relaxed" lang={language}>
+          <blockquote className="rounded-lg border bg-muted p-4 text-base leading-relaxed" lang={language}
+            dir={textDir(language)}>
             {notice.text}
             {!notice.reviewed ? (
               <Badge variant="outline" className="mt-2 block w-fit">Draft translation, pending professional review</Badge>

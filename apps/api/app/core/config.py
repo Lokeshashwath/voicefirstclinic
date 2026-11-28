@@ -16,6 +16,8 @@ from typing import Literal
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.languages import LANGUAGE_CODES
+
 AppEnv = Literal["development", "test", "staging", "production"]
 
 _INSECURE_SECRETS = {"", "dev-only-change-me", "change-me"}
@@ -74,7 +76,7 @@ class Settings(BaseSettings):
     job_runner: Literal["celery", "inline"] = "celery"
 
     # Product
-    supported_languages: str = "en,hi,bn,gu,kn,ml,mr,or,pa,ta,te"
+    supported_languages: str = ",".join(LANGUAGE_CODES)
     ai_allow_mock: bool = True
     # Second MT call (target -> source) used to estimate translation confidence. Doubles MT cost.
     translation_back_translation: bool = True

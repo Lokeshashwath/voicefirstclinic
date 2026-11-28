@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { LanguageOptions } from "@/components/language-options";
 import { describedBy, Field } from "@/components/form/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { api, ApiError, errorMessage, fieldErrors, unwrap, type Schemas } from "@/lib/api/client";
 import { patientFormSchema, type PatientFormValues } from "@/lib/validation";
-import { languageOptionLabel, LANGUAGES } from "@/lib/languages";
 
 import { DuplicateWarning } from "./duplicate-warning";
 import { EMPTY_PATIENT_FORM, toPatientPayload } from "./mapping";
@@ -173,7 +173,7 @@ export function PatientForm({ mode, patientId, initial, onSaved, onCancel }: Pro
           </Field>
           <Field id="preferred_language" label="Preferred language">
             <NativeSelect {...reg("preferred_language")}>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
+              <LanguageOptions />
             </NativeSelect>
           </Field>
           {mode === "create" ? (

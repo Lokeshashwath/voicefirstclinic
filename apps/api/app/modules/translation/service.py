@@ -30,6 +30,7 @@ from app.core.config import get_settings
 from app.core.crypto import decrypt_bytes, encrypt_bytes
 from app.core.db import utcnow
 from app.core.errors import AppError, Conflict, NotFound, ProviderUnavailable
+from app.core.languages import has_voice, language_name
 from app.core.redis import get_redis
 from app.core.tenancy import TenantRepository
 from app.modules.consent import service as consent
@@ -172,6 +173,8 @@ def _provider_error(exc: ProviderError, what: str) -> AppError:
     log.warning("translation_provider_failure", stage=what, kind=exc.kind, provider=exc.provider)
     if exc.kind in ("transient", "rate_limited", "auth"):
         return ProviderUnavailable(f"The {what} service is temporarily unavailable. Please try again.")
+    if what == "language detection":
+        return AppError("The language could not be detected. Select the patient's language manually.")
     return AppError(f"The {what} service could not process this input.")
 
 
@@ -359,19 +362,22 @@ async def process_turn(
     session.add(translation_row)
     await session.flush()
 
-    # 5. Speech for the listener (failure here never loses the text)
-    try:
-        await timer.run("tts", synthesize_and_cache(session, ts, user_id, translation_row))
-        audio_url = audio_url_for(translation_row.id)
-    except (ProviderError, RedisError) as exc:
-        tts_error = "Spoken translation is unavailable right now; the text translation is shown."
-        log.warning("tts_failed", error_type=type(exc).__name__)
+    # 5. Speech for the listener (failure here never loses the text). Text-only languages have no voice.
+    text_only = not has_voice(target)
+    if not text_only:
+        try:
+            await timer.run("tts", synthesize_and_cache(session, ts, user_id, translation_row))
+            audio_url = audio_url_for(translation_row.id)
+        except (ProviderError, RedisError) as exc:
+            tts_error = "Spoken translation is unavailable right now; the text translation is shown."
+            log.warning("tts_failed", error_type=type(exc).__name__)
 
     return TurnOut(
         transcript=transcript_out(transcript),
         translation=translation_out(translation_row),
         audio_url=audio_url,
         tts_error=tts_error,
+        text_only=text_only,
         latency_ms=timer.marks,
     )
 
@@ -417,6 +423,8 @@ async def get_audio(
         )
     ).scalar_one()
     ts = await get_session(session, org_id, ts_id)  # type: ignore[arg-type]
+    if not has_voice(translation.target_language):
+        raise NotFound(f"Spoken playback is not available in {language_name(translation.target_language)}.")
     try:
         return await synthesize_and_cache(session, ts, user_id, translation)
     except ProviderError as exc:

@@ -31,8 +31,23 @@ _TO_SARVAM = {
     "gu": "gu-IN",
     "pa": "pa-IN",
     "or": "od-IN",  # Sarvam uses "od" for Odia; ISO 639-1 is "or"
+    # Speech-to-text and sarvam-translate:v1 only (no TTS, no text-lid, not mayura:v1)
+    "as": "as-IN",
+    "brx": "brx-IN",
+    "doi": "doi-IN",
+    "kok": "kok-IN",
+    "ks": "ks-IN",
+    "mai": "mai-IN",
+    "mni": "mni-IN",
+    "ne": "ne-IN",
+    "sa": "sa-IN",
+    "sat": "sat-IN",
+    "sd": "sd-IN",
+    "ur": "ur-IN",
 }
-SUPPORTED_LANGUAGES = sorted(_TO_SARVAM)
+SUPPORTED_LANGUAGES = sorted(_TO_SARVAM)  # speech-to-text (saaras) and sarvam-translate:v1
+# The 11 languages Sarvam covers on every capability: text-lid, mayura:v1 and bulbul TTS.
+FULL_LANGUAGES = sorted(["en", "hi", "bn", "gu", "kn", "ml", "mr", "or", "pa", "ta", "te"])
 
 
 def to_sarvam(lang: str) -> str:
@@ -64,6 +79,8 @@ class SarvamSettings(BaseSettings):
     # formal | modern-colloquial | classic-colloquial | code-mixed (mayura:v1).
     # Formal is the safest clinical default.
     mt_mode: str = "formal"
+    # Used when either language is outside mayura:v1's 11 (it covers all 22 Indic languages + English).
+    mt_wide_model: str = "sarvam-translate:v1"
     tts_model: str = "bulbul:v4-flash"
     tts_codec: str = "mp3"
     tts_sample_rate: int = 24000

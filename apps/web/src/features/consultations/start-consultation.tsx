@@ -5,6 +5,7 @@ import { Stethoscope } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { LanguageOptions } from "@/components/language-options";
 import { Field } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { isLanguageCode, languageOptionLabel, LANGUAGES, type LanguageCode } from "@/lib/languages";
+import { isLanguageCode, type LanguageCode } from "@/lib/languages";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 
 
@@ -48,12 +49,12 @@ export function StartConsultationButton({ patientId, patientLanguage }: { patien
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="c-doctor-lang" label="Doctor speaks">
               <NativeSelect id="c-doctor-lang" value={doctorLanguage} onChange={(e) => setDoctorLanguage(e.target.value as LanguageCode)}>
-                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+                <LanguageOptions native={false} />
               </NativeSelect>
             </Field>
             <Field id="c-patient-lang" label="Patient speaks">
               <NativeSelect id="c-patient-lang" value={patientLang} onChange={(e) => setPatientLang(e.target.value as LanguageCode)}>
-                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageOptionLabel(l)}</option>)}
+                <LanguageOptions />
               </NativeSelect>
             </Field>
             <Field id="c-reason" label="Reason for visit" hint="Optional" className="sm:col-span-2">

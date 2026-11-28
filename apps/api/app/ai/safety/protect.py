@@ -16,7 +16,8 @@ from app.ai.interfaces.common import LanguageCode
 from app.ai.interfaces.text import TranslationProvider, TranslationResult
 from app.ai.safety.terms import DRUG_PATTERN
 
-_PLACEHOLDER = re.compile(r"\[\s*DRUG[_ ]?(\d+)\s*\]", re.IGNORECASE)
+# Also accepts a placeholder whose word the translator translated, e.g. [औषधम्_1] or [ड्रग_1].
+_PLACEHOLDER = re.compile(r"\[\s*(?:DRUG[_ ]?|[^\[\]\s\d]{1,24}_)(\d+)\s*\]", re.IGNORECASE)
 
 
 @dataclass(frozen=True)

@@ -11,6 +11,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `SUPPORTED_LANGUAGES` selects which a deployment enables (default: all 11).
 - Sarvam voice per language; digit normalization for every Indic script; Noto fonts for all scripts in PDFs.
 - Consent notices for the 8 new languages, machine-drafted and marked unreviewed (`consent/notices.json`).
+- Text-only tier, 12 languages: Assamese, Bodo, Dogri, Konkani, Kashmiri, Maithili, Manipuri, Nepali,
+  Sanskrit, Santali, Sindhi, Urdu. Speech or text in and translation (Sarvam `sarvam-translate:v1`, picked
+  per language pair); no spoken playback (turns return `text_only: true`, audio endpoint 404) and no text
+  language ID (the language must be selected). Right-to-left display for Urdu and Kashmiri; fonts for
+  Arabic, Meetei Mayek and Ol Chiki scripts in PDFs; digits in those scripts normalised; consent drafts
+  for all 12, unreviewed. Language dropdowns group "Voice and text" and "Text only".
+- Medicine-name placeholders are restored even when the translator translates the placeholder word.
 
 ### Changed
 - Medicine names are protected through machine translation (placeholders in, original spelling out).
