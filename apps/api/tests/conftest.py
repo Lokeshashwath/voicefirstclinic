@@ -38,6 +38,9 @@ os.environ.update(
         "ALLOWED_ORIGINS": "http://testserver",
         "COOKIE_SECURE": "false",
         "AI_ALLOW_MOCK": "true",
+        # Never let the suite reach a real vendor with the developer's keys from .env (billed calls).
+        "SARVAM_API_KEY": "",
+        "ANTHROPIC_API_KEY": "",
         "LOG_LEVEL": "INFO",
     }
 )

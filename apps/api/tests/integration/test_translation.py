@@ -144,7 +144,9 @@ async def test_dose_mismatch_is_flagged_low(doctor: Account, sarvam_routing: Fak
     s = await _session(doctor, doctor_language="en", patient_language="kn")
     await _consent(doctor, s["id"])
     source = "Take Paracetamol 650 mg twice daily for 3 days"
-    sarvam_routing.translations = {source: "ಪ್ಯಾರಸಿಟಮಾಲ್ 65 mg ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ 3 ದಿನ ತೆಗೆದುಕೊಳ್ಳಿ"}
+    # Medicine names reach the translator as placeholders and come back in their original spelling.
+    masked = "Take [DRUG_1] 650 mg twice daily for 3 days"
+    sarvam_routing.translations = {masked: "[DRUG_1] 65 mg ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ 3 ದಿನ ತೆಗೆದುಕೊಳ್ಳಿ"}
     r = await doctor.client.post(
         f"{API}/sessions/{s['id']}/text",
         headers=doctor.headers,
@@ -156,6 +158,8 @@ async def test_dose_mismatch_is_flagged_low(doctor: Account, sarvam_routing: Fak
     assert "missing 650" in codes["numeric_mismatch"]["detail"]
     assert codes["numeric_mismatch"]["severity"] == "high"
     assert {"kind": "drug", "text": "Paracetamol"} in tr["protected_terms"]
+    assert tr["translated_text"].startswith("Paracetamol 65 mg")
+    assert "drug_name_unverified" not in codes
 
 
 async def test_provider_outage_is_a_clear_503(doctor: Account, sarvam_routing: FakeSarvam) -> None:

@@ -70,3 +70,48 @@ def test_confidence_bands() -> None:
     assert assess(source=same, back_translation=same, term_warnings=numeric).band == "low"
     low_lang = assess(source=same, back_translation=same, term_warnings=[], language_confidence=0.4)
     assert low_lang.band == "medium"
+
+
+# --- medicine-name protection through translation -------------------------------------------
+
+from app.ai.interfaces.common import ProviderMeta  # noqa: E402
+from app.ai.interfaces.text import TranslationResult  # noqa: E402
+from app.ai.safety.protect import mask_drug_names, translate_protecting_drugs, unmask_drug_names  # noqa: E402
+
+
+def test_mask_and_unmask_round_trip() -> None:
+    masked = mask_drug_names("Stop amoxicillin, start Paracetamol; amoxicillin caused a rash.")
+    assert masked.text == "Stop [DRUG_1], start [DRUG_2]; [DRUG_1] caused a rash."
+    assert masked.names == ["amoxicillin", "Paracetamol"]
+    assert unmask_drug_names("[DRUG_2] ಮತ್ತು [ DRUG_1 ]", masked.names) == "Paracetamol ಮತ್ತು amoxicillin"
+
+
+def test_unmask_rejects_lost_or_invented_placeholders() -> None:
+    assert unmask_drug_names("only [DRUG_1]", ["a", "b"]) is None
+    assert unmask_drug_names("[DRUG_1] [DRUG_3]", ["a"]) is None
+
+
+class _FakeMT:
+    def __init__(self, transform: object) -> None:
+        self.calls: list[str] = []
+        self.transform = transform
+
+    async def translate(self, text: str, source: str, target: str, glossary: object) -> TranslationResult:
+        self.calls.append(text)
+        out = self.transform(text)  # type: ignore[operator]
+        meta = ProviderMeta(provider="fake", model="fake", is_mock=True, latency_ms=0)
+        return TranslationResult(meta=meta, text=out, source=source, target=target)
+
+
+async def test_translation_keeps_the_original_medicine_spelling() -> None:
+    mt = _FakeMT(lambda t: t.replace("Take", "ತೆಗೆದುಕೊಳ್ಳಿ"))
+    r = await translate_protecting_drugs(mt, "Take Amoxicillin 500 mg", "en", "kn")  # type: ignore[arg-type]
+    assert mt.calls == ["Take [DRUG_1] 500 mg"]
+    assert r.text == "ತೆಗೆದುಕೊಳ್ಳಿ Amoxicillin 500 mg"
+
+
+async def test_translation_falls_back_to_plain_text_when_placeholder_is_damaged() -> None:
+    mt = _FakeMT(lambda t: t.replace("[DRUG_1]", "DRUG"))
+    r = await translate_protecting_drugs(mt, "Take Amoxicillin", "en", "hi")  # type: ignore[arg-type]
+    assert mt.calls == ["Take [DRUG_1]", "Take Amoxicillin"]
+    assert r.text == "Take Amoxicillin"

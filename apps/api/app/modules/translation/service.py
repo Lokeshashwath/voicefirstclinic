@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import service as ai
 from app.ai.interfaces import ASRHints, AudioInput, Capability, ProviderError, VoiceSpec
+from app.ai.safety.protect import translate_protecting_drugs
 from app.ai.safety.quality import assess
 from app.ai.safety.terms import DRUG_LEXICON, check_translation
 from app.ai.service import AICallContext
@@ -310,7 +311,7 @@ async def process_turn(
                 "mt",
                 ai.call(
                     Capability.MT,
-                    lambda p: p.translate(source_text, source, target, None),
+                    lambda p: translate_protecting_drugs(p, source_text, source, target),
                     ctx=_ctx(session, ts, user_id, "translation_mt", f"{source}-{target}"),
                     key=f"{source}-{target}",
                 ),
@@ -325,7 +326,7 @@ async def process_turn(
                     "back_translation",
                     ai.call(
                         Capability.MT,
-                        lambda p: p.translate(translated_text, target, source, None),
+                        lambda p: translate_protecting_drugs(p, translated_text, target, source),
                         ctx=_ctx(session, ts, user_id, "translation_back", f"{target}-{source}"),
                         key=f"{target}-{source}",
                     ),

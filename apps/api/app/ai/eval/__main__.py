@@ -25,6 +25,7 @@ from typing import Any
 
 from app.ai.interfaces import ASRHints, AudioInput, Capability, ProviderError, VoiceSpec
 from app.ai.registry import get_provider
+from app.ai.safety.protect import translate_protecting_drugs
 from app.ai.safety.quality import assess, chrf
 from app.ai.safety.terms import check_translation, find_terms, numbers_in
 
@@ -49,15 +50,15 @@ def _cer(hyp: str, ref: str) -> float:
 
 async def eval_mt(provider_name: str, targets: list[str]) -> dict[str, Any]:
     mt = get_provider(Capability.MT, provider_name)
-    rows = []
+    rows: list[dict[str, Any]] = []
     for item in _items():
         for target in targets:
             if target == item["lang"]:
                 continue
             started = time.perf_counter()
-            fwd = await mt.translate(item["text"], item["lang"], target, None)
+            fwd = await translate_protecting_drugs(mt, item["text"], item["lang"], target)
             latency = (time.perf_counter() - started) * 1000
-            back = await mt.translate(fwd.text, target, item["lang"], None)
+            back = await translate_protecting_drugs(mt, fwd.text, target, item["lang"])
             terms = check_translation(item["text"], fwd.text)
             conf = assess(source=item["text"], back_translation=back.text, term_warnings=terms.warnings)
             drugs = [t.text for t in terms.protected_terms if t.kind == "drug"]

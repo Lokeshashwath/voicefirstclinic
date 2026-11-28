@@ -115,7 +115,7 @@ DRUG_LEXICON: frozenset[str] = frozenset(
         "combiflam",
     }
 )
-_DRUG_PATTERN = re.compile(
+DRUG_PATTERN = re.compile(
     r"\b(" + "|".join(sorted((re.escape(d) for d in DRUG_LEXICON), key=len, reverse=True)) + r")\b",
     re.IGNORECASE,
 )
@@ -164,7 +164,7 @@ def find_terms(text: str) -> list[ProtectedTerm]:
             seen.add(key)
             terms.append(ProtectedTerm(kind, value))
 
-    for m in _DRUG_PATTERN.finditer(normalized):
+    for m in DRUG_PATTERN.finditer(normalized):
         add("drug", m.group(1))
     for m in _DOSE.finditer(normalized):
         add("dose", f"{m.group(1)} {m.group(2)}")
