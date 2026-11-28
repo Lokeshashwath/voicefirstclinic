@@ -37,6 +37,7 @@ import { api, ApiError, authorizedFetch, errorMessage, unwrap, type Schemas } fr
 import { useAuth } from "@/lib/auth/auth-provider";
 import { downloadFile } from "@/lib/download";
 import { cn } from "@/lib/utils";
+import { SyncBadge } from "@/features/integrations/sync-badge";
 
 type Rx = Schemas["RxOut"];
 type Item = Schemas["RxItem"];
@@ -165,6 +166,7 @@ export function RxEditor({ rxId }: { rxId: string }) {
             {rx.status === "approved" ? <CheckCircle2 aria-hidden="true" /> : null}{rx.status === "approved" ? "signed" : rx.status}
           </Badge>
           <span className="text-xs text-muted-foreground">Version {rx.current_version}</span>
+          {rx.status === "approved" ? <SyncBadge resourceType="prescription" resourceId={rx.id} /> : null}
           {rx.ai_meta?.is_mock ? <Badge variant="outline">AI: development mock</Badge> : null}
           <div className="ml-auto flex flex-wrap gap-1.5">
             <Button size="sm" variant="outline" onClick={() => void downloadFile(`/api/v1/prescriptions/${rxId}/pdf`,

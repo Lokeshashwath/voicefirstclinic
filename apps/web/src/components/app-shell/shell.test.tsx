@@ -36,9 +36,10 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Medical Scribe" })).toHaveAttribute("href", "/scribe"); // phase 3
     expect(screen.getByRole("link", { name: "Prescriptions" })).toHaveAttribute("href", "/prescriptions"); // phase 4
     expect(screen.getByRole("link", { name: "Discharge Summaries" })).toHaveAttribute("href", "/discharge");
+    expect(screen.getByRole("link", { name: "EHR Integrations" })).toHaveAttribute("href", "/integrations"); // phase 5
     // A later phase: disabled, never a placeholder screen
-    expect(screen.queryByRole("link", { name: /EHR Integrations/ })).toBeNull();
-    expect(screen.getByText("EHR Integrations").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("link", { name: /Reports/ })).toBeNull();
+    expect(screen.getByText("Reports").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
   });
 
   it("marks the current section", () => {
@@ -52,6 +53,8 @@ describe("Sidebar", () => {
     const standalone = visibleNavItems("standalone", (p) => p !== "patient:read");
     expect(standalone.map((i) => i.key)).not.toContain("integrations");
     expect(standalone.map((i) => i.key)).not.toContain("patients");
+    const noManage = visibleNavItems("hybrid", (p) => p !== "integration:manage");
+    expect(noManage.map((i) => i.key)).not.toContain("integrations");
   });
 });
 

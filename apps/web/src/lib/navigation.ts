@@ -26,9 +26,9 @@ export interface NavItem {
   permission?: string;
 }
 
-export const CURRENT_PHASE = 4;
+export const CURRENT_PHASE = 5;
 /** Features of the current phase that are already built. Earlier phases are always available. */
-export const BUILT_IN_CURRENT_PHASE: ReadonlySet<string> = new Set(["prescriptions", "discharge"]);
+export const BUILT_IN_CURRENT_PHASE: ReadonlySet<string> = new Set(["integrations"]);
 
 export function isAvailable(item: NavItem): boolean {
   return item.phase < CURRENT_PHASE || (item.phase === CURRENT_PHASE && BUILT_IN_CURRENT_PHASE.has(item.key));
@@ -45,7 +45,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "documents", label: "Medical Documents", href: "/documents", icon: FileStack, phase: 3 },
   {
     key: "integrations", label: "EHR Integrations", href: "/integrations", icon: Network, phase: 5,
-    modes: ["integrated", "hybrid"],
+    modes: ["integrated", "hybrid"], permission: "integration:manage",
   },
   { key: "reports", label: "Reports", href: "/reports", icon: FileText, phase: 6 },
   { key: "settings", label: "Settings", href: "/settings", icon: Settings, phase: 1 },

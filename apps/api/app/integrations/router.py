@@ -131,6 +131,24 @@ async def summary(user: Reader, session: TenantSession) -> SummaryOut:
     )
 
 
+class SourceOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    connector_type: str
+
+
+@router.get("/sources", response_model=list[SourceOut])
+async def inbound_sources(user: Reader, session: TenantSession) -> list[SourceOut]:
+    """Active connections that can import patients (for patient search in hybrid/integrated mode)."""
+    if not await service.is_integrated(session, user.org_id):
+        return []
+    return [
+        SourceOut(id=c.id, name=c.name, connector_type=c.connector_type)
+        for c in await service.list_connections(session, user.org_id)
+        if c.status == "active" and c.capabilities.inbound_patients
+    ]
+
+
 @router.get("/connections", response_model=list[ConnectionOut])
 async def list_connections(user: Manager, session: TenantSession) -> list[ConnectionOut]:
     return await service.list_connections(session, user.org_id)

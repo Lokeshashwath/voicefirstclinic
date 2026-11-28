@@ -36,6 +36,7 @@ import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { downloadFile } from "@/lib/download";
 import { cn } from "@/lib/utils";
+import { SyncBadge } from "@/features/integrations/sync-badge";
 
 type Note = Schemas["NoteOut"];
 type Draft = Schemas["ScribeDraft"];
@@ -186,6 +187,7 @@ export function NoteEditor({ noteId, onSelectSources }: {
             {data.status === "approved" ? <CheckCircle2 aria-hidden="true" /> : null}{data.status}
           </Badge>
           <span className="text-xs text-muted-foreground">Version {data.current_version}</span>
+          {data.status === "approved" ? <SyncBadge resourceType="clinical_note" resourceId={data.id} /> : null}
           {data.ai_meta?.is_mock ? <Badge variant="outline">AI: development mock</Badge> : null}
           {data.ai_generated && !data.ai_meta?.is_mock ? (
             <Badge variant="outline"><Bot aria-hidden="true" /> AI-assisted draft</Badge>

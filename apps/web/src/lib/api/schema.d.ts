@@ -1721,6 +1721,403 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/connector-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connector Types */
+        get: operations["connector_types_api_v1_integrations_connector_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_integrations_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbound Sources
+         * @description Active connections that can import patients (for patient search in hybrid/integrated mode).
+         */
+        get: operations["inbound_sources_api_v1_integrations_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Connections */
+        get: operations["list_connections_api_v1_integrations_connections_get"];
+        put?: never;
+        /** Create Connection */
+        post: operations["create_connection_api_v1_integrations_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Connection */
+        get: operations["get_connection_api_v1_integrations_connections__connection_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Connection */
+        patch: operations["update_connection_api_v1_integrations_connections__connection_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_v1_integrations_connections__connection_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause */
+        post: operations["pause_api_v1_integrations_connections__connection_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_integrations_connections__connection_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mappings */
+        get: operations["get_mappings_api_v1_integrations_connections__connection_id__mappings_get"];
+        /** Put Mappings */
+        put: operations["put_mappings_api_v1_integrations_connections__connection_id__mappings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/mappings/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry Run */
+        post: operations["dry_run_api_v1_integrations_connections__connection_id__mappings_dry_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manual Sync */
+        post: operations["manual_sync_api_v1_integrations_connections__connection_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Jobs */
+        get: operations["list_jobs_api_v1_integrations_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job Detail */
+        get: operations["job_detail_api_v1_integrations_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Job */
+        post: operations["retry_job_api_v1_integrations_jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["cancel_job_api_v1_integrations_jobs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/sync-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sync Status */
+        get: operations["sync_status_api_v1_integrations_sync_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/patients/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Ehr Patients */
+        post: operations["search_ehr_patients_api_v1_integrations_connections__connection_id__patients_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connections/{connection_id}/patients/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stage Patient */
+        post: operations["stage_patient_api_v1_integrations_connections__connection_id__patients_stage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/staged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Staged */
+        get: operations["list_staged_api_v1_integrations_staged_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/staged/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staged Detail */
+        get: operations["staged_detail_api_v1_integrations_staged__record_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/staged/{record_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link Staged */
+        post: operations["link_staged_api_v1_integrations_staged__record_id__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/staged/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Staged */
+        post: operations["reject_staged_api_v1_integrations_staged_reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/inbound/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inbound Webhook */
+        post: operations["inbound_webhook_api_v1_webhooks_inbound__connection_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1935,6 +2332,37 @@ export interface components {
              */
             file: string;
         };
+        /**
+         * Capabilities
+         * @description What the remote system supports. Operations not listed are disabled, never attempted.
+         */
+        Capabilities: {
+            /** Resources */
+            resources?: {
+                [key: string]: string[];
+            };
+            /** Conditional Create */
+            conditional_create?: string[];
+            /** Operations */
+            operations?: string[];
+            /**
+             * Document Bundle
+             * @default false
+             */
+            document_bundle: boolean;
+            /**
+             * Inbound Patients
+             * @default false
+             */
+            inbound_patients: boolean;
+            /**
+             * Outbound Documents
+             * @default false
+             */
+            outbound_documents: boolean;
+            /** Discovered At */
+            discovered_at?: string | null;
+        };
         /** CapabilitiesResponse */
         CapabilitiesResponse: {
             /** Supported Languages */
@@ -2059,6 +2487,133 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ConnectionCreate */
+        ConnectionCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Connector Type
+             * @enum {string}
+             */
+            connector_type: "fhir_r4" | "rest" | "webhook" | "hl7v2";
+            /** Base Url */
+            base_url: string;
+            /**
+             * Auth Type
+             * @default none
+             * @enum {string}
+             */
+            auth_type: "none" | "basic" | "bearer" | "oauth2_client_credentials" | "smart_backend_services" | "smart_app_launch" | "hmac";
+            /** Credentials */
+            credentials?: {
+                [key: string]: unknown;
+            } | null;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /** Sync Policy */
+            sync_policy?: {
+                [key: string]: "manual" | "auto_on_approval";
+            };
+        };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Connector Type */
+            connector_type: string;
+            /** Base Url */
+            base_url: string;
+            /** Auth Type */
+            auth_type: string;
+            /** Has Credentials */
+            has_credentials: boolean;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            capabilities: components["schemas"]["Capabilities"];
+            /** Sync Policy */
+            sync_policy: {
+                [key: string]: string;
+            };
+            /** Status */
+            status: string;
+            /** Status Reason */
+            status_reason: string | null;
+            /** Last Tested At */
+            last_tested_at: string | null;
+            last_test_result: components["schemas"]["ConnectionTestResult"] | null;
+            counts: components["schemas"]["JobCounts"];
+            /** Inbound Url */
+            inbound_url?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConnectionTestResult */
+        ConnectionTestResult: {
+            /** Ok */
+            ok: boolean;
+            /** Reachable */
+            reachable: boolean;
+            /** Authenticated */
+            authenticated: boolean;
+            /** Version */
+            version?: string | null;
+            /** Software */
+            software?: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Latency Ms
+             * @default 0
+             */
+            latency_ms: number;
+        };
+        /** ConnectionUpdate */
+        ConnectionUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+            /** Auth Type */
+            auth_type?: ("none" | "basic" | "bearer" | "oauth2_client_credentials" | "smart_backend_services" | "smart_app_launch" | "hmac") | null;
+            /** Credentials */
+            credentials?: {
+                [key: string]: unknown;
+            } | null;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Sync Policy */
+            sync_policy?: {
+                [key: string]: "manual" | "auto_on_approval";
+            } | null;
+        };
+        /** ConnectorTypesOut */
+        ConnectorTypesOut: {
+            /** Connector Types */
+            connector_types: string[];
+            /** Auth Types */
+            auth_types: string[];
+            /** Transforms */
+            transforms: string[];
         };
         /** ConsentIn */
         ConsentIn: {
@@ -2446,6 +3001,33 @@ export interface components {
             /** Source */
             source?: string | null;
         };
+        /** DryRunIn */
+        DryRunIn: {
+            /** Resource Type */
+            resource_type: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "inbound" | "outbound";
+            /** Sample */
+            sample: {
+                [key: string]: unknown;
+            };
+            /** Mappings */
+            mappings?: components["schemas"]["MappingIn"][] | null;
+        };
+        /** DryRunOut */
+        DryRunOut: {
+            /** Ok */
+            ok: boolean;
+            /** Output */
+            output: {
+                [key: string]: unknown;
+            };
+            /** Errors */
+            errors: string[];
+        };
         /** DuplicateCandidate */
         DuplicateCandidate: {
             /**
@@ -2495,6 +3077,40 @@ export interface components {
             is_likely_duplicate: boolean;
             /** Candidates */
             candidates: components["schemas"]["DuplicateCandidate"][];
+        };
+        /** EhrPatientOut */
+        EhrPatientOut: {
+            /** External Id */
+            external_id: string | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string | null;
+            /** Birth Date */
+            birth_date: string | null;
+            /** Gender */
+            gender: string;
+            /** Identifiers */
+            identifiers: {
+                [key: string]: string;
+            }[];
+            /** Linked Patient Id */
+            linked_patient_id: string | null;
+            /** Local Matches */
+            local_matches: components["schemas"]["LocalMatch"][];
+        };
+        /** EhrPatientSearch */
+        EhrPatientSearch: {
+            /** Identifier System */
+            identifier_system?: string | null;
+            /** Identifier Value */
+            identifier_value?: string | null;
+            /** Given Name */
+            given_name?: string | null;
+            /** Family Name */
+            family_name?: string | null;
+            /** Birth Date */
+            birth_date?: string | null;
         };
         /** EmailRequest */
         EmailRequest: {
@@ -2688,6 +3304,164 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** JobCounts */
+        JobCounts: {
+            /**
+             * Queued
+             * @default 0
+             */
+            queued: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Succeeded 24H
+             * @default 0
+             */
+            succeeded_24h: number;
+            /**
+             * Succeeded 7D
+             * @default 0
+             */
+            succeeded_7d: number;
+            /**
+             * Action Needed
+             * @default 0
+             */
+            action_needed: number;
+        };
+        /** JobDetail */
+        JobDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Connection Name */
+            connection_name: string;
+            /** Direction */
+            direction: string;
+            /** Operation */
+            operation: string;
+            /** Local Resource Type */
+            local_resource_type: string;
+            /**
+             * Local Resource Id
+             * Format: uuid
+             */
+            local_resource_id: string;
+            /** Local Version */
+            local_version: number;
+            /** External Resource Type */
+            external_resource_type: string | null;
+            /** External Id */
+            external_id: string | null;
+            /** Status */
+            status: string;
+            /** Attempt Count */
+            attempt_count: number;
+            /** Max Attempts */
+            max_attempts: number;
+            /** Next Attempt At */
+            next_attempt_at: string | null;
+            /** Last Error Code */
+            last_error_code: string | null;
+            /** Last Error Message */
+            last_error_message: string | null;
+            /** Action Hint */
+            action_hint: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at: string | null;
+            /** Logs */
+            logs: components["schemas"]["JobLogOut"][];
+        };
+        /** JobLogOut */
+        JobLogOut: {
+            /** Attempt */
+            attempt: number;
+            /** Outcome */
+            outcome: string;
+            /** Response Status */
+            response_status: number | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Request Summary */
+            request_summary: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** JobOut */
+        JobOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Connection Name */
+            connection_name: string;
+            /** Direction */
+            direction: string;
+            /** Operation */
+            operation: string;
+            /** Local Resource Type */
+            local_resource_type: string;
+            /**
+             * Local Resource Id
+             * Format: uuid
+             */
+            local_resource_id: string;
+            /** Local Version */
+            local_version: number;
+            /** External Resource Type */
+            external_resource_type: string | null;
+            /** External Id */
+            external_id: string | null;
+            /** Status */
+            status: string;
+            /** Attempt Count */
+            attempt_count: number;
+            /** Max Attempts */
+            max_attempts: number;
+            /** Next Attempt At */
+            next_attempt_at: string | null;
+            /** Last Error Code */
+            last_error_code: string | null;
+            /** Last Error Message */
+            last_error_message: string | null;
+            /** Action Hint */
+            action_hint: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at: string | null;
+        };
         /** LanguageCoverage */
         LanguageCoverage: {
             /** Code */
@@ -2709,6 +3483,54 @@ export interface components {
             /** Is Mock */
             is_mock: boolean;
         };
+        /** LinkOut */
+        LinkOut: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Imported */
+            imported: number;
+            /** Already Present */
+            already_present: number;
+        };
+        /**
+         * LinkRequest
+         * @description Review of a staged patient: link to an existing patient, or create a new one (never automatic).
+         */
+        LinkRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "link" | "create";
+            /** Patient Id */
+            patient_id?: string | null;
+            /**
+             * Confirm Not Duplicate
+             * @default false
+             */
+            confirm_not_duplicate: boolean;
+            /** Import Record Ids */
+            import_record_ids?: string[];
+        };
+        /** LocalMatch */
+        LocalMatch: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Mrn */
+            mrn: string;
+            /** Full Name */
+            full_name: string;
+            /** Score */
+            score: number;
+            /** Reasons */
+            reasons: string[];
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -2718,6 +3540,70 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MappingIn */
+        MappingIn: {
+            /** Resource Type */
+            resource_type: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "inbound" | "outbound";
+            /** Canonical Path */
+            canonical_path: string;
+            /** External Path */
+            external_path: string;
+            /** Transform */
+            transform?: string | null;
+            /** Transform Params */
+            transform_params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+        };
+        /** MappingOut */
+        MappingOut: {
+            /** Resource Type */
+            resource_type: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "inbound" | "outbound";
+            /** Canonical Path */
+            canonical_path: string;
+            /** External Path */
+            external_path: string;
+            /** Transform */
+            transform?: string | null;
+            /** Transform Params */
+            transform_params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** MappingSet */
+        MappingSet: {
+            /** Mappings */
+            mappings: components["schemas"]["MappingIn"][];
         };
         /** MeResponse */
         MeResponse: {
@@ -3313,6 +4199,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** RejectRecords */
+        RejectRecords: {
+            /** Record Ids */
+            record_ids: string[];
+        };
         /** RejectRequest */
         RejectRequest: {
             /** Reason */
@@ -3634,6 +4525,18 @@ export interface components {
             /** Auto Detect */
             auto_detect?: boolean | null;
         };
+        /** SourceOut */
+        SourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Connector Type */
+            connector_type: string;
+        };
         /** SourceRef */
         SourceRef: {
             /**
@@ -3645,6 +4548,59 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+        };
+        /** StageOut */
+        StageOut: {
+            patient_record: components["schemas"]["StagedRecordOut"];
+            /** Records */
+            records: components["schemas"]["StagedRecordOut"][];
+            /** Rejected */
+            rejected: number;
+            /** Local Matches */
+            local_matches: components["schemas"]["LocalMatch"][];
+        };
+        /** StageRequest */
+        StageRequest: {
+            /** External Patient Id */
+            external_patient_id: string;
+            /** Include */
+            include?: ("allergies" | "conditions" | "medications" | "observations" | "encounters")[];
+        };
+        /** StagedRecordOut */
+        StagedRecordOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Connection Name */
+            connection_name: string;
+            /** Resource Type */
+            resource_type: string;
+            /** External Id */
+            external_id: string;
+            /** Summary */
+            summary: string | null;
+            /** Status */
+            status: string;
+            /** Patient Id */
+            patient_id: string | null;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
         };
         /** Statement */
         Statement: {
@@ -3696,6 +4652,55 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["RecordRef"][];
         };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Operating Mode */
+            operating_mode: string;
+            /** Integrated */
+            integrated: boolean;
+            /** Connections */
+            connections: number;
+            /** Active */
+            active: number;
+            /** Queued */
+            queued: number;
+            /** Failed */
+            failed: number;
+            /** Action Needed */
+            action_needed: number;
+            /** Staged Patients */
+            staged_patients: number;
+        };
+        /** SyncRequest */
+        SyncRequest: {
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "clinical_note" | "prescription" | "discharge_summary";
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+        };
+        /**
+         * SyncStatusOut
+         * @description For the badge on an approved document.
+         */
+        SyncStatusOut: {
+            /** Resource Type */
+            resource_type: string;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Jobs */
+            jobs: components["schemas"]["JobOut"][];
+            /** Integrated */
+            integrated: boolean;
+        };
         /** TemplateIn */
         TemplateIn: {
             /** Name */
@@ -3731,6 +4736,12 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** TestOut */
+        TestOut: {
+            result: components["schemas"]["ConnectionTestResult"];
+            capabilities: components["schemas"]["Capabilities"] | null;
+            connection: components["schemas"]["ConnectionOut"];
         };
         /** TextTurnRequest */
         TextTurnRequest: {
@@ -7876,6 +8887,811 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connector_types_api_v1_integrations_connector_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorTypesOut"];
+                };
+            };
+        };
+    };
+    summary_api_v1_integrations_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+        };
+    };
+    inbound_sources_api_v1_integrations_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"][];
+                };
+            };
+        };
+    };
+    list_connections_api_v1_integrations_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"][];
+                };
+            };
+        };
+    };
+    create_connection_api_v1_integrations_connections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_connection_api_v1_integrations_connections__connection_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_connection_api_v1_integrations_connections__connection_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_integrations_connections__connection_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_api_v1_integrations_connections__connection_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_v1_integrations_connections__connection_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mappings_api_v1_integrations_connections__connection_id__mappings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_mappings_api_v1_integrations_connections__connection_id__mappings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dry_run_api_v1_integrations_connections__connection_id__mappings_dry_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DryRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manual_sync_api_v1_integrations_connections__connection_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_jobs_api_v1_integrations_jobs_get: {
+        parameters: {
+            query?: {
+                connection_id?: string | null;
+                status?: string | null;
+                resource_type?: string | null;
+                resource_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_detail_api_v1_integrations_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_job_api_v1_integrations_jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_job_api_v1_integrations_jobs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_status_api_v1_integrations_sync_status_get: {
+        parameters: {
+            query: {
+                resource_type: string;
+                resource_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_ehr_patients_api_v1_integrations_connections__connection_id__patients_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EhrPatientSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EhrPatientOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stage_patient_api_v1_integrations_connections__connection_id__patients_stage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_staged_api_v1_integrations_staged_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                connection_id?: string | null;
+                patients_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StagedRecordOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staged_detail_api_v1_integrations_staged__record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_staged_api_v1_integrations_staged__record_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_staged_api_v1_integrations_staged_reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRecords"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbound_webhook_api_v1_webhooks_inbound__connection_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

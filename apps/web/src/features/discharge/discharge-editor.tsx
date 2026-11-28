@@ -21,6 +21,7 @@ import { DictationBox } from "@/features/prescriptions/rx-editor";
 import { api, ApiError, authorizedFetch, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { downloadFile } from "@/lib/download";
+import { SyncBadge } from "@/features/integrations/sync-badge";
 
 type Summary = Schemas["DischargeOut"];
 type DItem = Schemas["DItem"];
@@ -114,6 +115,7 @@ export function DischargeEditor({ id }: { id: string }) {
             {ds.status === "approved" ? <CheckCircle2 aria-hidden="true" /> : null}{ds.status}
           </Badge>
           <span className="text-xs text-muted-foreground">Version {ds.current_version}</span>
+          {ds.status === "approved" ? <SyncBadge resourceType="discharge_summary" resourceId={ds.id} /> : null}
           {ds.ai_meta?.is_mock ? <Badge variant="outline">AI: development mock</Badge> : null}
           <div className="ml-auto flex flex-wrap gap-1.5">
             <Button size="sm" variant="outline" onClick={() => void downloadFile(`/api/v1/discharge/${id}/pdf`,

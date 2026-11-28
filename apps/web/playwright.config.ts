@@ -9,6 +9,8 @@ import { FAKE_MIC_WAV } from "./e2e/global-setup";
  */
 const WEB_PORT = 3010;
 const API_PORT = 8010;
+/** Fake FHIR R4 server (synthetic data, test tooling): Workflows E and F. */
+export const FAKE_FHIR_PORT = 8095;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -60,6 +62,8 @@ export default defineConfig({
         RATE_LIMIT_AUTH_STRICT_PER_MINUTE: "100",
         // Scribe jobs run in-process so the E2E stack needs no Celery worker.
         JOB_RUNNER: "inline",
+        // The EHR sync worker polls the outbox in-process; fast for the browser tests.
+        SYNC_POLL_INTERVAL_S: "1",
         // E2E always runs against the development mocks, whatever the developer's .env selects.
         AI_ASR_PROVIDER: "mock",
         AI_LANGID_PROVIDER: "mock",
@@ -70,6 +74,13 @@ export default defineConfig({
         SARVAM_API_KEY: "",
         ANTHROPIC_API_KEY: "",
       },
+    },
+    {
+      command: `uv run uvicorn tests.fakes.fhir_dev_server:app --host 127.0.0.1 --port ${FAKE_FHIR_PORT}`,
+      cwd: "../api",
+      url: `http://127.0.0.1:${FAKE_FHIR_PORT}/fhir/metadata`,
+      reuseExistingServer: true,
+      timeout: 60_000,
     },
     {
       command: `pnpm dev`,

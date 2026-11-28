@@ -17,7 +17,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DoctorProfileCard } from "@/features/prescriptions/doctor-profile-card";
-import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { api, errorMessage, refreshSession, type Schemas, unwrap } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 
 const ROLE_OPTIONS = [
@@ -37,6 +37,7 @@ function OrganizationSettings({ canEdit }: { canEdit: boolean }) {
     onSuccess: (data) => {
       qc.setQueryData(["organization"], data);
       setSaved(true);
+      void refreshSession(); // the menu and features depend on the operating mode carried in the session
     },
   });
   useEffect(() => {

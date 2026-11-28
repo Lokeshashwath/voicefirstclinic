@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EhrSearchPanel } from "@/features/integrations/staged";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -116,6 +117,7 @@ function PatientList() {
           </Table>
         </Card>
       )}
+      <EhrSearchPanel q={q} />
       {query.hasNextPage ? (
         <div className="mt-3 flex justify-center">
           <Button variant="outline" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
