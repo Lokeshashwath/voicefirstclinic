@@ -303,4 +303,5 @@ behaviour. It never changes the data model:
 | [0011](docs/adr/0011-authentication-sessions.md) | JWT access + rotating refresh cookie, server-side sessions |
 | [0012](docs/adr/0012-object-storage-encryption.md) | S3-compatible storage with app-level envelope encryption |
 | [0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) | Sarvam AI for speech, translation and voices (Phase 2), plus data-handling actions |
+| [0014](docs/adr/0014-medicine-catalogue-data-source.md) | Medicine catalogue data source (proposed: owner to choose a licensed source) |
 | [0015](docs/adr/0015-anthropic-claude-llm-for-scribe.md) | Anthropic Claude as the scribe LLM (Phase 3), plus data-handling actions |

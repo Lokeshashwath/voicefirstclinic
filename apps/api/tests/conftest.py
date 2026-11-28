@@ -91,6 +91,11 @@ def _migrate_test_database() -> None:
     os.environ["ALEMBIC_DATABASE_URL"] = os.environ["DATABASE_OWNER_URL"]
     command.upgrade(cfg, "head")
 
+    # The global medicine catalogue (development sample), as `python -m app.modules.medicines.seed` loads it.
+    from app.modules.medicines.seed import seed_dev_sample
+
+    asyncio.run(seed_dev_sample(os.environ["DATABASE_OWNER_URL"]))
+
 
 def pytest_configure(config: pytest.Config) -> None:  # runs once, before any event loop exists
     _migrate_test_database()

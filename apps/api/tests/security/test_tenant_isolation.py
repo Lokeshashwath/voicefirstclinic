@@ -148,3 +148,33 @@ async def test_app_role_is_not_superuser_and_cannot_bypass_rls(app_conn: Any) ->
         )
     ).one()
     assert row == (False, False)
+
+
+async def test_every_tenant_table_has_row_level_security(owner_conn: Any) -> None:
+    """Any table with an organization_id column must have RLS enabled (and forced, unless it is a
+    global-read reference table) and must be listed in the registry. Catches a new table that forgot RLS."""
+    from app.models_registry import GLOBAL_READ_TABLES, RLS_TABLES
+
+    rows = (
+        await owner_conn.execute(
+            text(
+                "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, "
+                "(SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) AS policies "
+                "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'organization_id' AND NOT a.attisdropped "
+                "WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition"
+            )
+        )
+    ).all()
+    tables = {r[0]: r for r in rows}
+    # Not tenant data, or protected another way: users/auth (looked up before a tenant is known, scoped in
+    # the auth service), audit_logs (append-only, partitioned), roles (system roles today; Phase 6 adds
+    # organization custom roles and must give this table global-read RLS like medicine_catalogue).
+    exempt = {"users", "audit_logs", "auth_sessions", "auth_tokens", "org_sequences", "user_roles", "roles"}
+    for name, (_, enabled, forced, policies) in tables.items():
+        if name in exempt:
+            continue
+        assert name in RLS_TABLES, f"{name} has organization_id but is not in RLS_TABLES"
+        assert enabled and policies >= 1, f"{name} has no row-level security policy"
+        if name not in GLOBAL_READ_TABLES:
+            assert forced, f"{name} must FORCE row-level security"

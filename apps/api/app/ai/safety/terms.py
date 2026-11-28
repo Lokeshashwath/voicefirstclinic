@@ -130,10 +130,30 @@ DRUG_LEXICON: frozenset[str] = frozenset(
         "combiflam",
     }
 )
-DRUG_PATTERN = re.compile(
-    r"\b(" + "|".join(sorted((re.escape(d) for d in DRUG_LEXICON), key=len, reverse=True)) + r")\b",
-    re.IGNORECASE,
-)
+
+
+def _compile(names: frozenset[str]) -> re.Pattern[str]:
+    alternatives = "|".join(sorted((re.escape(d) for d in names), key=len, reverse=True))
+    return re.compile(r"\b(" + alternatives + r")\b", re.IGNORECASE)
+
+
+DRUG_PATTERN = _compile(DRUG_LEXICON)
+
+
+def extend_drug_lexicon(names: set[str]) -> int:
+    """Match these medicine names (e.g. the catalogue's) in addition to the seed lexicon.
+
+    Called at startup. Returns the lexicon size. Read the pattern through ``drug_pattern()``, never by
+    importing ``DRUG_PATTERN`` directly (an import binds the old pattern).
+    """
+    global DRUG_PATTERN
+    combined = DRUG_LEXICON | frozenset(n.lower() for n in names if len(n.strip()) >= 3)
+    DRUG_PATTERN = _compile(combined)
+    return len(combined)
+
+
+def drug_pattern() -> re.Pattern[str]:
+    return DRUG_PATTERN
 
 
 @dataclass(frozen=True)

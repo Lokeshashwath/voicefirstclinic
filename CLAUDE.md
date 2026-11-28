@@ -97,6 +97,7 @@ docker compose -f infra/compose/docker-compose.yml --env-file .env --profile app
 # Backend (apps/api)
 uv sync && uv run pytest -q
 uv run alembic upgrade head
+uv run python -m app.modules.medicines.seed --dev-sample  # global medicine catalogue (unverified dev sample; refused in production)
 uv run alembic revision --autogenerate -m "<message>"   # then review by hand; add RLS/grants via migrations/helpers.py
 uv run alembic check                                       # models and migrations must not drift
 uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run lint-imports

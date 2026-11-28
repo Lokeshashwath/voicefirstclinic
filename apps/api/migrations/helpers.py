@@ -47,6 +47,28 @@ def enable_rls(table: str) -> None:
     )
 
 
+def global_read_policies(table: str) -> list[str]:
+    """SQL for reference tables with global rows (organization_id NULL).
+
+    Every tenant can READ global rows and its own, but INSERT, UPDATE and DELETE only its own. Separate
+    per-command policies matter: a single policy's USING clause also governs DELETE, which would let a
+    tenant delete global rows. Not FORCEd, so the owner role (seeder, migrations) maintains global rows.
+    """
+    own = TENANT_PREDICATE
+    return [
+        f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY",
+        f"CREATE POLICY read_tenant_or_global ON {table} FOR SELECT USING (organization_id IS NULL OR {own})",
+        f"CREATE POLICY insert_own ON {table} FOR INSERT WITH CHECK ({own})",
+        f"CREATE POLICY update_own ON {table} FOR UPDATE USING ({own}) WITH CHECK ({own})",
+        f"CREATE POLICY delete_own ON {table} FOR DELETE USING ({own})",
+    ]
+
+
+def enable_rls_global_read(table: str) -> None:
+    for statement in global_read_policies(table):
+        op.execute(statement)
+
+
 def grant_app_privileges(role: str, append_only: tuple[str, ...]) -> None:
     """The app role can read/write normal tables, but only INSERT/SELECT on append-only ones."""
     op.execute(

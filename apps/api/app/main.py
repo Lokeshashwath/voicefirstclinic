@@ -21,6 +21,7 @@ from app.modules.consultations.router import router as consultations_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.documents.router import router as documents_router
 from app.modules.health.router import router as health_router
+from app.modules.medicines.router import router as medicines_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.patients.router import router as patients_router
 from app.modules.scribe.router import router as scribe_router
@@ -32,12 +33,27 @@ API_PREFIX = "/api/v1"
 log = structlog.get_logger(__name__)
 
 
+async def _load_medicine_lexicon() -> None:
+    """Protect catalogue medicine names in translation, in addition to the built-in seed list."""
+    from app.ai.safety.terms import extend_drug_lexicon
+    from app.core.db import get_sessionmaker
+    from app.modules.medicines.service import global_lexicon_names
+
+    try:
+        async with get_sessionmaker()() as session:
+            size = extend_drug_lexicon(await global_lexicon_names(session))
+        log.info("medicine_lexicon_loaded", names=size)
+    except Exception as exc:  # the seed list still applies; never block startup on this
+        log.warning("medicine_lexicon_unavailable", error_type=type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     # Fail fast on unsafe configuration (e.g. mock AI providers in production).
     get_routing().validate(production=settings.is_production)
     get_jwt_keys()
+    await _load_medicine_lexicon()
     log.info("startup", app_env=settings.app_env, ai_mock=get_routing().uses_mock())
     yield
     from app.core.db import get_engine
@@ -107,6 +123,7 @@ def create_app() -> FastAPI:
         consultations_router,
         scribe_router,
         documents_router,
+        medicines_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

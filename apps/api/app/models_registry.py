@@ -7,6 +7,7 @@ from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.consent.models import ConsentRecord
 from app.modules.consultations.models import Consultation, Encounter
 from app.modules.documents.models import ClinicalDocumentVersion, MedicalDocument
+from app.modules.medicines.models import Medicine
 from app.modules.organizations.models import Department, Organization, OrgSequence
 from app.modules.patients.models import (
     Patient,
@@ -48,13 +49,20 @@ RLS_TABLES: tuple[str, ...] = (
     "clinical_notes",
     "clinical_document_versions",
     "medical_documents",
+    # Phase 4. medicine_catalogue: global rows (organization_id NULL) readable by all, see GLOBAL_READ_TABLES.
+    "medicine_catalogue",
 )
+
+# RLS tables whose global rows (organization_id NULL) every tenant may read but none may write. RLS is
+# enabled but not forced, so the owner role (catalogue seeder, migrations) maintains the global rows.
+GLOBAL_READ_TABLES: tuple[str, ...] = ("medicine_catalogue",)
 
 # Append-only tables: app role gets INSERT + SELECT only.
 APPEND_ONLY_TABLES: tuple[str, ...] = ("audit_logs", "clinical_document_versions")
 
 __all__ = [
     "APPEND_ONLY_TABLES",
+    "GLOBAL_READ_TABLES",
     "RLS_TABLES",
     "AIPricing",
     "AIUsageRecord",
@@ -71,6 +79,7 @@ __all__ = [
     "Doctor",
     "Encounter",
     "MedicalDocument",
+    "Medicine",
     "OrgSequence",
     "Organization",
     "Patient",

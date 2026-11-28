@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from app.ai.interfaces.common import LanguageCode
 from app.ai.interfaces.text import TranslationProvider, TranslationResult
-from app.ai.safety.terms import DRUG_PATTERN
+from app.ai.safety.terms import drug_pattern
 
 # Also accepts a placeholder whose word the translator translated, e.g. [औषधम्_1] or [ड्रग_1].
 _PLACEHOLDER = re.compile(r"\[\s*(?:DRUG[_ ]?|[^\[\]\s\d]{1,24}_)(\d+)\s*\]", re.IGNORECASE)
@@ -37,7 +37,7 @@ def mask_drug_names(text: str) -> MaskedText:
         names.append(name)
         return f"[DRUG_{len(names)}]"
 
-    return MaskedText(DRUG_PATTERN.sub(repl, text), names)
+    return MaskedText(drug_pattern().sub(repl, text), names)
 
 
 def unmask_drug_names(text: str, names: list[str]) -> str | None:

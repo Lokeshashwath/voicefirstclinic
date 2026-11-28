@@ -49,7 +49,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [ ] Workflow B accepted: needs `ANTHROPIC_API_KEY`, a live run on synthetic consultations and clinician review → tag `v0.3.0`
 
 ## Phase 4: Prescription & Discharge (Priority 3) → [build file](docs/phases/PHASE_4_PRESCRIPTION_DISCHARGE.md)
-- [ ] 4.1 Medicine catalogue + ADR-0014 data source
+- [x] 4.1 Medicine catalogue (migration 0004, per-command global-read RLS, trigram search, exact/synonym/fuzzy matching, org-local entries, unverified dev sample + seeder, feeds the translation term guard). ADR-0014 proposed: production source is an owner decision
 - [ ] 4.2 Dictation → structured items + ambiguity detector + clarifications
 - [ ] 4.3 Allergy, dose, interaction (licensed source interface) validation
 - [ ] 4.4 Signature, approve gate, Rx PDF, templates
@@ -73,7 +73,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 
 ## Phase 6: Enterprise SaaS → [build file](docs/phases/PHASE_6_ENTERPRISE_SAAS.md)
 - [ ] 6.1 Plans, subscriptions, entitlements, usage
-- [ ] 6.2 Departments, admin console, shared templates
+- [ ] 6.2 Departments, admin console, shared templates. Custom roles: give `roles` global-read RLS like `medicine_catalogue` (the RLS coverage test exempts it until then)
 - [ ] 6.3 MFA, deletion workflow, retention admin, DPDP requests, scanning, super admin
 - [ ] 6.4 Per-org AI overrides, reports
 - [ ] 6.5 White-label, partner API access
