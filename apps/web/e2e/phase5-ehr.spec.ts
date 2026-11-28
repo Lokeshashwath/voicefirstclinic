@@ -113,4 +113,18 @@ test("hybrid clinic connects a FHIR EHR, imports a patient and syncs exactly onc
   expect((await stats(request)).documents).toBe(before.documents + 2);
   await page.waitForTimeout(3000);
   expect((await stats(request)).documents).toBe(before.documents + 2);
+
+  // SMART App Launch: the EHR opens the app with patient context; the linked patient opens a consultation
+  await page.goto("/integrations/new");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("City Hospital launch");
+  await page.getByLabel("2. Address").fill(`${FHIR}/fhir`);
+  await page.getByLabel("3. Authentication").selectOption("smart_app_launch");
+  await page.getByLabel("Client ID").fill("copilot-e2e");
+  await page.getByLabel(/Redirect URI/).fill("http://localhost:3010/smart/callback");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByTestId("test-result")).toContainText("SMART App Launch is configured");
+  await page.goto(`/smart/launch?iss=${encodeURIComponent(`${FHIR}/fhir`)}&launch=e2e-launch`);
+  await expect(page).toHaveURL(/\/consultations\/[0-9a-f-]+$/, { timeout: 30_000 });
+  await expect(page.getByText("Meera").first()).toBeVisible();
 });

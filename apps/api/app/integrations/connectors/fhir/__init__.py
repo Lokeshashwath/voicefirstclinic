@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 import httpx
 
 from app.core.db import utcnow
-from app.integrations.auth import http_client, send
+from app.integrations.auth import http_client, send, smart_configuration
 from app.integrations.canonical import (
     CanonicalClinicalDocument,
     CanonicalPatient,
@@ -108,11 +108,14 @@ class FhirR4Connector:
 
     async def test_connection(self) -> ConnectionTestResult:
         started = time.monotonic()
+        launch_only = self.ctx.auth_type == "smart_app_launch"
         try:
-            async with http_client(self.ctx, accept=FHIR_JSON) as client:
+            async with http_client(self.ctx, accept=FHIR_JSON, authenticate=not launch_only) as client:
                 meta = await self._metadata(client)
                 caps = parse_capabilities(meta)
-                if caps.supports(
+                if launch_only:  # user tokens come from the launch; check the server can do SMART instead
+                    await smart_configuration(client)
+                elif caps.supports(
                     "Patient", "search-type"
                 ):  # metadata is often public: prove the credentials too
                     r = await send(
@@ -142,13 +145,22 @@ class FhirR4Connector:
             authenticated=True,
             version=str(meta.get("fhirVersion")),
             software=" ".join(str(software.get(k, "")) for k in ("name", "version")).strip() or None,
-            message="Connected. FHIR R4 server reachable and credentials accepted.",
+            message=(
+                "Connected. FHIR R4 server reachable and SMART App Launch is configured."
+                if launch_only
+                else "Connected. FHIR R4 server reachable and credentials accepted."
+            ),
             latency_ms=int((time.monotonic() - started) * 1000),
         )
 
     async def discover_capabilities(self) -> Capabilities:
-        async with http_client(self.ctx, accept=FHIR_JSON) as client:
-            return parse_capabilities(await self._metadata(client))
+        launch_only = self.ctx.auth_type == "smart_app_launch"
+        async with http_client(self.ctx, accept=FHIR_JSON, authenticate=not launch_only) as client:
+            caps = parse_capabilities(await self._metadata(client))
+        if launch_only:  # no background token: launch only, never sync or search from here
+            caps.inbound_patients = caps.outbound_documents = caps.document_bundle = False
+            caps.operations = sorted({*caps.operations, "smart_app_launch"})
+        return caps
 
     # --- inbound -----------------------------------------------------------------------------------
 

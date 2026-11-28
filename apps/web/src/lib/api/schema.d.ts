@@ -1999,6 +1999,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/smart/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Smart Authorize */
+        post: operations["smart_authorize_api_v1_integrations_smart_authorize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/smart/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Smart Callback */
+        post: operations["smart_callback_api_v1_integrations_smart_callback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/connections/{connection_id}/patients/search": {
         parameters: {
             query?: never;
@@ -2287,6 +2321,23 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** AuthorizeIn */
+        AuthorizeIn: {
+            /** Iss */
+            iss: string;
+            /** Launch */
+            launch?: string | null;
+        };
+        /** AuthorizeOut */
+        AuthorizeOut: {
+            /** Authorize Url */
+            authorize_url: string;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+        };
         /** Body_audio_turn_api_v1_translation_sessions__session_id__process_post */
         Body_audio_turn_api_v1_translation_sessions__session_id__process_post: {
             /**
@@ -2331,6 +2382,13 @@ export interface components {
              * @description Signature image: PNG or JPEG, up to 300 KB
              */
             file: string;
+        };
+        /** CallbackIn */
+        CallbackIn: {
+            /** Code */
+            code: string;
+            /** State */
+            state: string;
         };
         /**
          * Capabilities
@@ -3482,6 +3540,26 @@ export interface components {
             rtl: boolean;
             /** Is Mock */
             is_mock: boolean;
+        };
+        /** LaunchContext */
+        LaunchContext: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /** Connection Name */
+            connection_name: string;
+            /** External Patient Id */
+            external_patient_id: string | null;
+            /** External Encounter Id */
+            external_encounter_id: string | null;
+            /** Patient Id */
+            patient_id: string | null;
+            /** Staged Record Id */
+            staged_record_id: string | null;
+            /** Fhir User */
+            fhir_user: string | null;
         };
         /** LinkOut */
         LinkOut: {
@@ -9455,6 +9533,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    smart_authorize_api_v1_integrations_smart_authorize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    smart_callback_api_v1_integrations_smart_callback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchContext"];
                 };
             };
             /** @description Validation Error */

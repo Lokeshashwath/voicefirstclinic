@@ -215,7 +215,7 @@ async def auth_headers(ctx: ConnectionContext, client: httpx.AsyncClient) -> dic
 
 @asynccontextmanager
 async def http_client(
-    ctx: ConnectionContext, *, accept: str = "application/json"
+    ctx: ConnectionContext, *, accept: str = "application/json", authenticate: bool = True
 ) -> AsyncIterator[httpx.AsyncClient]:
     base = ctx.base_url.rstrip("/") + "/"
     async with httpx.AsyncClient(
@@ -225,7 +225,8 @@ async def http_client(
         headers={"Accept": accept, "User-Agent": "clinical-copilot-integration/1"},
         follow_redirects=False,
     ) as client:
-        client.headers.update(await auth_headers(ctx, client))
+        if authenticate:
+            client.headers.update(await auth_headers(ctx, client))
         yield client
 
 

@@ -247,3 +247,43 @@ def test_adt_parsing_and_malformed_messages() -> None:
         with pytest.raises(ValueError):
             hl7v2.parse_adt(bad, "conn-1")
     assert hl7v2.escape("a|b^c") == "a\\F\\b\\S\\c" and hl7v2.unescape("a\\F\\b") == "a|b"
+
+
+async def test_hl7_listener_stages_adt_and_acks(doctor: Account) -> None:
+    from app.integrations.hl7_listener import serve
+
+    await _mode(doctor, "integrated")
+    conn = await _connect(
+        doctor, FastAPI(), name="HIS ADT in", connector_type="hl7v2", base_url="mllp://127.0.0.1:2575"
+    )
+    await owner_exec("UPDATE ehr_connections SET status='active' WHERE id=:i", i=uuid.UUID(conn["id"]))
+    server = await serve(uuid.UUID(conn["id"]), uuid.UUID(doctor.org_id), "127.0.0.1", 0)
+    port = int(server.sockets[0].getsockname()[1])
+
+    async def send(message: str) -> str:
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        writer.write(hl7v2.frame(message))
+        await writer.drain()
+        reply = await hl7v2.read_frame(reader)
+        writer.close()
+        return hl7v2.field(hl7v2.find(hl7v2.segments(reply), "MSA") or [], 1)
+
+    adt = "\r".join(
+        [
+            r"MSH|^~\&|HIS|CITY|CC|CC|20261128093000||ADT^A04^ADT_A01|MSG-7001|P|2.5",
+            "PID|1||H-3001^^^CITY^MR||Synthetic^Lakshmi||19680210|F",
+            "PV1|1|O",
+        ]
+    )
+    assert await send(adt) == "AA"
+    assert await send(adt) == "AA"  # a resend is idempotent
+    staged = (await doctor.client.get(f"{INT}/staged", headers=doctor.headers)).json()
+    assert (
+        len(staged) == 1
+        and staged[0]["payload"]["given_name"] == "Lakshmi"
+        and staged[0]["external_id"] == "H-3001"
+    )
+    assert await send("MSH|^~\\&|HIS|CITY|CC|CC|2026||ADT^A01|MSG-7002|P|2.5\rPID|1||||Synthetic^X") == "AE"
+    assert await send("MSH|^~\\&|HIS|CITY|CC|CC|2026||ORU^R01|MSG-7003|P|2.5\rPID|1||H-1||A^B") == "AR"
+    assert len((await doctor.client.get(f"{INT}/staged", headers=doctor.headers)).json()) == 1
+    server.close()

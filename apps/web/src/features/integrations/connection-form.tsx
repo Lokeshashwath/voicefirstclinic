@@ -22,7 +22,7 @@ type DocType = "clinical_note" | "prescription" | "discharge_summary";
 const DOC_TYPES: DocType[] = ["clinical_note", "prescription", "discharge_summary"];
 
 const AUTH_FOR: Record<ConnectorType, AuthType[]> = {
-  fhir_r4: ["none", "basic", "bearer", "oauth2_client_credentials", "smart_backend_services"],
+  fhir_r4: ["none", "basic", "bearer", "oauth2_client_credentials", "smart_backend_services", "smart_app_launch"],
   rest: ["none", "basic", "bearer", "oauth2_client_credentials"],
   webhook: ["hmac"],
   hl7v2: ["none"],
@@ -44,6 +44,12 @@ const FIELDS: Record<string, { key: string; label: string; secret?: boolean; mul
     { key: "key_id", label: "Key ID (kid)", optional: true },
     { key: "scope", label: "Scope", optional: true },
     { key: "token_url", label: "Token URL (blank: discover from the server)", optional: true },
+  ],
+  smart_app_launch: [
+    { key: "client_id", label: "Client ID" },
+    { key: "redirect_uri", label: "Redirect URI (this app's /smart/callback address)" },
+    { key: "client_secret", label: "Client secret (confidential clients only)", secret: true, optional: true },
+    { key: "scope", label: "Scope", optional: true },
   ],
   hmac: [{ key: "secret", label: "Signing secret (at least 32 characters)", secret: true }],
 };

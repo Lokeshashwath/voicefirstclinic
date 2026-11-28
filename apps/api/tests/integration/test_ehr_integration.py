@@ -525,3 +525,91 @@ async def test_mapping_rejects_unknown_transforms(doctor: Account) -> None:
         },
     )
     assert r.status_code == 400
+
+
+# --- SMART App Launch --------------------------------------------------------------------------------
+
+
+async def _launch(acct: Account, fhir: FhirState, *, launch: str | None) -> dict[str, Any]:
+    from urllib.parse import parse_qs, urlparse
+
+    r = await acct.client.post(
+        f"{INT}/smart/authorize", headers=acct.headers, json={"iss": "http://fhir.test/", "launch": launch}
+    )
+    assert r.status_code == 200, r.text
+    url = urlparse(r.json()["authorize_url"])
+    q = {k: v[0] for k, v in parse_qs(url.query).items()}
+    assert (
+        q["code_challenge_method"] == "S256"
+        and q["aud"] == "http://fhir.test"
+        and q["client_id"] == "copilot-test"
+    )
+    assert ("launch" in q) == (launch is not None)
+    # The browser would now visit the EHR's authorize endpoint; do that against the fake.
+    transport = TRANSPORT_OVERRIDE[uuid.UUID(r.json()["connection_id"])]
+    async with httpx.AsyncClient(transport=transport, base_url="http://fhir.test") as ehr:
+        redirect = await ehr.get(f"{url.path}?{url.query}")
+    assert redirect.status_code == 302
+    back = {k: v[0] for k, v in parse_qs(urlparse(redirect.headers["location"]).query).items()}
+    assert back["state"] == q["state"]
+    r = await acct.client.post(
+        f"{INT}/smart/callback", headers=acct.headers, json={"code": back["code"], "state": back["state"]}
+    )
+    assert r.status_code == 200, r.text
+    return dict(r.json())
+
+
+async def test_smart_app_launch_with_pkce(
+    doctor: Account, fhir: FhirState, other_org_doctor: Account
+) -> None:
+    await _mode(doctor, "integrated")
+    pid = next(iter(fhir.resources["Patient"]))
+    fhir.launches["launch-abc"] = pid
+    conn = await _connect(
+        doctor,
+        build_fhir_app(fhir),
+        name="EHR launch",
+        auth_type="smart_app_launch",
+        credentials={"client_id": "copilot-test", "redirect_uri": "http://localhost:3010/smart/callback"},
+    )
+    tested = await _test(doctor, conn["id"])
+    assert tested["result"]["ok"] and "SMART" in tested["result"]["message"]
+    assert tested["capabilities"]["outbound_documents"] is False  # launch-only: never syncs in the background
+
+    # Unlinked patient: staged for review, never auto-linked
+    ctx = await _launch(doctor, fhir, launch="launch-abc")
+    assert ctx["external_patient_id"] == pid and ctx["patient_id"] is None and ctx["staged_record_id"]
+    review = (
+        await doctor.client.get(f"{INT}/staged/{ctx['staged_record_id']}", headers=doctor.headers)
+    ).json()
+    assert review["patient_record"]["payload"]["given_name"] == "Meera"
+    r = await doctor.client.post(
+        f"{INT}/staged/{ctx['staged_record_id']}/link",
+        headers=doctor.headers,
+        json={"action": "create", "confirm_not_duplicate": True},
+    )
+    local = r.json()["patient_id"]
+
+    # Linked now: the next launch resolves to the local patient (standalone launch picks the default patient)
+    ctx = await _launch(doctor, fhir, launch=None)
+    assert ctx["patient_id"] == local and ctx["staged_record_id"] is None
+
+    # The state is single use and bound to the user who started it
+    r = await doctor.client.post(
+        f"{INT}/smart/authorize", headers=doctor.headers, json={"iss": "http://fhir.test"}
+    )
+    state = dict(x.split("=", 1) for x in r.json()["authorize_url"].split("?", 1)[1].split("&"))["state"]
+    r = await other_org_doctor.client.post(
+        f"{INT}/smart/callback", headers=other_org_doctor.headers, json={"code": "x", "state": state}
+    )
+    assert r.status_code == 400
+    r = await doctor.client.post(
+        f"{INT}/smart/callback", headers=doctor.headers, json={"code": "x", "state": state}
+    )
+    assert r.status_code == 400 and "expired or was already used" in r.json()["detail"]
+
+    # An iss that is not a configured connection is refused (no redirects to arbitrary servers)
+    r = await doctor.client.post(
+        f"{INT}/smart/authorize", headers=doctor.headers, json={"iss": "https://evil.example/fhir"}
+    )
+    assert r.status_code == 404

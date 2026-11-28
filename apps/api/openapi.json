@@ -7503,6 +7503,98 @@
     }
    }
   },
+  "/api/v1/integrations/smart/authorize": {
+   "post": {
+    "tags": [
+     "integrations"
+    ],
+    "summary": "Smart Authorize",
+    "operationId": "smart_authorize_api_v1_integrations_smart_authorize_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AuthorizeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthorizeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/integrations/smart/callback": {
+   "post": {
+    "tags": [
+     "integrations"
+    ],
+    "summary": "Smart Callback",
+    "operationId": "smart_callback_api_v1_integrations_smart_callback_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CallbackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LaunchContext"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/integrations/connections/{connection_id}/patients/search": {
    "post": {
     "tags": [
@@ -8422,6 +8514,52 @@
     ],
     "title": "AskOut"
    },
+   "AuthorizeIn": {
+    "properties": {
+     "iss": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 8,
+      "title": "Iss"
+     },
+     "launch": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Launch"
+     }
+    },
+    "type": "object",
+    "required": [
+     "iss"
+    ],
+    "title": "AuthorizeIn"
+   },
+   "AuthorizeOut": {
+    "properties": {
+     "authorize_url": {
+      "type": "string",
+      "title": "Authorize Url"
+     },
+     "connection_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Connection Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "authorize_url",
+     "connection_id"
+    ],
+    "title": "AuthorizeOut"
+   },
    "Body_audio_turn_api_v1_translation_sessions__session_id__process_post": {
     "properties": {
      "file": {
@@ -8556,6 +8694,28 @@
      "file"
     ],
     "title": "Body_upload_signature_api_v1_users_me_signature_put"
+   },
+   "CallbackIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Code"
+     },
+     "state": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 16,
+      "title": "State"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "state"
+    ],
+    "title": "CallbackIn"
    },
    "Capabilities": {
     "properties": {
@@ -11988,6 +12148,87 @@
      "is_mock"
     ],
     "title": "LanguageCoverage"
+   },
+   "LaunchContext": {
+    "properties": {
+     "connection_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Connection Id"
+     },
+     "connection_name": {
+      "type": "string",
+      "title": "Connection Name"
+     },
+     "external_patient_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "External Patient Id"
+     },
+     "external_encounter_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "External Encounter Id"
+     },
+     "patient_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patient Id"
+     },
+     "staged_record_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Staged Record Id"
+     },
+     "fhir_user": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fhir User"
+     }
+    },
+    "type": "object",
+    "required": [
+     "connection_id",
+     "connection_name",
+     "external_patient_id",
+     "external_encounter_id",
+     "patient_id",
+     "staged_record_id",
+     "fhir_user"
+    ],
+    "title": "LaunchContext"
    },
    "LinkOut": {
     "properties": {

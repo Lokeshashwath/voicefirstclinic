@@ -9,6 +9,8 @@ All data is synthetic.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import itertools
 from dataclasses import dataclass, field
 from typing import Any
@@ -30,6 +32,9 @@ class FhirState:
     conditional_create: bool = True
     types: tuple[str, ...] = ALL_TYPES
     creates: int = 0  # successful 201s, to prove "exactly once"
+    # SMART App Launch: launch token -> patient id; issued codes -> (PKCE challenge, patient id, redirect)
+    launches: dict[str, str] = field(default_factory=dict)
+    codes: dict[str, tuple[str, str | None, str]] = field(default_factory=dict)
     requests: int = 0
     _ids: itertools.count[int] = field(default_factory=lambda: itertools.count(1000))
 
@@ -78,6 +83,54 @@ def build_fhir_app(state: FhirState) -> FastAPI:
             return JSONResponse({"resourceType": "OperationOutcome"}, status_code=401)
         response: Response = await call_next(request)
         return response
+
+    @app.get("/.well-known/smart-configuration")
+    async def smart_configuration(request: Request) -> dict[str, Any]:
+        base = str(request.url).split("/.well-known", 1)[0]  # keeps any mount path (e.g. /fhir)
+        return {
+            "authorization_endpoint": f"{base}/auth/authorize",
+            "token_endpoint": f"{base}/auth/token",
+            "capabilities": ["launch-ehr", "launch-standalone", "context-ehr-patient", "client-public"],
+            "code_challenge_methods_supported": ["S256"],
+        }
+
+    @app.get("/auth/authorize")
+    async def smart_authorize(request: Request) -> Response:
+        """Auto-approves (synthetic test server): redirects back with a code bound to the PKCE challenge."""
+        q = request.query_params
+        if q.get("code_challenge_method") != "S256" or not q.get("code_challenge"):
+            return JSONResponse({"error": "invalid_request"}, status_code=400)
+        patient = state.launches.get(
+            q.get("launch", ""), next(iter(state.resources.get("Patient", {})), None)
+        )
+        code = f"code-{next(state._ids)}"
+        state.codes[code] = (q["code_challenge"], patient, q["redirect_uri"])
+        sep = "&" if "?" in q["redirect_uri"] else "?"
+        return Response(
+            status_code=302, headers={"Location": f"{q['redirect_uri']}{sep}code={code}&state={q['state']}"}
+        )
+
+    @app.post("/auth/token")
+    async def smart_token(request: Request) -> Response:
+        form = await request.form()
+        entry = state.codes.pop(str(form.get("code", "")), None)
+        if entry is None:
+            return JSONResponse({"error": "invalid_grant"}, status_code=400)
+        challenge, patient, redirect = entry
+        verifier = str(form.get("code_verifier", ""))
+        digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        if digest != challenge or form.get("redirect_uri") != redirect:
+            return JSONResponse({"error": "invalid_grant"}, status_code=400)
+        token = f"user-token-{next(state._ids)}"
+        return JSONResponse(
+            {
+                "access_token": token,
+                "token_type": "Bearer",
+                "expires_in": 300,
+                "patient": patient,
+                "scope": "launch patient/*.read",
+            }
+        )
 
     @app.get("/metadata")
     async def metadata() -> dict[str, Any]:

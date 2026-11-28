@@ -1,0 +1,36 @@
+# Test EHR stack for Phase 5 (synthetic data only). Not part of the product deployment.
+#
+#   docker compose -f infra/compose/docker-compose.test-ehr.yml up -d
+#   python infra/scripts/seed_test_ehr.py --fhir http://127.0.0.1:8096/fhir
+#
+# - hapi-fhir: HAPI FHIR R4 JPA server (needs about 1.5 GB of memory). Connection address:
+#   http://127.0.0.1:8096/fhir (from the API container: http://hapi-fhir:8080/fhir).
+# - mock-hospital: a sample proprietary REST API for the declarative REST connector
+#   (apps/api/tests/fakes/hospital_api.py), on http://127.0.0.1:8097.
+# The lightweight in-process fake FHIR server used by CI and Playwright needs none of this.
+name: clinicalcopilot-test-ehr
+
+services:
+  hapi-fhir:
+    image: hapiproject/hapi:v7.4.0
+    ports: ["127.0.0.1:8096:8080"]
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.allow_external_references: "true"
+      hapi.fhir.enforce_referential_integrity_on_write: "false"
+      hapi.fhir.cors.allowed_origin: "*"
+      JAVA_TOOL_OPTIONS: "-Xmx1g"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/fhir/metadata >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1536m
+
+  mock-hospital:
+    build: { context: ../../apps/api, dockerfile: ../../infra/docker/api.Dockerfile }
+    command: ["uvicorn", "tests.fakes.hospital_api:app", "--host", "0.0.0.0", "--port", "8097"]
+    volumes: ["../../apps/api/tests:/app/tests:ro"]
+    environment:
+      HOSPITAL_API_KEY: ${HOSPITAL_API_KEY:-hk-test-only}
+    ports: ["127.0.0.1:8097:8097"]

@@ -7,7 +7,7 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.core.db import get_session, set_tenant
 from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError, Conflict, NotFound, Unauthorized
-from app.integrations import outbox, service, staging
+from app.integrations import outbox, service, smart, staging
 from app.integrations.auth import CREDENTIAL_MODELS, HmacCredentials
 from app.integrations.canonical import Identifier, PatientQuery
 from app.integrations.connectors.base import ConnectorError, registered_types
@@ -339,6 +339,52 @@ async def sync_status(
         jobs=jobs,
         integrated=await service.is_integrated(session, user.org_id),
     )
+
+
+# --- SMART App Launch ----------------------------------------------------------------------------------
+
+
+class AuthorizeIn(BaseModel):
+    iss: str = Field(min_length=8, max_length=500)
+    launch: str | None = Field(default=None, max_length=500)
+
+
+class CallbackIn(BaseModel):
+    code: str = Field(min_length=1, max_length=2000)
+    state: str = Field(min_length=16, max_length=200)
+
+
+@router.post("/smart/authorize", response_model=smart.AuthorizeOut)
+async def smart_authorize(
+    data: AuthorizeIn, request: Request, user: Reader, session: TenantSession
+) -> smart.AuthorizeOut:
+    out = await smart.authorize(session, user.org_id, user.id, data.iss, data.launch)
+    await _audit(
+        session,
+        request,
+        user,
+        "integration.smart_authorize",
+        out.connection_id,
+        metadata={"ehr_launch": bool(data.launch)},
+    )
+    return out
+
+
+@router.post("/smart/callback", response_model=smart.LaunchContext)
+async def smart_callback(
+    data: CallbackIn, request: Request, user: Reader, session: TenantSession
+) -> smart.LaunchContext:
+    out = await smart.callback(session, user.org_id, user.id, data.code, data.state)
+    await _audit(
+        session,
+        request,
+        user,
+        "integration.smart_launch",
+        out.connection_id,
+        patient_id=out.patient_id,
+        metadata={"linked": out.patient_id is not None, "staged": out.staged_record_id is not None},
+    )
+    return out
 
 
 # --- inbound: search, stage, review -------------------------------------------------------------------
