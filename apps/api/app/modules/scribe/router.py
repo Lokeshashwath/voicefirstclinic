@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response, status
 
 from app.core.deps import CurrentUser, TenantSession, require
 from app.modules.audit.service import audit
+from app.modules.billing.service import require_feature, require_quota
 from app.modules.consultations import service as consultations
 from app.modules.documents import lifecycle
 from app.modules.documents.service import read as read_document
@@ -56,7 +57,12 @@ async def _audit(
     )
 
 
-@router.post("/generate", response_model=NoteOut, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/generate",
+    response_model=NoteOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_feature("scribe")), Depends(require_quota("ai_llm_tokens"))],
+)
 async def generate(data: GenerateRequest, request: Request, user: Editor, session: TenantSession) -> NoteOut:
     c = await consultations.get(session, user.org_id, data.consultation_id)
     note = await service.start_generation(session, c, user.id)
@@ -96,7 +102,11 @@ async def update(
     return service.to_out(note)
 
 
-@router.post("/{note_id}/sections/{section}/regenerate", response_model=NoteOut)
+@router.post(
+    "/{note_id}/sections/{section}/regenerate",
+    response_model=NoteOut,
+    dependencies=[Depends(require_quota("ai_llm_tokens"))],
+)
 async def regenerate(
     note_id: uuid.UUID,
     section: str,

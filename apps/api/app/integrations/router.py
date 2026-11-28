@@ -46,6 +46,8 @@ from app.integrations.schemas import (
     TestOut,
 )
 from app.modules.audit.service import audit
+from app.modules.billing import service as billing
+from app.modules.billing.service import require_feature
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
 webhooks = APIRouter(prefix="/webhooks", tags=["integrations"])
@@ -158,11 +160,17 @@ def _public_base() -> str:
     return get_settings().app_base_url.rstrip("/")
 
 
-@router.post("/connections", response_model=ConnectionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/connections",
+    response_model=ConnectionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("ehr_integration"))],
+)
 async def create_connection(
     data: ConnectionCreate, request: Request, user: Manager, session: TenantSession
 ) -> ConnectionOut:
     await _require_integrated(session, user.org_id)
+    await billing.ensure_limit(session, user.org_id, "ehr_connections", adding=1)
     conn = await service.create_connection(session, user.org_id, user.id, data)
     await _audit(
         session,
@@ -201,7 +209,11 @@ async def update_connection(
     return service.to_out(conn, public_base=_public_base())
 
 
-@router.post("/connections/{connection_id}/test", response_model=TestOut)
+@router.post(
+    "/connections/{connection_id}/test",
+    response_model=TestOut,
+    dependencies=[Depends(require_feature("ehr_integration"))],
+)
 async def test_connection(
     connection_id: uuid.UUID, request: Request, user: Manager, session: TenantSession
 ) -> TestOut:
@@ -261,7 +273,12 @@ async def dry_run(
     )
 
 
-@router.post("/connections/{connection_id}/sync", response_model=JobOut, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/connections/{connection_id}/sync",
+    response_model=JobOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_feature("ehr_integration"))],
+)
 async def manual_sync(
     connection_id: uuid.UUID, data: SyncRequest, request: Request, user: Syncer, session: TenantSession
 ) -> JobOut:
@@ -354,7 +371,11 @@ class CallbackIn(BaseModel):
     state: str = Field(min_length=16, max_length=200)
 
 
-@router.post("/smart/authorize", response_model=smart.AuthorizeOut)
+@router.post(
+    "/smart/authorize",
+    response_model=smart.AuthorizeOut,
+    dependencies=[Depends(require_feature("ehr_integration"))],
+)
 async def smart_authorize(
     data: AuthorizeIn, request: Request, user: Reader, session: TenantSession
 ) -> smart.AuthorizeOut:
@@ -390,7 +411,11 @@ async def smart_callback(
 # --- inbound: search, stage, review -------------------------------------------------------------------
 
 
-@router.post("/connections/{connection_id}/patients/search", response_model=list[EhrPatientOut])
+@router.post(
+    "/connections/{connection_id}/patients/search",
+    response_model=list[EhrPatientOut],
+    dependencies=[Depends(require_feature("ehr_integration"))],
+)
 async def search_ehr_patients(
     connection_id: uuid.UUID, data: EhrPatientSearch, request: Request, user: Reader, session: TenantSession
 ) -> list[EhrPatientOut]:
@@ -440,6 +465,7 @@ async def _stage_out(
     "/connections/{connection_id}/patients/stage",
     response_model=StageOut,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("ehr_integration"))],
 )
 async def stage_patient(
     connection_id: uuid.UUID, data: StageRequest, request: Request, user: Importer, session: TenantSession

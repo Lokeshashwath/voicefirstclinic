@@ -15,6 +15,7 @@ from app.core.errors import AppError
 from app.core.languages import LANGUAGE_NAMES, RTL_LANGUAGES, Language, has_voice
 from app.core.redis import get_redis
 from app.modules.audit.service import audit
+from app.modules.billing.service import require_feature, require_quota
 from app.modules.consent import service as consent
 from app.modules.translation import service
 from app.modules.translation.models import TranslationSession
@@ -98,7 +99,12 @@ async def consent_notices(_: Translator) -> list[ConsentNotice]:
     ]
 
 
-@router.post("/sessions", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/sessions",
+    response_model=SessionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("translator"))],
+)
 async def create_session(
     data: SessionCreate, request: Request, user: Translator, session: TenantSession
 ) -> SessionOut:
@@ -226,7 +232,11 @@ async def record_consent(
     return await _session_out(session, ts)
 
 
-@router.post("/sessions/{session_id}/ws-ticket", response_model=WsTicket)
+@router.post(
+    "/sessions/{session_id}/ws-ticket",
+    response_model=WsTicket,
+    dependencies=[Depends(require_quota("ai_audio_minutes"))],
+)
 async def ws_ticket(session_id: uuid.UUID, user: Translator, session: TenantSession) -> WsTicket:
     ts = await service.get_session(session, user.org_id, session_id)
     ticket = secrets.token_urlsafe(32)
@@ -265,7 +275,11 @@ async def text_turn(
     return out
 
 
-@router.post("/sessions/{session_id}/process", response_model=TurnOut)
+@router.post(
+    "/sessions/{session_id}/process",
+    response_model=TurnOut,
+    dependencies=[Depends(require_quota("ai_audio_minutes"))],
+)
 async def audio_turn(
     session_id: uuid.UUID,
     request: Request,

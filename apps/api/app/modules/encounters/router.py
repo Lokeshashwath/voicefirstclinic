@@ -18,6 +18,7 @@ from app.core.db import utcnow
 from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError, Conflict, NotFound
 from app.modules.audit.service import audit
+from app.modules.billing.service import require_feature
 from app.modules.consultations.models import Encounter
 from app.modules.patients.models import Patient
 
@@ -94,7 +95,12 @@ async def _audit(
     )
 
 
-@router.post("", response_model=EncounterOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=EncounterOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("discharge_summaries"))],
+)
 async def admit(data: AdmissionIn, request: Request, user: Writer, session: TenantSession) -> EncounterOut:
     patient = (
         await session.execute(

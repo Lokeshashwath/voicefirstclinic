@@ -76,6 +76,9 @@ class Settings(BaseSettings):
     job_runner: Literal["celery", "inline"] = "celery"
     # EHR sync worker: with JOB_RUNNER=inline the API polls the outbox itself; with Celery, beat does.
     sync_worker_inline: bool = True
+    # Billing (Phase 6.1): the plan a new organization starts on, and its trial length (0 = no trial).
+    signup_plan: str = "clinic"
+    trial_days: int = Field(default=30, ge=0, le=365)
     sync_poll_interval_s: float = Field(default=5.0, ge=0.5, le=300)
 
     # Product

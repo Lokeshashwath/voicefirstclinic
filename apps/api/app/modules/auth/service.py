@@ -34,6 +34,7 @@ from app.core.security import (
 from app.modules.audit.service import audit
 from app.modules.auth.models import AuthSession, AuthToken
 from app.modules.auth.schemas import MeResponse, OrganizationSummary, RegisterRequest
+from app.modules.billing.service import start_subscription
 from app.modules.organizations.models import Organization
 from app.modules.users.models import Doctor, Permission, Role, RolePermission, User, UserRole
 
@@ -143,6 +144,7 @@ async def register(session: AsyncSession, request: Request, data: RegisterReques
         session.add(UserRole(user_id=user.id, role_id=roles[key], organization_id=org.id))
 
     await set_tenant(session, org.id)
+    await start_subscription(session, org.id)
     session.add(
         Doctor(
             organization_id=org.id,

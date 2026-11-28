@@ -11,6 +11,7 @@ from app.integrations.models import (
 )
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import AuthSession, AuthToken
+from app.modules.billing.models import Plan, Subscription, UsageCounter
 from app.modules.consent.models import ConsentRecord
 from app.modules.consultations.models import Consultation, Encounter
 from app.modules.discharge.models import DischargeSummary
@@ -70,6 +71,9 @@ RLS_TABLES: tuple[str, ...] = (
     "synchronization_jobs",
     "synchronization_logs",
     "external_records",
+    # Phase 6
+    "subscriptions",
+    "usage_counters",
 )
 
 # RLS tables whose global rows (organization_id NULL) every tenant may read but none may write. RLS is
@@ -118,16 +122,19 @@ __all__ = [
     "PatientIdentifier",
     "PatientMedication",
     "Permission",
+    "Plan",
     "Prescription",
     "PrescriptionTemplate",
     "Role",
     "RolePermission",
+    "Subscription",
     "SynchronizationJob",
     "SynchronizationLog",
     "Transcript",
     "Translation",
     "TranslationGlossary",
     "TranslationSession",
+    "UsageCounter",
     "User",
     "UserRole",
 ]

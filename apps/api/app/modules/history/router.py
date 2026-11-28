@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 
 from app.core.deps import CurrentUser, TenantSession, require
 from app.modules.audit.service import audit
+from app.modules.billing.service import require_feature, require_quota
 from app.modules.history import service
 from app.modules.history.schemas import AskIn, AskOut, HistorySummaryOut
 
@@ -16,7 +17,11 @@ router = APIRouter(prefix="/patients/{patient_id}/history", tags=["history"])
 Reader = Annotated[CurrentUser, Depends(require("patient:read"))]
 
 
-@router.post("/summary", response_model=HistorySummaryOut)
+@router.post(
+    "/summary",
+    response_model=HistorySummaryOut,
+    dependencies=[Depends(require_feature("patient_history")), Depends(require_quota("ai_llm_tokens"))],
+)
 async def summary(
     patient_id: uuid.UUID, request: Request, user: Reader, session: TenantSession
 ) -> HistorySummaryOut:
@@ -35,7 +40,11 @@ async def summary(
     return out
 
 
-@router.post("/ask", response_model=AskOut)
+@router.post(
+    "/ask",
+    response_model=AskOut,
+    dependencies=[Depends(require_feature("patient_history")), Depends(require_quota("ai_llm_tokens"))],
+)
 async def ask(
     patient_id: uuid.UUID, data: AskIn, request: Request, user: Reader, session: TenantSession
 ) -> AskOut:

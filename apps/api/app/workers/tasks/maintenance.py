@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import structlog
-from sqlalchemy import delete, or_, text
+from sqlalchemy import delete, or_, select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
@@ -42,6 +42,28 @@ async def _purge_expired_auth() -> int:
         t = await conn.execute(delete(AuthToken).where(AuthToken.expires_at < cutoff))
     await engine.dispose()
     return int(s.rowcount or 0) + int(t.rowcount or 0)
+
+
+async def _aggregate_usage() -> int:
+    """Nightly: write this month's usage into usage_counters for every organization (Phase 6.1)."""
+    from app.core.db import get_sessionmaker, set_tenant
+    from app.modules.billing.service import aggregate
+    from app.modules.organizations.models import Organization
+
+    async with get_sessionmaker()() as session:
+        org_ids = list((await session.execute(select(Organization.id))).scalars())
+        for org_id in org_ids:
+            await set_tenant(session, org_id)
+            await aggregate(session, org_id)
+            await session.commit()
+    return len(org_ids)
+
+
+@celery_app.task(name="app.workers.tasks.maintenance.aggregate_usage")
+def aggregate_usage() -> int:
+    n = run_async(_aggregate_usage())
+    log.info("usage_aggregated", organizations=n)
+    return int(n)
 
 
 @celery_app.task(name="app.workers.tasks.maintenance.ensure_partitions")

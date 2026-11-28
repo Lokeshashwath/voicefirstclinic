@@ -20,6 +20,7 @@ from app.core.permissions import ASSIGNABLE_ROLES, SYSTEM_ROLES
 from app.core.security import unusable_password_hash
 from app.modules.audit.service import audit
 from app.modules.auth.service import create_invite_token, revoke_all_sessions
+from app.modules.billing import service as billing
 from app.modules.users.models import Doctor, Role, User, UserRole
 from app.storage.objects import get_decrypted, put_encrypted
 
@@ -144,6 +145,11 @@ async def list_users(manager: Manager, session: DbSession) -> list[UserOut]:
 async def invite_user(data: InviteRequest, request: Request, manager: Manager, session: DbSession) -> UserOut:
     if (await session.execute(select(User.id).where(User.email == str(data.email)))).first():
         raise Conflict("A user with this email address already exists.")
+    assert manager.org_id is not None
+    await set_tenant(session, manager.org_id)
+    await billing.ensure_limit(session, manager.org_id, "staff_seats", adding=1)
+    if "doctor" in data.roles:
+        await billing.ensure_limit(session, manager.org_id, "doctor_seats", adding=1)
     user = User(
         organization_id=manager.org_id,
         email=str(data.email),

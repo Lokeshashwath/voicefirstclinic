@@ -13,6 +13,7 @@ from app.core.db import utcnow
 from app.core.errors import AppError, Conflict, NotFound
 from app.integrations.canonical import DocType
 from app.integrations.models import EhrConnection, SynchronizationJob
+from app.modules.billing import service as billing
 from app.modules.discharge.models import DischargeSummary
 from app.modules.documents import lifecycle
 from app.modules.organizations.models import Organization
@@ -79,6 +80,8 @@ async def on_document_approved(
     org = await session.get(Organization, doc.organization_id)
     if org is None or org.operating_mode not in INTEGRATED_MODES:
         return
+    if not await billing.can(session, doc.organization_id, "ehr_integration"):
+        return  # not in the plan (or lapsed): approvals are never blocked, nothing is queued
     connections = (
         await session.execute(
             select(EhrConnection).where(

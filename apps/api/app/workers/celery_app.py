@@ -39,6 +39,10 @@ celery_app.conf.update(
             "schedule": crontab(hour=1, minute=0),
         },
         "sync-outbox-poll": {"task": "app.workers.tasks.sync.poll", "schedule": 15.0},
+        "aggregate-usage-nightly": {
+            "task": "app.workers.tasks.maintenance.aggregate_usage",
+            "schedule": crontab(hour=2, minute=0),
+        },
         "purge-expired-auth-daily": {
             "task": "app.workers.tasks.maintenance.purge_expired_auth",
             "schedule": crontab(hour=1, minute=30),

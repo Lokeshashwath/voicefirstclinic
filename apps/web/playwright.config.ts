@@ -64,6 +64,8 @@ export default defineConfig({
         JOB_RUNNER: "inline",
         // The EHR sync worker polls the outbox in-process; fast for the browser tests.
         SYNC_POLL_INTERVAL_S: "1",
+        // E2E accounts start on Enterprise so every workflow is enabled (entitlements are tested in pytest).
+        SIGNUP_PLAN: "enterprise",
         // E2E always runs against the development mocks, whatever the developer's .env selects.
         AI_ASR_PROVIDER: "mock",
         AI_LANGID_PROVIDER: "mock",

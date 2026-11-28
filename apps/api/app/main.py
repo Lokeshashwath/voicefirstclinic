@@ -21,6 +21,8 @@ from app.integrations.router import router as integrations_router
 from app.integrations.router import webhooks as webhooks_router
 from app.modules.ai_status.router import router as ai_router
 from app.modules.auth.router import router as auth_router
+from app.modules.billing.router import admin as platform_admin_router
+from app.modules.billing.router import router as billing_router
 from app.modules.consultations.router import router as consultations_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.discharge.router import router as discharge_router
@@ -148,6 +150,8 @@ def create_app() -> FastAPI:
         history_router,
         integrations_router,
         webhooks_router,
+        billing_router,
+        platform_admin_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

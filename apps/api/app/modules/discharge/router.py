@@ -12,6 +12,7 @@ from app.ai.interfaces import AudioInput
 from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError
 from app.modules.audit.service import audit
+from app.modules.billing.service import require_feature, require_quota
 from app.modules.discharge import service
 from app.modules.discharge.models import DischargeSummary
 from app.modules.discharge.schemas import (
@@ -97,7 +98,12 @@ async def _editable(
     return ds
 
 
-@router.post("", response_model=DischargeOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=DischargeOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("discharge_summaries"))],
+)
 async def create(
     data: DischargeCreate, request: Request, response: Response, user: Drafter, session: TenantSession
 ) -> DischargeOut:
@@ -131,7 +137,9 @@ async def get(
     return await _out(session, ds, user, response)
 
 
-@router.post("/{ds_id}/dictation", response_model=DischargeOut)
+@router.post(
+    "/{ds_id}/dictation", response_model=DischargeOut, dependencies=[Depends(require_quota("ai_llm_tokens"))]
+)
 async def dictate(
     ds_id: uuid.UUID,
     data: DictationIn,
@@ -148,7 +156,11 @@ async def dictate(
     return await _out(session, ds, user, response)
 
 
-@router.post("/{ds_id}/dictation/audio", response_model=DischargeOut)
+@router.post(
+    "/{ds_id}/dictation/audio",
+    response_model=DischargeOut,
+    dependencies=[Depends(require_quota("ai_audio_minutes"))],
+)
 async def dictate_audio(
     ds_id: uuid.UUID,
     request: Request,
@@ -188,7 +200,12 @@ async def dictate_audio(
     return await _out(session, ds, user, response)
 
 
-@router.post("/{ds_id}/generate", response_model=DischargeOut, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/{ds_id}/generate",
+    response_model=DischargeOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_quota("ai_llm_tokens"))],
+)
 async def generate(
     ds_id: uuid.UUID,
     request: Request,

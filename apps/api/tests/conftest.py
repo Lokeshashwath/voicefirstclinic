@@ -50,7 +50,9 @@ os.environ.update(
         "AI_EXTRACTION_PROVIDER": "mock",
         "SUPPORTED_LANGUAGES": "en,hi,bn,gu,kn,ml,mr,or,pa,ta,te,as,brx,doi,kok,ks,mai,mni,ne,sa,sat,sd,ur",
         "LOG_LEVEL": "INFO",
-        "SYNC_WORKER_INLINE": "false",  # tests drive the EHR sync worker explicitly
+        "SYNC_WORKER_INLINE": "false",
+        # New organizations start on Enterprise in tests; billing tests change plans through the admin API.
+        "SIGNUP_PLAN": "enterprise",  # tests drive the EHR sync worker explicitly
     }
 )
 for key in list(os.environ):

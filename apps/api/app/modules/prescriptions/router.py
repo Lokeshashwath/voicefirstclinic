@@ -13,6 +13,7 @@ from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import AppError
 from app.core.languages import Language
 from app.modules.audit.service import audit
+from app.modules.billing.service import require_feature, require_quota
 from app.modules.documents import lifecycle
 from app.modules.patients.models import Patient
 from app.modules.patients.service import full_name
@@ -100,7 +101,12 @@ async def _editable(
     return rx
 
 
-@router.post("", response_model=RxOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=RxOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("prescriptions"))],
+)
 async def create(
     data: RxCreate, request: Request, response: Response, user: Drafter, session: TenantSession
 ) -> RxOut:
@@ -167,7 +173,9 @@ async def get(
     return await _out(session, rx, user, response)
 
 
-@router.post("/{rx_id}/dictation", response_model=RxOut)
+@router.post(
+    "/{rx_id}/dictation", response_model=RxOut, dependencies=[Depends(require_quota("ai_llm_tokens"))]
+)
 async def dictate_text(
     rx_id: uuid.UUID,
     data: DictationIn,
@@ -184,7 +192,11 @@ async def dictate_text(
     return await _out(session, rx, user, response)
 
 
-@router.post("/{rx_id}/dictation/audio", response_model=RxOut)
+@router.post(
+    "/{rx_id}/dictation/audio",
+    response_model=RxOut,
+    dependencies=[Depends(require_quota("ai_audio_minutes"))],
+)
 async def dictate_audio(
     rx_id: uuid.UUID,
     request: Request,
