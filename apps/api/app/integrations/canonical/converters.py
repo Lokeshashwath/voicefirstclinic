@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable, Callable
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +23,7 @@ from app.modules.consultations.models import Consultation
 from app.modules.discharge import service as discharge_service
 from app.modules.discharge.models import DischargeSummary
 from app.modules.discharge.schemas import SECTIONS as DISCHARGE_SECTIONS
+from app.modules.documents.models import MedicalDocument
 from app.modules.patients.models import Patient, PatientIdentifier
 from app.modules.prescriptions import service as rx_service
 from app.modules.prescriptions.models import Prescription
@@ -30,6 +32,7 @@ from app.modules.scribe.models import ClinicalNote
 from app.modules.scribe.schemas import SECTIONS as NOTE_SECTIONS
 from app.modules.scribe.schemas import ScribeDraft
 from app.modules.users.models import Doctor, User
+from app.storage.objects import get_decrypted
 
 MRN_SYSTEM = "urn:clinicalcopilot:mrn"
 
@@ -87,6 +90,17 @@ async def _author(session: AsyncSession, user_id: uuid.UUID) -> CanonicalPractit
     return CanonicalPractitioner(name=user.full_name if user else "Unknown", registration_number=reg)
 
 
+async def _pdf(
+    session: AsyncSession, document_id: uuid.UUID | None, render: Callable[[], Awaitable[bytes]]
+) -> bytes:
+    """The PDF stored at approval (the exact signed artifact); rendered again only if it is missing."""
+    if document_id is not None:
+        stored = await session.get(MedicalDocument, document_id)
+        if stored is not None and stored.deleted_at is None:
+            return await get_decrypted(stored.storage_key, stored.wrapped_key)
+    return await render()
+
+
 class NotSyncable(Exception):
     """The local record cannot be sent (not approved, or gone): a permanent, actionable failure."""
 
@@ -122,7 +136,11 @@ async def document_canonical(
         )
         amends_ref = f"{amends.id}:v{amends.current_version}" if amends else None
         meds: list[CanonicalMedicationRequest] = []
-        pdf = await scribe_service.render_pdf(session, note) if with_pdf else None
+        pdf = (
+            await _pdf(session, note.pdf_document_id, lambda: scribe_service.render_pdf(session, note))
+            if with_pdf
+            else None
+        )
     elif doc_type == "prescription":
         rx = await session.get(Prescription, doc_id)
         if rx is None or rx.status != "approved" or rx.approved_at is None:
@@ -182,7 +200,11 @@ async def document_canonical(
         )
         language, ai = "en", bool(content.dictations)
         amends_ref = f"{amends_rx.id}:v{amends_rx.current_version}" if amends_rx else None
-        pdf = await rx_service.render_pdf(session, rx) if with_pdf else None
+        pdf = (
+            await _pdf(session, rx.pdf_document_id, lambda: rx_service.render_pdf(session, rx))
+            if with_pdf
+            else None
+        )
     else:
         ds = await session.get(DischargeSummary, doc_id)
         if ds is None or ds.status != "approved" or ds.approved_at is None:
@@ -205,7 +227,11 @@ async def document_canonical(
         )
         language, ai, meds = "en", bool(ds.ai_meta), []
         amends_ref = f"{amends_ds.id}:v{amends_ds.current_version}" if amends_ds else None
-        pdf = await discharge_service.render_pdf(session, ds) if with_pdf else None
+        pdf = (
+            await _pdf(session, ds.pdf_document_id, lambda: discharge_service.render_pdf(session, ds))
+            if with_pdf
+            else None
+        )
 
     patient = await session.get(Patient, patient_id)
     if patient is None or patient.deleted_at is not None:
