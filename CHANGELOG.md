@@ -43,6 +43,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   verified quotes, `store=false`). Accepted on the live prescription golden set with `gpt-6.2-sol` (100%
   clarification recall, nothing filled in, no spurious questions) after prompt `rx_parse/v2` (brand names with a
   number, e.g. "Dolo 650", stay whole). Live runs: `LIVE_LLM=openai uv run pytest tests/ai_validation/test_rx_golden.py`.
+- Conversation screen no longer grows with the conversation: it fills the window and only the turn list scrolls;
+  controls stay at the top, the speaker buttons and typing box at the bottom; the newest turn stays in view unless
+  the doctor scrolls up ("↓ N new" or End to jump back). On a consultation the note/prescription panel scrolls on
+  its own. Turns are compact (translation, one-line original; Replay/Correct/details on hover or focus) while
+  confidence, warnings, medicines and "speaker from language" stay visible. Patient view (F): the doctor's latest
+  words in the patient's language, in large text, to show the patient.
 - Fixed: AI clients (OpenAI and Anthropic) were cached across event loops, so the second background job in a
   worker failed with "Event loop is closed"; one client per event loop now.
 - Fixed: the note validator dropped a correct item when the note wrote a number as digits ("3 days") that the

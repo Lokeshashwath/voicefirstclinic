@@ -24,6 +24,7 @@ import { Conversation } from "@/features/translator/live-session";
 import type { TurnView } from "@/features/translator/turn-bubble";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { useFillViewport } from "@/lib/use-fill-viewport";
 import { useShortcuts } from "@/lib/use-shortcuts";
 import type { SpeakerRole } from "@/lib/ws/translation-socket";
 
@@ -181,6 +182,9 @@ export default function ConsultationWorkspace() {
   // Keyboard (the conversation itself handles ← → L M S R T ?): start after consent, pause/resume, and finish
   // with a confirming Enter, since finishing cannot be undone.
   const [confirmFinish, setConfirmFinish] = useState(false);
+  // Wide screens: the note/prescription panel scrolls on its own beside the conversation
+  const [asideEl, setAsideEl] = useState<HTMLElement | null>(null);
+  const asideHeight = useFillViewport(asideEl, { minWidth: 1024 });
   const status = q.data?.status;
   const ready = status === "scheduled" && (q.data?.consent_missing.length ?? 1) === 0;
   const capturing = status === "in_progress" || status === "paused";
@@ -242,7 +246,7 @@ export default function ConsultationWorkspace() {
         </Card>
       ) : (
         <div className="grid gap-3 lg:grid-cols-12">
-          <div className="grid content-start gap-3 lg:col-span-7">
+          <div className="grid min-w-0 content-start gap-3 lg:col-span-7">
             {c.status !== "completed" ? (
               <Card size="sm">
                 <CardContent className="flex flex-wrap gap-2">
@@ -279,7 +283,8 @@ export default function ConsultationWorkspace() {
             ) : null}
             <Capture c={c} highlightIds={highlight} />
           </div>
-          <aside className="content-start lg:col-span-5" aria-label="Clinical documents">
+          <aside ref={setAsideEl} className="min-w-0 content-start lg:col-span-5 lg:overflow-y-auto lg:pr-1"
+            style={asideHeight ? { height: asideHeight } : undefined} aria-label="Clinical documents">
             <Tabs defaultValue="note">
               <TabsList>
                 <TabsTrigger value="note">Clinical note</TabsTrigger>

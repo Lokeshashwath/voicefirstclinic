@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { wsUrl } from "@/lib/ws/translation-socket";
@@ -67,6 +67,32 @@ describe("TurnBubble", () => {
     unmount();
     renderTurn({ status: "error", error: "No speech captured.", transcript: undefined, translation: undefined });
     expect(screen.getByRole("alert")).toHaveTextContent("No speech captured.");
+  });
+});
+
+describe("compact turn", () => {
+  it("keeps every safety item visible without opening the details", () => {
+    renderTurn(); // low confidence, a numbers warning, medicines
+    expect(screen.getByRole("list", { name: "Translation warnings" })).toBeVisible();
+    expect(screen.getByText("Low confidence: please confirm")).toBeVisible();
+    expect(screen.getByText("Medicines and doses mentioned:")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Correct" })).toBeInTheDocument(); // reachable by keyboard
+  });
+
+  it("shows high confidence as a dot, still named for screen readers", () => {
+    renderTurn({ translation: { ...translation, confidence: 0.95, confidence_band: "high", warnings: [] } });
+    expect(screen.getByTestId("confidence")).toHaveTextContent("High confidence");
+    expect(screen.getByText("High confidence")).toHaveClass("sr-only");
+  });
+
+  it("opens details: the whole original line and the target language", () => {
+    renderTurn();
+    const original = screen.getByTestId("original-text").parentElement!;
+    expect(original).toHaveClass("truncate");
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    expect(original).not.toHaveClass("truncate");
+    expect(screen.getByText(/Translated to Kannada/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide details" })).toHaveAttribute("aria-expanded", "true");
   });
 });
 

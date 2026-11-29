@@ -1,7 +1,9 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ear, Keyboard, Mic, MicOff, Pause, Play, Send, Square, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowDown, Ear, Keyboard, Mic, MicOff, Pause, Play, Presentation, Send, Square, Volume2, VolumeX, X,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -18,6 +20,8 @@ import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { listMicrophones, MicCapture } from "@/lib/audio/mic-capture";
 import { useT } from "@/i18n";
 import { VoiceActivityDetector } from "@/lib/audio/vad";
+import { textDir } from "@/lib/languages";
+import { useFillViewport } from "@/lib/use-fill-viewport";
 import { isTyping, useShortcuts } from "@/lib/use-shortcuts";
 import { cn } from "@/lib/utils";
 import { type ServerMessage, type SpeakerRole, type TurnSpeaker, TranslationSocket } from "@/lib/ws/translation-socket";
@@ -256,9 +260,53 @@ export function Conversation({
     };
   }, [micId]);
 
+  // The conversation fills the screen and only the turn list scrolls. It follows the newest turn, unless the
+  // doctor has scrolled up to read: then it stays put and offers "↓ N new" (or the End key) to jump back.
+  const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLElement>(null);
+  const height = useFillViewport(rootEl);
+  const [following, setFollowing] = useState(true);
+  const [seenCount, setSeenCount] = useState(0); // turns on screen when the doctor scrolled up
+  const followingRef = useRef(true);
+  const turnCount = useRef(0);
   useEffect(() => {
-    listRef.current?.lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" });
+    turnCount.current = turns.length;
   }, [turns.length]);
+  const toLatest = useCallback((smooth = true) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+    followingRef.current = true;
+    setFollowing(true);
+  }, []);
+  const lastTop = useRef(0);
+  const onListScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const scrolledUp = el.scrollTop < lastTop.current - 4; // only the doctor scrolling up stops following
+    lastTop.current = el.scrollTop;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    if (atBottom && !followingRef.current) {
+      followingRef.current = true;
+      setFollowing(true);
+    } else if (scrolledUp && !atBottom && followingRef.current) {
+      followingRef.current = false;
+      setFollowing(false);
+      setSeenCount(turnCount.current);
+    }
+  }, []);
+  useEffect(() => {
+    if (followingRef.current) {
+      const el = scrollRef.current;
+      if (el) el.scrollTop = el.scrollHeight; // new turn or a growing live caption: keep the latest in view
+    }
+  }, [turns, height]);
+  const unseen = following ? 0 : Math.max(0, turns.length - seenCount);
+  // A note item's sources: bring the first highlighted turn into view
+  useEffect(() => {
+    if (!highlightIds.length) return;
+    scrollRef.current?.querySelector("[data-highlighted]")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [highlightIds]);
 
   const startTurn = useCallback(async (role: SpeakerRole) => {
     if (!socket.current?.open || !mic.current) return;
@@ -374,7 +422,10 @@ export function Conversation({
   // In a consultation the page owns pause and finish (K, Shift+E). Consent stays a deliberate click.
   const [showKeys, setShowKeys] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [patientView, setPatientView] = useState(false);
   useShortcuts({
+    End: () => toLatest(),
+    f: () => setPatientView((v) => !v),
     // Arrows follow the layout: patient button on the left, doctor on the right
     ArrowRight: () => toggle("doctor"),
     ArrowLeft: () => toggle("patient"),
@@ -405,6 +456,7 @@ export function Conversation({
       : {}),
     Escape: (e) => {
       if (isTyping(e.target)) (e.target as HTMLElement).blur();
+      else if (patientView) setPatientView(false);
       else if (confirmEnd) setConfirmEnd(false);
       else if (showKeys) setShowKeys(false);
       else return false; // nothing here: let the consultation page close its own prompt
@@ -412,9 +464,13 @@ export function Conversation({
   });
 
   return (
-    <div className="grid gap-3">
-      {/* Controls */}
-      <Card size="sm">
+    <div ref={setRootEl} className="flex min-h-[26rem] min-w-0 flex-col gap-3" style={height ? { height } : undefined}>
+      {patientView ? (
+        <PatientView turns={ordered} patientLanguage={session.patient_language} recording={active !== null}
+          onClose={() => setPatientView(false)} onReplay={playAudio} />
+      ) : null}
+      {/* Controls (stay at the top) */}
+      <Card size="sm" className="shrink-0">
         <CardContent className="flex flex-wrap items-end gap-3">
           {!embedded ? (
             <>
@@ -471,6 +527,10 @@ export function Conversation({
                 </Button>
               </>
             ) : null}
+            <Button variant="outline" size="sm" onClick={() => setPatientView(true)} aria-keyshortcuts="F"
+              title="Large text of the doctor's latest words, in the patient's language, to show the patient">
+              <Presentation aria-hidden="true" /> Patient view<Kbd>F</Kbd>
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => setShowKeys((v) => !v)} aria-pressed={showKeys}
               aria-keyshortcuts="?" aria-label="Keyboard shortcuts">
               <Keyboard aria-hidden="true" /><Kbd>?</Kbd>
@@ -479,6 +539,7 @@ export function Conversation({
         </CardContent>
       </Card>
 
+      <div className="grid shrink-0 gap-3 empty:hidden">
       {notice ? <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert> : null}
       {audioError ? <Alert><AlertDescription>{audioError}</AlertDescription></Alert> : null}
       {info ? <Alert><AlertDescription>{info}</AlertDescription></Alert> : null}
@@ -497,36 +558,47 @@ export function Conversation({
         </Alert>
       ) : null}
       {showKeys ? <ShortcutList embedded={embedded} /> : null}
+      </div>
 
-      {/* Conversation */}
-      <section aria-label="Conversation" aria-live="polite" className="min-h-64 rounded-xl border bg-muted/50 p-3">
-        {turns.length === 0 ? (
-          <p className="py-16 text-center text-sm text-muted-foreground">
-            {session.auto_detect
-              ? "Let the patient speak first so their language can be detected."
-              : "Press a speaker button and start talking."}
-          </p>
-        ) : (
-          <ol ref={listRef} className="grid gap-3">
-            {ordered.map((t) => (
-              <TurnBubble key={t.key} turn={t} onReplay={playAudio}
-                highlighted={!!t.transcript && highlightIds.includes(t.transcript.id)}
-                onCorrected={(translation) => setTurns((prev) => prev.map((x) =>
-                  x.translation?.id === translation.id ? { ...x, translation } : x))} />
-            ))}
-          </ol>
-        )}
-      </section>
+      {/* Conversation: the only part that scrolls */}
+      <div className="relative min-h-0 flex-1">
+        <section ref={scrollRef} onScroll={onListScroll} aria-label="Conversation" aria-live="polite"
+          tabIndex={0} className="h-full overflow-y-auto rounded-xl border bg-muted/50 p-2 focus-visible:outline-2">
+          {turns.length === 0 ? (
+            <p className="py-16 text-center text-sm text-muted-foreground">
+              {session.auto_detect
+                ? "Let the patient speak first so their language can be detected."
+                : "Press a speaker button and start talking."}
+            </p>
+          ) : (
+            <ol ref={listRef} className="grid gap-1.5">
+              {ordered.map((t) => (
+                <TurnBubble key={t.key} turn={t} onReplay={playAudio}
+                  highlighted={!!t.transcript && highlightIds.includes(t.transcript.id)}
+                  onCorrected={(translation) => setTurns((prev) => prev.map((x) =>
+                    x.translation?.id === translation.id ? { ...x, translation } : x))} />
+              ))}
+            </ol>
+          )}
+        </section>
+        {!following && turns.length > 0 ? (
+          <Button size="sm" className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md" onClick={() => toLatest()}
+            aria-keyshortcuts="End">
+            <ArrowDown aria-hidden="true" /> {unseen > 0 ? `${unseen} new` : "Latest"}
+            <Kbd className="border-primary-foreground/40 bg-transparent text-inherit">End</Kbd>
+          </Button>
+        ) : null}
+      </div>
 
       {ended && embedded ? null : ended ? (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="shrink-0 text-center text-sm text-muted-foreground">
           This session has ended. <Link href="/translator" className="text-primary hover:underline">Start a new one</Link>
         </p>
       ) : (
-        <>
+        <div className="grid shrink-0 gap-2">
           {/* Speaker turn buttons, or the hands-free status */}
           {handsFreeOn ? (
-            <div role="status" className="flex items-center justify-center gap-2 rounded-xl border-2 border-recording/60 bg-recording/5 p-4 text-sm font-medium">
+            <div role="status" className="flex items-center justify-center gap-2 rounded-xl border-2 border-recording/60 bg-recording/5 p-3 text-sm font-medium">
               <Mic className="size-4 text-recording" aria-hidden="true" />
               {active ? t("hearing") : playing ? t("playingHeld") : t("listening")}
               <span className="font-normal text-muted-foreground">
@@ -562,7 +634,7 @@ export function Conversation({
               <Send aria-hidden="true" /> {t("translate")}
             </Button>
           </form>
-        </>
+        </div>
       )}
     </div>
   );
@@ -576,6 +648,8 @@ const SHORTCUTS: [keys: string[], action: string][] = [
   [["S"], "Stop the voice that is playing"],
   [["R"], "Replay the last translation"],
   [["T"], "Type a message (Enter sends, Esc leaves the box)"],
+  [["F"], "Patient view: the doctor's latest words in large text, to show the patient"],
+  [["End"], "Jump to the latest turn"],
 ];
 
 /** The conversation's keyboard shortcuts (toggled with ?). In a consultation the page adds pause and finish. */
@@ -619,7 +693,7 @@ function SpeakerButton({ role, active, disabled, onToggle, shortcut, ariaKey }: 
     <Button
       size="lg"
       variant={recording ? "destructive" : "outline"}
-      className={cn("h-20 text-base", recording && "ring-2 ring-recording")}
+      className={cn("h-14 text-base", recording && "ring-2 ring-recording")}
       disabled={disabled || (active !== null && !recording)}
       aria-pressed={recording}
       aria-keyshortcuts={ariaKey}
@@ -650,5 +724,53 @@ function RecordingIndicator({ active, paused, elapsed, level }: {
         <span className="block h-full bg-recording" style={{ width: `${Math.min(100, level * 140)}%` }} />
       </span>
     </span>
+  );
+}
+
+/**
+ * Patient view: the doctor's latest words in the patient's language, in large text, for turning the screen to
+ * the patient. Follows the conversation live; the doctor keeps using the keys (arrows, R, F or Esc to close).
+ */
+function PatientView({ turns, patientLanguage, recording, onClose, onReplay }: {
+  turns: TurnView[];
+  patientLanguage: string | null;
+  recording: boolean;
+  onClose: () => void;
+  onReplay: (url: string) => void;
+}) {
+  const latest = [...turns].reverse().find((x) => x.speaker === "doctor" && x.translation);
+  const tr = latest?.translation;
+  const text = tr ? (tr.corrected_text ?? tr.translated_text) : null;
+  const language = tr?.target_language ?? patientLanguage ?? undefined;
+  const pending = turns.at(-1);
+  const waiting = pending && pending.speaker !== "patient" && pending.status !== "done" && pending.status !== "error";
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Patient view"
+      className="fixed inset-0 z-50 flex flex-col bg-background p-6 sm:p-10" data-testid="patient-view">
+      <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+        <span>{recording ? "Listening…" : waiting ? "Translating…" : "The doctor says"}</span>
+        <Button variant="outline" size="sm" onClick={onClose} aria-keyshortcuts="F Escape">
+          <X aria-hidden="true" /> Close<Kbd>F</Kbd>
+        </Button>
+      </div>
+      <div className="flex flex-1 items-center justify-center overflow-y-auto">
+        {text ? (
+          <p lang={language} dir={language ? textDir(language) : undefined} data-testid="patient-view-text"
+            className={cn("max-w-5xl text-center font-semibold leading-snug",
+              text.length > 160 ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl")}>
+            {text}
+          </p>
+        ) : (
+          <p className="text-center text-2xl text-muted-foreground">Waiting for the doctor to speak…</p>
+        )}
+      </div>
+      {tr && latest?.audioUrl ? (
+        <div className="flex justify-center">
+          <Button size="lg" variant="secondary" onClick={() => onReplay(latest.audioUrl!)} aria-keyshortcuts="R">
+            <Volume2 aria-hidden="true" /> Play again<Kbd>R</Kbd>
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }

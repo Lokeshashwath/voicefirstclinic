@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Loader2, Pencil, Pill, Volume2, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Loader2, Pencil, Pill, Volume2, X } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -31,12 +31,16 @@ const BAND_STYLE: Record<string, { label: string; dot: string }> = {
   low: { label: "Low confidence: please confirm", dot: "bg-destructive" },
 };
 
-export function ConfidenceChip({ band }: { band: string }) {
+/** Confidence of a translation. Compact: high confidence is a green dot (label for screen readers and on
+ * hover); medium and low always show their words, because they need the doctor's attention. */
+export function ConfidenceChip({ band, compact = false }: { band: string; compact?: boolean }) {
   const style = BAND_STYLE[band] ?? BAND_STYLE.medium!;
+  const quiet = compact && band === "high";
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium" data-testid="confidence">
-      <span className={cn("size-2 rounded-full", style.dot)} aria-hidden="true" />
-      {style.label}
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium" data-testid="confidence"
+      title={style.label}>
+      <span className={cn("size-2 shrink-0 rounded-full", style.dot)} aria-hidden="true" />
+      <span className={cn(quiet && "sr-only", band === "low" && "text-destructive")}>{style.label}</span>
     </span>
   );
 }
@@ -83,90 +87,90 @@ export function TurnBubble({
     }
   }
 
+  const [open, setOpen] = useState(false); // details: full original, target language
+  const busy = turn.status === "processing" || turn.status === "recording";
+  const original = t ? (t.corrected_text ?? t.text) : null;
+  const textOnly = !!tr && !turn.audioUrl && !hasVoice(tr.target_language);
+
   return (
-    <li className={cn("flex", isPatient ? "justify-start" : "justify-end")} data-testid={`turn-${turn.speaker}`}>
+    <li className={cn("flex min-w-0", isPatient ? "justify-start" : "justify-end")} data-testid={`turn-${turn.speaker}`}>
       <article
         aria-label={`${who} turn`}
         className={cn(
-          "w-full max-w-2xl rounded-xl border p-3 shadow-xs",
+          "group w-full min-w-0 max-w-3xl rounded-lg border px-3 py-2 shadow-xs",
           isPatient ? "bg-background" : "border-primary/20 bg-secondary",
           tr?.confidence_band === "low" && "border-destructive/40",
           highlighted && "ring-2 ring-primary",
         )}
         data-highlighted={highlighted || undefined}
       >
-        <header className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="font-semibold text-foreground">{who}</span>
-          {inferred ? (
-            <Badge variant="outline" title="Hands-free mode: the speaker was inferred from the language. Check it.">
-              speaker from language
-            </Badge>
-          ) : null}
-          {t ? <span>{shortLanguage(t.language)}{t.input_mode === "text" ? " · typed" : ""}</span>
-            : turn.partialLanguage ? <span>{shortLanguage(turn.partialLanguage)}</span> : null}
-          {t?.is_mock || tr?.is_mock ? <Badge variant="outline">mock</Badge> : null}
-          {turn.status === "processing" || turn.status === "recording" ? (
-            <span className="inline-flex items-center gap-1">
-              <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-              {turn.status === "recording" ? "Listening…" : "Translating…"}
-            </span>
-          ) : null}
-        </header>
+        <div className="flex items-start gap-2">
+          <span className={cn("mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold",
+            isPatient ? "bg-muted text-foreground" : "bg-primary/10 text-primary")}>
+            {who}
+          </span>
 
-        {turn.status === "error" ? (
-          <p role="alert" className="text-sm text-destructive">{turn.error}</p>
-        ) : null}
-
-        {t ? (
-          <p className="text-sm" lang={t.language} dir={textDir(t.language)} data-testid="original-text">
-            {t.corrected_text ?? t.text}
-          </p>
-        ) : turn.partial && turn.status !== "error" ? (
-          <p className="text-sm text-muted-foreground" lang={turn.partialLanguage ?? undefined}
-            dir={turn.partialLanguage ? textDir(turn.partialLanguage) : undefined} data-testid="live-caption">
-            {turn.partial}
-            <span className="ml-2 text-xs italic">(live caption, may change)</span>
-          </p>
-        ) : null}
-
-        {tr ? (
-          <div className="mt-2 border-t pt-2">
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">→ {shortLanguage(tr.target_language)}</span>
-              <ConfidenceChip band={tr.confidence_band} />
-            </div>
-            {editing ? (
-              <div className="grid gap-2">
-                <label htmlFor={`edit-${tr.id}`} className="sr-only">Corrected translation</label>
-                <Textarea id={`edit-${tr.id}`} value={draft} onChange={(e) => setDraft(e.target.value)} rows={2}
-                  lang={tr.target_language} />
-                {saveError ? <p className="text-xs text-destructive">{saveError}</p> : null}
-                <div className="flex justify-end gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-                    <X aria-hidden="true" /> Cancel
-                  </Button>
-                  <Button size="sm" onClick={() => void save()} disabled={saving}>
-                    <Check aria-hidden="true" /> Save correction
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <p className="text-base font-medium" lang={tr.target_language} dir={textDir(tr.target_language)}
-                data-testid="translated-text">
-                {tr.corrected_text ?? tr.translated_text}
-              </p>
-            )}
-            {tr.corrected_text && !editing ? (
-              <details className="mt-1 text-xs text-muted-foreground">
-                <summary>Corrected by doctor · show machine translation</summary>
-                <p lang={tr.target_language} dir={textDir(tr.target_language)}>{tr.translated_text}</p>
-              </details>
+          <div className="min-w-0 flex-1">
+            {turn.status === "error" ? (
+              <p role="alert" className="text-sm text-destructive">{turn.error}</p>
             ) : null}
 
-            {tr.warnings.length > 0 ? (
-              <ul className="mt-2 grid gap-1" aria-label="Translation warnings">
+            {/* What the listener needs: the translation (or, with no translation, what was said) */}
+            {tr ? (
+              editing ? (
+                <div className="grid gap-2">
+                  <label htmlFor={`edit-${tr.id}`} className="sr-only">Corrected translation</label>
+                  <Textarea id={`edit-${tr.id}`} value={draft} onChange={(e) => setDraft(e.target.value)} rows={2}
+                    lang={tr.target_language} autoFocus />
+                  {saveError ? <p className="text-xs text-destructive">{saveError}</p> : null}
+                  <div className="flex justify-end gap-2">
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                      <X aria-hidden="true" /> Cancel
+                    </Button>
+                    <Button size="sm" onClick={() => void save()} disabled={saving}>
+                      <Check aria-hidden="true" /> Save correction
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[15px] font-medium leading-snug" lang={tr.target_language}
+                  dir={textDir(tr.target_language)} data-testid="translated-text">
+                  {tr.corrected_text ?? tr.translated_text}
+                </p>
+              )
+            ) : !t && turn.partial && turn.status !== "error" ? (
+              <p className="text-sm text-muted-foreground" lang={turn.partialLanguage ?? undefined}
+                dir={turn.partialLanguage ? textDir(turn.partialLanguage) : undefined} data-testid="live-caption">
+                {turn.partial}
+                <span className="ml-2 text-xs italic">(live caption, may change)</span>
+              </p>
+            ) : null}
+
+            {/* What was actually said: one small line (full text in the details); always kept */}
+            {t && original ? (
+              tr ? (
+                <p className={cn("mt-0.5 text-xs text-muted-foreground", !open && "truncate")}>
+                  <span className="mr-1 font-medium">
+                    {shortLanguage(t.language)}{t.input_mode === "text" ? " · typed" : ""}:
+                  </span>
+                  <span lang={t.language} dir={textDir(t.language)} data-testid="original-text">{original}</span>
+                </p>
+              ) : (
+                <p className="text-[15px] leading-snug" lang={t.language} dir={textDir(t.language)}
+                  data-testid="original-text">
+                  {original}
+                </p>
+              )
+            ) : null}
+
+            {/* Never hidden: anything the doctor must check */}
+            {tr && tr.confidence_band !== "high" ? (
+              <div className="mt-1"><ConfidenceChip band={tr.confidence_band} /></div>
+            ) : null}
+            {tr && tr.warnings.length > 0 ? (
+              <ul className="mt-1 grid gap-0.5" aria-label="Translation warnings">
                 {tr.warnings.map((w) => (
-                  <li key={w.code} className={cn("flex items-start gap-1.5 rounded-md px-2 py-1 text-xs",
+                  <li key={w.code} className={cn("flex items-start gap-1.5 rounded px-1.5 py-0.5 text-xs",
                     w.severity === "high" ? "bg-destructive/10 text-destructive" : "bg-warning/15")}>
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                     <span>
@@ -177,36 +181,80 @@ export function TurnBubble({
                 ))}
               </ul>
             ) : null}
-
             {drugsAndDoses.length > 0 ? (
-              <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+              <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">
                 <Pill className="size-3.5 text-primary" aria-hidden="true" />
                 <span className="text-muted-foreground">Medicines and doses mentioned:</span>
                 {drugsAndDoses.map((p) => <Badge key={`${p.kind}-${p.text}`} variant="outline">{p.text}</Badge>)}
               </p>
             ) : null}
+            {tr?.corrected_text && !editing ? (
+              <details className="mt-1 text-xs text-muted-foreground">
+                <summary>Corrected by doctor · show machine translation</summary>
+                <p lang={tr.target_language} dir={textDir(tr.target_language)}>{tr.translated_text}</p>
+              </details>
+            ) : null}
+            {open && tr ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Translated to {shortLanguage(tr.target_language)}
+                {t?.language_confidence != null
+                  ? ` · language detected at ${Math.round(t.language_confidence * 100)}%`
+                  : ""}
+              </p>
+            ) : null}
+          </div>
 
-            {!editing ? (
-              <div className="mt-2 flex flex-wrap gap-1">
+          {/* Status, confidence and the actions (shown on hover or keyboard focus, or with details open) */}
+          <div className="flex max-w-[50%] shrink-0 flex-col items-end gap-1">
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              {busy ? (
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                  {turn.status === "recording" ? "Listening…" : "Translating…"}
+                </span>
+              ) : null}
+              {inferred ? (
+                <Badge variant="outline" title="Hands-free mode: the speaker was inferred from the language. Check it.">
+                  speaker from language
+                </Badge>
+              ) : null}
+              {t?.is_mock || tr?.is_mock ? <Badge variant="outline">mock</Badge> : null}
+              {textOnly && tr ? (
+                <Badge variant="outline" data-testid="text-only"
+                  title={`No spoken playback in ${shortLanguage(tr.target_language)}. Show or read this out.`}>
+                  Text only
+                  <span className="sr-only">
+                    : no spoken playback in {shortLanguage(tr.target_language)}. Show or read this out.
+                  </span>
+                </Badge>
+              ) : null}
+              {tr && tr.confidence_band === "high" ? <ConfidenceChip band="high" compact /> : null}
+            </div>
+            {tr && !editing ? (
+              <div className={cn("flex items-center gap-0.5 transition-opacity",
+                !open && "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100")}>
                 {turn.audioUrl ? (
-                  <Button size="sm" variant="ghost" onClick={() => onReplay(turn.audioUrl!)}>
-                    <Volume2 aria-hidden="true" /> Replay
+                  <Button size="icon-sm" variant="ghost" aria-label="Replay" title="Replay"
+                    onClick={() => onReplay(turn.audioUrl!)}>
+                    <Volume2 aria-hidden="true" />
                   </Button>
-                ) : !hasVoice(tr.target_language) ? (
-                  <Badge variant="outline" className="h-8" data-testid="text-only">
-                    Text only: no spoken playback in {shortLanguage(tr.target_language)}. Show or read this out.
-                  </Badge>
                 ) : null}
-                <Button size="sm" variant="ghost" onClick={() => {
-                  setDraft(tr.corrected_text ?? tr.translated_text);
-                  setEditing(true);
-                }}>
-                  <Pencil aria-hidden="true" /> Correct
+                <Button size="icon-sm" variant="ghost" aria-label="Correct" title="Correct the translation"
+                  onClick={() => {
+                    setDraft(tr.corrected_text ?? tr.translated_text);
+                    setEditing(true);
+                  }}>
+                  <Pencil aria-hidden="true" />
+                </Button>
+                <Button size="icon-sm" variant="ghost" aria-expanded={open}
+                  aria-label={open ? "Hide details" : "Show details"} title={open ? "Hide details" : "Show details"}
+                  onClick={() => setOpen((v) => !v)}>
+                  <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden="true" />
                 </Button>
               </div>
             ) : null}
           </div>
-        ) : null}
+        </div>
       </article>
     </li>
   );
