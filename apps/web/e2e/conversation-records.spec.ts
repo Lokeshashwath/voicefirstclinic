@@ -16,6 +16,7 @@ test("conversation from the patient page drafts the note and the prescription fo
   await page.getByRole("button", { name: "Register patient" }).click();
 
   await page.getByRole("button", { name: "Start conversation" }).click();
+  await page.getByText("Translate live", { exact: true }).click();
   await page.getByLabel("Patient speaks").selectOption("kn");
   await expect(page.getByLabel(/Detect the patient's language automatically/)).toBeChecked();
   await page.getByRole("button", { name: "Continue" }).click();

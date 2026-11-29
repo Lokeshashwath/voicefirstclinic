@@ -93,12 +93,12 @@ export function TurnBubble({
   const textOnly = !!tr && !turn.audioUrl && !hasVoice(tr.target_language);
 
   return (
-    <li className={cn("flex min-w-0", isPatient ? "justify-start" : "justify-end")} data-testid={`turn-${turn.speaker}`}>
+    <li className={cn("flex min-w-0", isPatient ? "justify-end" : "justify-start")} data-testid={`turn-${turn.speaker}`}>
       <article
         aria-label={`${who} turn`}
         className={cn(
           "group w-full min-w-0 max-w-3xl rounded-lg border px-3 py-2 shadow-xs",
-          isPatient ? "bg-background" : "border-primary/20 bg-secondary",
+          isPatient ? "border-patient/25 bg-patient-soft" : turn.speaker === "doctor" ? "border-doctor/20 bg-doctor-soft" : "bg-card",
           tr?.confidence_band === "low" && "border-destructive/40",
           highlighted && "ring-2 ring-primary",
         )}
@@ -106,7 +106,7 @@ export function TurnBubble({
       >
         <div className="flex items-start gap-2">
           <span className={cn("mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold",
-            isPatient ? "bg-muted text-foreground" : "bg-primary/10 text-primary")}>
+            isPatient ? "bg-card text-patient-ink" : turn.speaker === "doctor" ? "bg-card text-doctor-ink" : "bg-muted text-foreground")}>
             {who}
           </span>
 

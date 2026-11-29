@@ -93,6 +93,7 @@ before machine translation and the approved translation replaces it afterwards, 
 |---|---|---|---|
 | POST | `/translation/sessions` | `translation:use` | `{doctor_language, patient_language \| null, auto_detect, patient_id?, consultation_id?}` |
 | GET | `/translation/sessions` | `translation:use` | Your recent conversations. `?patient_id=`: every translator conversation linked to that patient (any clinician of the organization; consultations excluded), audited as `patient.conversations.read` |
+| | (sessions) | | Every session includes `mode`: `translate` (live translation) or `transcribe` (doctor and patient share a language; recorded for documentation, nothing translated). A consultation is `transcribe` when its doctor and patient languages are the same. |
 | GET | `/translation/sessions/{id}` | `translation:use` | |
 | POST | `/translation/sessions/{id}/pause` · `/resume` · `/end` | `translation:use` | |
 | POST | `/translation/sessions/{id}/ws-ticket` | `translation:use` | One-time, 60-second ticket for the WebSocket |

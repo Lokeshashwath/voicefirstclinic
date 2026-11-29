@@ -40,6 +40,8 @@ class SessionOut(BaseModel):
     id: uuid.UUID
     title: str | None
     patient_id: uuid.UUID | None
+    # translate: live translation; transcribe: same language, recorded for documentation only
+    mode: str = "translate"
     doctor_language: str
     patient_language: str | None
     auto_detect: bool

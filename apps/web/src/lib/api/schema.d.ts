@@ -6354,6 +6354,11 @@ export interface components {
             title: string | null;
             /** Patient Id */
             patient_id: string | null;
+            /**
+             * Mode
+             * @default translate
+             */
+            mode: string;
             /** Doctor Language */
             doctor_language: string;
             /** Patient Language */

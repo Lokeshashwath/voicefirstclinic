@@ -26,11 +26,19 @@ export function useFillViewport(
       const top = node.getBoundingClientRect().top + window.scrollY; // where it starts on the page
       // The bottom padding, borders and margins around it (the layout's own spacing) must fit too. Not the page
       // height: a layout stretched to the screen would count its own empty space.
+      // So must whatever comes after it in the page (a footer line under the main area).
       let below = 0;
       for (let cur: HTMLElement | null = node; cur && cur !== document.body; cur = cur.parentElement) {
         const style = getComputedStyle(cur);
         below += parseFloat(style.marginBottom) || 0;
         if (cur !== node) below += (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+        const column = cur.parentElement ? getComputedStyle(cur.parentElement).flexDirection === "column" : false;
+        const stacked = column || (cur.parentElement && getComputedStyle(cur.parentElement).display === "block");
+        if (stacked) {
+          for (let next = cur.nextElementSibling; next; next = next.nextElementSibling) {
+            if (next instanceof HTMLElement && getComputedStyle(next).position !== "fixed") below += next.offsetHeight;
+          }
+        }
       }
       setHeight(Math.max(min, Math.floor(window.innerHeight - top - below - gap)));
     }

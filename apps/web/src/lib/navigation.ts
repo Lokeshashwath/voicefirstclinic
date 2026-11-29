@@ -30,6 +30,8 @@ export interface NavItem {
   feature?: string;
   /** Platform staff (no organization) only. */
   platformOnly?: boolean;
+  /** Sidebar section. */
+  group: "workspace" | "records" | "clinic";
 }
 
 export const CURRENT_PHASE = 6;
@@ -40,24 +42,37 @@ export function isAvailable(item: NavItem): boolean {
   return item.phase < CURRENT_PHASE || (item.phase === CURRENT_PHASE && BUILT_IN_CURRENT_PHASE.has(item.key));
 }
 
+/** Sidebar sections: daily clinical work first, then records, then clinic set-up. */
+export const NAV_GROUPS = ["workspace", "records", "clinic"] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
 export const NAV_ITEMS: readonly NavItem[] = [
-  { key: "dashboard", label: "Dashboard", href: "/", icon: LayoutDashboard, phase: 1 },
-  { key: "patients", label: "Patients", href: "/patients", icon: Users, phase: 1, permission: "patient:read" },
-  { key: "consultations", label: "Consultations", href: "/consultations", icon: ClipboardList, phase: 3 },
-  { key: "translator", label: "Live Translator", href: "/translator", icon: Languages, phase: 2 },
-  { key: "glossary", label: "Glossary", href: "/glossary", icon: BookOpen, phase: 2, permission: "translation:use" },
-  { key: "scribe", label: "Medical Scribe", href: "/scribe", icon: Mic, phase: 3 },
-  { key: "prescriptions", label: "Prescriptions", href: "/prescriptions", icon: Pill, phase: 4 },
-  { key: "discharge", label: "Discharge Summaries", href: "/discharge", icon: FileHeart, phase: 4, feature: "discharge_summaries" },
-  { key: "documents", label: "Medical Documents", href: "/documents", icon: FileStack, phase: 3 },
+  { key: "dashboard", label: "Dashboard", href: "/", icon: LayoutDashboard, phase: 1, group: "workspace" },
+  { key: "translator", label: "Live Translator", href: "/translator", icon: Languages, phase: 2, group: "workspace" },
+  { key: "consultations", label: "Consultations", href: "/consultations", icon: ClipboardList, phase: 3, group: "workspace" },
+  { key: "scribe", label: "Medical Scribe", href: "/scribe", icon: Mic, phase: 3, group: "workspace" },
+  { key: "prescriptions", label: "Prescriptions", href: "/prescriptions", icon: Pill, phase: 4, group: "workspace" },
+  {
+    key: "discharge", label: "Discharge Summaries", href: "/discharge", icon: FileHeart, phase: 4,
+    feature: "discharge_summaries", group: "workspace",
+  },
+  { key: "patients", label: "Patients", href: "/patients", icon: Users, phase: 1, permission: "patient:read", group: "records" },
+  { key: "documents", label: "Medical Documents", href: "/documents", icon: FileStack, phase: 3, group: "records" },
+  {
+    key: "glossary", label: "Glossary", href: "/glossary", icon: BookOpen, phase: 2, permission: "translation:use",
+    group: "clinic",
+  },
   {
     key: "integrations", label: "EHR Integrations", href: "/integrations", icon: Network, phase: 5,
-    modes: ["integrated", "hybrid"], permission: "integration:manage", feature: "ehr_integration",
+    modes: ["integrated", "hybrid"], permission: "integration:manage", feature: "ehr_integration", group: "clinic",
   },
-  { key: "reports", label: "Reports", href: "/reports", icon: FileText, phase: 6, permission: "org:manage", feature: "reports" },
-  { key: "admin", label: "Administration", href: "/admin", icon: ShieldCheck, phase: 6, permission: "user:manage" },
-  { key: "platform", label: "Platform", href: "/platform", icon: Building2, phase: 6, platformOnly: true },
-  { key: "settings", label: "Settings", href: "/settings", icon: Settings, phase: 1 },
+  {
+    key: "reports", label: "Reports", href: "/reports", icon: FileText, phase: 6, permission: "org:manage",
+    feature: "reports", group: "clinic",
+  },
+  { key: "admin", label: "Administration", href: "/admin", icon: ShieldCheck, phase: 6, permission: "user:manage", group: "clinic" },
+  { key: "platform", label: "Platform", href: "/platform", icon: Building2, phase: 6, platformOnly: true, group: "clinic" },
+  { key: "settings", label: "Settings", href: "/settings", icon: Settings, phase: 1, group: "clinic" },
 ] as const;
 
 export const ORG_ICON = Building2;

@@ -15,21 +15,29 @@ with minimal typing, and recording state should never be in doubt.
 
 ## 2. Tokens (Tailwind theme / shadcn CSS variables)
 
-| Token | Value (starting point) | Use |
+As built (2026-11-29, after the ClinicalVoice reference). Values live in `apps/web/src/app/globals.css`.
+
+| Token | Value | Use |
 |---|---|---|
-| `--primary` | blue-700 `#1d4ed8` | primary actions, active nav |
+| `--primary` | blue `#2563eb` | primary actions, active nav, the doctor's microphone |
 | `--primary-foreground` | white | |
-| `--background` | `#ffffff` | |
-| `--surface-muted` | slate-50 `#f8fafc` | panels, table stripes |
-| `--border` | slate-200 `#e2e8f0` | |
-| `--text` | slate-900 `#0f172a` | |
-| `--text-muted` | slate-600 `#475569` | |
-| `--recording` | red-600 `#dc2626` | recording indicator only |
-| `--warning` | amber-600 `#d97706` | uncertain translation, clarification |
-| `--danger` | red-700 `#b91c1c` | allergy alerts, errors |
-| `--success` | green-700 `#15803d` | approved, synced |
+| `--background` | slate-50 `#f8fafc` | the page |
+| `--card` | white `#ffffff` | cards, sidebar, top bar |
+| `--border` | slate-200 `#e2e8f0` | hairlines on cards and inputs |
+| `--foreground` | slate-900 `#0f172a` | text |
+| `--muted-foreground` | `#5b6b80` | secondary text (≥ 4.9:1 on every tint) |
+| `--doctor` / `--doctor-soft` / `--doctor-ink` | `#2563eb` / `#eef4ff` / `#174cc4` | doctor card and turns; ink for text on the tint |
+| `--patient` / `--patient-soft` / `--patient-ink` | `#0d9488` / `#e9f7f4` / `#0f766e` | patient card and turns; ink for text on the tint |
+| `--recording` | red `#c81e1e` | recording indicator only |
+| `--warning` / `--warning-ink` | amber / `#92400e` | uncertain translation, clarification, Mock AI chip |
+| `--destructive` | red `#c81e1e` | allergy alerts, low confidence, errors |
+| `--success` | green | approved, synced |
 | Font | Inter (UI) + Noto Sans Kannada / Noto Sans Devanagari (content) | |
-| Radius | 8 px (cards), 6 px (inputs) | |
+| Radius | 12 px (cards), 10–11 px (icon tiles), 8 px (inputs, nav items) | |
+| Shadow | `shadow-card`: two very soft layers | cards |
+
+Small text on a tint uses the matching `-ink` shade, never the base colour (teal on pale teal is only 3.4:1).
+Conversation layout: doctor on the left (←), patient on the right (→), in that order everywhere.
 | Spacing | 4 px base scale | |
 
 Provenance chips: Patient-reported (slate outline), Doctor-observed (blue outline),

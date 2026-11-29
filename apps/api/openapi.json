@@ -20892,6 +20892,11 @@
       ],
       "title": "Patient Id"
      },
+     "mode": {
+      "type": "string",
+      "title": "Mode",
+      "default": "translate"
+     },
      "doctor_language": {
       "type": "string",
       "title": "Doctor Language"

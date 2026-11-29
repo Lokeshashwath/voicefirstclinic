@@ -2,10 +2,10 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowDown, Ear, Keyboard, Mic, MicOff, Pause, Play, Presentation, Send, Square, Volume2, VolumeX, X,
+  ArrowDown, ArrowLeftRight, Ear, Keyboard, Mic, MicOff, Pause, Play, Presentation, Send, Square, Stethoscope, UserRound, Volume2, VolumeX, X,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { LanguageOptions } from "@/components/language-options";
 import { ErrorState } from "@/components/page-header";
@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { type ServerMessage, type SpeakerRole, type TurnSpeaker, TranslationSocket } from "@/lib/ws/translation-socket";
 
 import { ConsentPanel } from "./consent-panel";
-import { type LanguageCode } from "./languages";
+import { type LanguageCode, languageName } from "./languages";
 import { type TurnView, TurnBubble } from "./turn-bubble";
 import { useAudioQueue } from "./use-audio-queue";
 
@@ -329,6 +329,8 @@ export function Conversation({
   }, []);
 
   // Hands-free tells speakers apart by language: the patient's is auto-detected, or set and different from the doctor's
+  // Same language on both sides: recorded for the clinical note, nothing translated or read aloud
+  const recordOnly = session.mode === "transcribe";
   const handsFreeAvailable =
     session.auto_detect || (!!session.patient_language && session.patient_language !== session.doctor_language);
   const live = connected && status !== "ended" && status !== "paused";
@@ -425,14 +427,14 @@ export function Conversation({
   const [patientView, setPatientView] = useState(false);
   useShortcuts({
     End: () => toLatest(),
-    f: () => setPatientView((v) => !v),
-    // Arrows follow the layout: patient button on the left, doctor on the right
-    ArrowRight: () => toggle("doctor"),
-    ArrowLeft: () => toggle("patient"),
+    ...(recordOnly ? {} : { f: () => setPatientView((v) => !v) }),
+    // Arrows follow the layout: doctor on the left, patient on the right
+    ArrowLeft: () => toggle("doctor"),
+    ArrowRight: () => toggle("patient"),
     l: () => {
       if (handsFreeAvailable && canSpeak) setHandsFree(!handsFreeOn);
     },
-    m: () => setSpeak((v) => !v),
+    ...(recordOnly ? {} : { m: () => setSpeak((v) => !v) }),
     s: () => stopAudio(),
     r: () => {
       const last = [...ordered].reverse().find((x) => x.audioUrl);
@@ -472,26 +474,6 @@ export function Conversation({
       {/* Controls (stay at the top) */}
       <Card size="sm" className="shrink-0">
         <CardContent className="flex flex-wrap items-end gap-3">
-          {!embedded ? (
-            <>
-          <label className="grid gap-1 text-xs font-medium">
-            Doctor speaks
-            <NativeSelect value={session.doctor_language} disabled={ended}
-              onChange={(e) => void updateLanguages({ doctor_language: e.target.value as LanguageCode })}>
-              <LanguageOptions native={false} />
-            </NativeSelect>
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Patient speaks
-            <NativeSelect value={session.auto_detect ? "auto" : (session.patient_language ?? "auto")} disabled={ended}
-              onChange={(e) => void updateLanguages(
-                e.target.value === "auto" ? { auto_detect: true } : { patient_language: e.target.value as LanguageCode })}>
-              <option value="auto">Auto-detect</option>
-              <LanguageOptions />
-            </NativeSelect>
-          </label>
-            </>
-          ) : null}
           {mics.length > 1 ? (
             <label className="grid gap-1 text-xs font-medium">
               Microphone
@@ -500,6 +482,12 @@ export function Conversation({
                 {mics.map((m) => <option key={m.deviceId} value={m.deviceId}>{m.label || "Microphone"}</option>)}
               </NativeSelect>
             </label>
+          ) : null}
+          {recordOnly ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-patient/30 bg-patient-soft px-2.5 py-1 text-xs font-semibold text-patient-ink"
+              data-testid="record-only" title="Doctor and patient share a language: the conversation is recorded for the clinical note">
+              <Mic className="size-3.5" aria-hidden="true" /> Record only · no translation
+            </span>
           ) : null}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <RecordingIndicator active={active !== null} paused={paused} elapsed={elapsed} level={level} />
@@ -510,11 +498,13 @@ export function Conversation({
                 <Ear aria-hidden="true" /> {handsFreeOn ? t("handsFreeOn") : t("handsFree")}<Kbd>L</Kbd>
               </Button>
             ) : null}
-            <Button variant="outline" size="sm" onClick={() => setSpeak((v) => !v)} aria-pressed={speak}
-              aria-keyshortcuts="M">
-              {speak ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-              {speak ? t("speakingAloud") : t("muted")}<Kbd>M</Kbd>
-            </Button>
+            {recordOnly ? null : (
+              <Button variant="outline" size="sm" onClick={() => setSpeak((v) => !v)} aria-pressed={speak}
+                aria-keyshortcuts="M">
+                {speak ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+                {speak ? t("speakingAloud") : t("muted")}<Kbd>M</Kbd>
+              </Button>
+            )}
             {!ended && !embedded ? (
               <>
                 <Button variant="outline" size="sm" onClick={() => void setSessionStatus(paused ? "resume" : "pause")}
@@ -527,10 +517,12 @@ export function Conversation({
                 </Button>
               </>
             ) : null}
-            <Button variant="outline" size="sm" onClick={() => setPatientView(true)} aria-keyshortcuts="F"
-              title="Large text of the doctor's latest words, in the patient's language, to show the patient">
-              <Presentation aria-hidden="true" /> Patient view<Kbd>F</Kbd>
-            </Button>
+            {recordOnly ? null : (
+              <Button variant="outline" size="sm" onClick={() => setPatientView(true)} aria-keyshortcuts="F"
+                title="Large text of the doctor's latest words, in the patient's language, to show the patient">
+                <Presentation aria-hidden="true" /> Patient view<Kbd>F</Kbd>
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={() => setShowKeys((v) => !v)} aria-pressed={showKeys}
               aria-keyshortcuts="?" aria-label="Keyboard shortcuts">
               <Keyboard aria-hidden="true" /><Kbd>?</Kbd>
@@ -557,7 +549,7 @@ export function Conversation({
           </AlertDescription>
         </Alert>
       ) : null}
-      {showKeys ? <ShortcutList embedded={embedded} /> : null}
+      {showKeys ? <ShortcutList embedded={embedded} recordOnly={recordOnly} /> : null}
       </div>
 
       {/* Conversation: the only part that scrolls */}
@@ -596,23 +588,52 @@ export function Conversation({
         </p>
       ) : (
         <div className="grid shrink-0 gap-2">
-          {/* Speaker turn buttons, or the hands-free status */}
+          {/* Live (hands-free) status */}
           {handsFreeOn ? (
-            <div role="status" className="flex items-center justify-center gap-2 rounded-xl border-2 border-recording/60 bg-recording/5 p-3 text-sm font-medium">
+            <div role="status" className="flex items-center justify-center gap-2 rounded-lg border border-recording/40 bg-recording/5 px-3 py-1.5 text-sm font-medium">
               <Mic className="size-4 text-recording" aria-hidden="true" />
               {active ? t("hearing") : playing ? t("playingHeld") : t("listening")}
               <span className="font-normal text-muted-foreground">
                 · {t("speakerFromLanguage", { doctor: session.doctor_language, patient: session.patient_language ?? t("autoDetect") })}
               </span>
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <SpeakerButton role="patient" active={active} disabled={!canSpeak} onToggle={toggle}
-                shortcut="←" ariaKey="ArrowLeft" />
-              <SpeakerButton role="doctor" active={active} disabled={!canSpeak} onToggle={toggle}
-                shortcut="→" ariaKey="ArrowRight" />
-            </div>
-          )}
+          ) : null}
+          {/* The two sides: doctor on the left (←), patient on the right (→) */}
+          <div className="relative grid gap-3 sm:grid-cols-2">
+            <SpeakerCard role="doctor" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="←"
+              ariaKey="ArrowLeft" language={languageName(session.doctor_language)} level={level} elapsed={elapsed}
+              handsFree={handsFreeOn}
+              languageControl={embedded ? undefined : (
+                <NativeSelect aria-label="Doctor speaks" value={session.doctor_language} disabled={ended || active !== null}
+                  className="h-7 w-full max-w-44 bg-card text-xs"
+                  onChange={(e) => void updateLanguages({ doctor_language: e.target.value as LanguageCode })}>
+                  <LanguageOptions native={false} />
+                </NativeSelect>
+              )} />
+            <SpeakerCard role="patient" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="→"
+              ariaKey="ArrowRight" level={level} elapsed={elapsed} handsFree={handsFreeOn}
+              language={session.auto_detect || !session.patient_language ? "Auto-detect" : languageName(session.patient_language)}
+              languageControl={embedded ? undefined : (
+                <NativeSelect aria-label="Patient speaks" value={session.auto_detect ? "auto" : (session.patient_language ?? "auto")}
+                  disabled={ended || active !== null} className="h-7 w-full max-w-44 bg-card text-xs"
+                  onChange={(e) => void updateLanguages(
+                    e.target.value === "auto" ? { auto_detect: true } : { patient_language: e.target.value as LanguageCode })}>
+                  <option value="auto">Auto-detect</option>
+                  <LanguageOptions />
+                </NativeSelect>
+              )} />
+            {!embedded && !session.auto_detect && session.patient_language ? (
+              <Button variant="outline" size="icon-sm" aria-label="Swap languages" title="Swap the doctor's and patient's languages"
+                disabled={ended || active !== null}
+                className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 rounded-full bg-card shadow-card sm:inline-flex"
+                onClick={() => void updateLanguages({
+                  doctor_language: session.patient_language as LanguageCode,
+                  patient_language: session.doctor_language as LanguageCode,
+                })}>
+                <ArrowLeftRight aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
           {/* Typed fallback */}
           <form className="flex gap-2" onSubmit={(e) => {
             e.preventDefault();
@@ -621,7 +642,7 @@ export function Conversation({
             setTyped("");
           }}>
             <label htmlFor="typed-role" className="sr-only">Typed message from</label>
-            <NativeSelect id="typed-role" className="w-48" value={typedSpeaker}
+            <NativeSelect id="typed-role" className="w-32 sm:w-48" value={typedSpeaker}
               onChange={(e) => setTypedRole(e.target.value as TurnSpeaker)}>
               {handsFreeAvailable ? <option value="auto">{t("byLanguage")}</option> : null}
               <option value="doctor">Doctor</option>
@@ -631,7 +652,7 @@ export function Conversation({
             <Input id="typed-text" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={2000}
               placeholder={t("typePlaceholder")} disabled={!canSpeak} />
             <Button type="submit" variant="secondary" disabled={!canSpeak || !typed.trim()}>
-              <Send aria-hidden="true" /> {t("translate")}
+              <Send aria-hidden="true" /> {recordOnly ? "Add" : t("translate")}
             </Button>
           </form>
         </div>
@@ -641,8 +662,8 @@ export function Conversation({
 }
 
 const SHORTCUTS: [keys: string[], action: string][] = [
-  [["←"], "Patient speaking: start, then stop & translate"],
-  [["→"], "Doctor speaking: start, then stop & translate"],
+  [["←"], "Doctor speaking: start, then stop & translate"],
+  [["→"], "Patient speaking: start, then stop & translate"],
   [["L"], "Live on/off: listens continuously, speaker from the language"],
   [["M"], "Read translations aloud on/off"],
   [["S"], "Stop the voice that is playing"],
@@ -653,9 +674,10 @@ const SHORTCUTS: [keys: string[], action: string][] = [
 ];
 
 /** The conversation's keyboard shortcuts (toggled with ?). In a consultation the page adds pause and finish. */
-function ShortcutList({ embedded }: { embedded: boolean }) {
+function ShortcutList({ embedded, recordOnly = false }: { embedded: boolean; recordOnly?: boolean }) {
+  const translationOnly = new Set(["L", "M", "S", "R", "F"]);
   const rows: [string[], string][] = [
-    ...SHORTCUTS,
+    ...SHORTCUTS.filter(([keys]) => !recordOnly || !translationOnly.has(keys[0] ?? "")),
     [["K"], embedded ? "Pause / resume the consultation" : "Pause / resume"],
     [["⇧", "E"], embedded ? "Finish & draft records (then Enter to confirm)" : "End the conversation (then Enter to confirm)"],
     [["?"], "Show or hide this list"],
@@ -680,28 +702,91 @@ function ShortcutList({ embedded }: { embedded: boolean }) {
   );
 }
 
-function SpeakerButton({ role, active, disabled, onToggle, shortcut, ariaKey }: {
+/** A row of bars that follows the microphone level while this side is speaking (still when it is not). */
+function Waveform({ level, live, role }: { level: number; live: boolean; role: SpeakerRole }) {
+  const shape = [0.35, 0.6, 0.9, 0.55, 1, 0.7, 0.4];
+  return (
+    <span className="hidden h-8 items-center gap-[3px] sm:flex" aria-hidden="true">
+      {shape.map((s, i) => (
+        <span key={i}
+          className={cn("w-[3px] rounded-full transition-[height] duration-100",
+            live ? "bg-recording" : role === "doctor" ? "bg-doctor/35" : "bg-patient/35")}
+          style={{ height: `${Math.max(18, Math.round((live ? Math.min(1, level * 2.2) : 0.35) * s * 100))}%` }} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * One side of the conversation: who, their language, a level wave, a status, and the microphone. Doctor on the
+ * left (blue, ←), patient on the right (teal, →). The microphone keeps the spoken label "Doctor speaking (←)" /
+ * "Stop & translate (←)" for screen readers and tests.
+ */
+function SpeakerCard({ role, active, disabled, onToggle, shortcut, ariaKey, language, languageControl, level, elapsed,
+  handsFree }: {
   role: SpeakerRole; active: TurnSpeaker | null; disabled: boolean; onToggle: (r: SpeakerRole) => void;
   /** Shown in the label, e.g. "←". */
   shortcut: string;
   /** The key's name for assistive technology, e.g. "ArrowLeft". */
   ariaKey: string;
+  language: string;
+  /** A language menu (translator) instead of the plain language name (consultation). */
+  languageControl?: ReactNode;
+  level: number;
+  elapsed: number;
+  handsFree: boolean;
 }) {
   const t = useT("translator");
   const recording = active === role;
+  const doctor = role === "doctor";
+  const Icon = doctor ? Stethoscope : UserRound;
+  const status = recording
+    ? `Listening ${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`
+    : handsFree ? "Live: speaker from language" : disabled ? "Not available" : `Ready · press ${shortcut}`;
   return (
-    <Button
-      size="lg"
-      variant={recording ? "destructive" : "outline"}
-      className={cn("h-14 text-base", recording && "ring-2 ring-recording")}
-      disabled={disabled || (active !== null && !recording)}
-      aria-pressed={recording}
-      aria-keyshortcuts={ariaKey}
-      onClick={() => onToggle(role)}
-    >
-      {recording ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-      {recording ? t("stopAndTranslate", { shortcut }) : t(role === "patient" ? "patientSpeaking" : "doctorSpeaking", { shortcut })}
-    </Button>
+    <div className={cn(
+      "flex min-w-0 items-center gap-3 rounded-xl border p-3 transition-colors",
+      doctor ? "border-doctor/20 bg-doctor-soft" : "border-patient/25 bg-patient-soft",
+      recording && "border-recording/50 ring-2 ring-recording/60",
+    )} data-testid={`speaker-${role}`}>
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-[10px] bg-card shadow-card",
+        doctor ? "text-doctor" : "text-patient")}>
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={cn("text-sm font-semibold", doctor ? "text-doctor-ink" : "text-patient-ink")}>
+          {doctor ? "Doctor" : "Patient"}
+          {languageControl ? null : <span className="font-normal text-muted-foreground"> · {language}</span>}
+        </p>
+        {languageControl ? <div className="mt-1">{languageControl}</div> : (
+          <p className={cn("truncate text-xs", recording ? "font-medium text-recording" : "text-muted-foreground")}
+            role={recording ? "status" : undefined}>
+            {status}
+          </p>
+        )}
+      </div>
+      {languageControl ? (
+        <p className={cn("hidden max-w-32 truncate text-xs lg:block", recording ? "font-medium text-recording" : "text-muted-foreground")}
+          role={recording ? "status" : undefined}>
+          {status}
+        </p>
+      ) : null}
+      <Waveform level={level} live={recording} role={role} />
+      <Button
+        size="icon-lg"
+        className={cn("size-12 shrink-0 rounded-full shadow-md transition-transform hover:scale-105 active:scale-95",
+          recording ? "bg-recording text-white hover:bg-recording/90"
+            : doctor ? "bg-doctor text-white hover:bg-doctor/90" : "bg-patient text-white hover:bg-patient/90")}
+        disabled={disabled || handsFree || (active !== null && !recording)}
+        aria-pressed={recording}
+        aria-keyshortcuts={ariaKey}
+        aria-label={recording ? t("stopAndTranslate", { shortcut }) : t(doctor ? "doctorSpeaking" : "patientSpeaking", { shortcut })}
+        title={recording ? t("stopAndTranslate", { shortcut }) : t(doctor ? "doctorSpeaking" : "patientSpeaking", { shortcut })}
+        onClick={() => onToggle(role)}
+      >
+        {recording ? <MicOff className="size-5" aria-hidden="true" /> : <Mic className="size-5" aria-hidden="true" />}
+      </Button>
+    </div>
   );
 }
 

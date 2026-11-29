@@ -49,6 +49,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   its own. Turns are compact (translation, one-line original; Replay/Correct/details on hover or focus) while
   confidence, warnings, medicines and "speaker from language" stay visible. Patient view (F): the doctor's latest
   words in the patient's language, in large text, to show the patient.
+- New look after the ClinicalVoice reference: blue for the doctor and primary actions, teal for the patient, slate
+  page with white cards, 12 px corners, soft shadows. Sidebar grouped (Workspace / Records / Clinic) with a brand
+  tile, a blue active pill and a Live AI / Mock AI note; top bar with the page title, clinic, a Live AI or Mock AI
+  chip (the full "DEVELOPMENT ONLY — NOT REAL AI" banner stays while anything is mocked), settings and the
+  doctor's initials; a one-line safety footer; a phone menu (the sidebar was unreachable on phones).
+- Conversation: Doctor (blue, left, ←) and Patient (teal, right, →) speaker cards with their language, a live level
+  wave, status and a round microphone; a swap button between them; doctor turns blue on the left, patient turns
+  teal on the right. The arrow keys now follow the layout (← doctor, → patient).
+- Accessibility and motion: text colours darkened where they fell below 4.5:1 on the new tints; every keyboard stop
+  shows a focus ring; animations off for people who ask for reduced motion; keyboard hints hidden on phones.
+- "Start conversation" asks how the visit goes: **Translate live** (different languages) or **Record only** (same
+  language: recorded for the clinical note, nothing translated or read aloud; the default when the patient's
+  recorded language is the doctor's). The record-only screen shows "Record only · no translation" and hides
+  patient view, read-aloud and language swap; typed messages are added rather than translated. Sessions now
+  report their `mode` (`translate` | `transcribe`).
 - Fixed: AI clients (OpenAI and Anthropic) were cached across event loops, so the second background job in a
   worker failed with "Event loop is closed"; one client per event loop now.
 - Fixed: the note validator dropped a correct item when the note wrote a number as digits ("3 days") that the

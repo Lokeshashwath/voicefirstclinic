@@ -86,6 +86,12 @@ async def test_capture_requires_consent_and_start(doctor: Account) -> None:
 
 async def test_transcribe_mode_records_without_translating(doctor: Account) -> None:
     c = await _ready(doctor)
+    session = (
+        await doctor.client.get(
+            f"{API}/translation/sessions/{c['translation_session_id']}", headers=doctor.headers
+        )
+    ).json()
+    assert session["mode"] == "transcribe"  # the screen shows "Record only" and hides translation controls
     turn = await _say(doctor, c, "patient", "I have had fever for 3 days")
     assert turn["translation"] is None and turn["audio_url"] is None
     assert turn["transcript"]["text"] == "I have had fever for 3 days"

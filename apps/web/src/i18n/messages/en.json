@@ -19,12 +19,21 @@
     "platform": "Platform",
     "settings": "Settings",
     "soon": "Soon",
-    "main": "Main navigation"
+    "main": "Main navigation",
+    "groupWorkspace": "Workspace",
+    "groupRecords": "Records",
+    "groupClinic": "Clinic"
   },
   "shell": {
     "searchPatients": "Search patients  ( / )",
     "searchLabel": "Search patients",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "subtitle": "Clinical workspace",
+    "liveAi": "Live AI",
+    "mockAi": "Mock AI · development only",
+    "liveAiNote": "Real AI is on. Every draft still needs a clinician's review.",
+    "mockAiNote": "Development only: some AI is mocked. Use synthetic data.",
+    "footer": "AI drafts need clinician review · Synthetic data only outside production"
   },
   "auth": {
     "signIn": "Sign in",

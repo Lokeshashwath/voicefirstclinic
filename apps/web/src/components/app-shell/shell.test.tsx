@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { DuplicateWarning } from "@/features/patients/duplicate-warning";
@@ -21,17 +22,39 @@ describe("MockBanner", () => {
   });
 });
 
+/** The sidebar reads whether AI is real or mocked; give it the answer without a network call. */
+function renderSidebar(items: ReturnType<typeof visibleNavItems>, mockNotice: string | null = null) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["ai-capabilities"], { mock_notice: mockNotice });
+  return render(<QueryClientProvider client={client}><Sidebar items={items} /></QueryClientProvider>);
+}
+
 describe("Sidebar", () => {
   const all = visibleNavItems("hybrid", () => true);
 
+  it("groups the navigation: daily work, records, clinic set-up", () => {
+    renderSidebar(all);
+    const nav = screen.getByRole("complementary", { name: "Main navigation" });
+    const labels = within(nav).getAllByText(/^(Workspace|Records|Clinic)$/).map((el) => el.textContent);
+    expect(labels).toEqual(["Workspace", "Records", "Clinic"]);
+  });
+
+  it("says plainly whether the AI is real or a development mock", () => {
+    const { unmount } = renderSidebar(all);
+    expect(screen.getByText("Live AI")).toBeInTheDocument();
+    unmount();
+    renderSidebar(all, "DEVELOPMENT ONLY — NOT REAL AI");
+    expect(screen.getByText("Mock AI · development only")).toBeInTheDocument();
+  });
+
   it("renders every organization navigation item for hybrid mode (the platform console is separate)", () => {
-    render(<Sidebar items={all} />);
+    renderSidebar(all);
     for (const item of NAV_ITEMS.filter((i) => !i.platformOnly)) expect(screen.getByText(item.label)).toBeInTheDocument();
     expect(screen.queryByText("Platform")).toBeNull();
   });
 
   it("links built features and disables future ones (no fake screens)", () => {
-    render(<Sidebar items={all} />);
+    renderSidebar(all);
     expect(screen.getByRole("link", { name: "Patients" })).toHaveAttribute("href", "/patients");
     expect(screen.getByRole("link", { name: "Live Translator" })).toHaveAttribute("href", "/translator"); // phase 2
     expect(screen.getByRole("link", { name: "Medical Scribe" })).toHaveAttribute("href", "/scribe"); // phase 3
@@ -43,7 +66,7 @@ describe("Sidebar", () => {
   });
 
   it("marks the current section", () => {
-    render(<Sidebar items={all} />);
+    renderSidebar(all);
     expect(screen.getByRole("link", { name: "Patients" })).toHaveAttribute("aria-current", "page");
     expect(isActive("/", "/")).toBe(true);
     expect(isActive("/patients", "/")).toBe(false);

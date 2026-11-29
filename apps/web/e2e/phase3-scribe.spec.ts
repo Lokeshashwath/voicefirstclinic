@@ -19,11 +19,16 @@ test("doctor records a consultation, edits and approves the AI-drafted note, and
 
   // Consultation (same language: scribe only)
   await page.getByRole("button", { name: "Start conversation" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("radio", { name: /Record only/ })).toBeChecked(); // same language: the default
+  await page.getByRole("button", { name: "Continue: record only" }).click();
   await expect(page.getByText("Patient consent")).toBeVisible();
   await page.getByRole("button", { name: "Patient agrees" }).click();
   await page.getByRole("button", { name: "Start conversation" }).click();
   await expect(page.getByTestId("consultation-status")).toHaveText("in progress");
+  // Same language: recorded for the note, nothing translated, so no patient view or read-aloud
+  await expect(page.getByTestId("record-only")).toHaveText(/Record only · no translation/);
+  await expect(page.getByRole("button", { name: /Patient view/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Speaking aloud/ })).toHaveCount(0);
 
   // Patient speaks through the (fake) microphone; doctor adds a typed observation
   const patientButton = page.getByRole("button", { name: /Patient speaking/ });
@@ -35,7 +40,7 @@ test("doctor records a consultation, edits and approves the AI-drafted note, and
   await expect(page.getByTestId("turn-patient").getByTestId("original-text")).toContainText("[MOCK ASR en]");
   await page.getByLabel("Typed message from").selectOption("doctor");
   await page.getByLabel("Type a message to translate").fill("Temperature is 101 F, throat is red.");
-  await page.getByRole("button", { name: "Translate" }).click();
+  await page.getByRole("button", { name: "Add" }).click();
   await expect(page.getByTestId("turn-doctor")).toContainText("Temperature is 101 F");
 
   // Stop: the note is drafted from the transcript

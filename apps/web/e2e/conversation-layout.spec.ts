@@ -30,11 +30,13 @@ test("twenty turns: no page scrolling, latest turn and speaker buttons in view, 
   await expect(patientButton).toBeInViewport();
   await expect(page.getByRole("button", { name: /Doctor speaking/ })).toBeInViewport();
   await expect(turns.last()).toBeInViewport();
-  // ...and the conversation uses the screen: the typing box sits at the bottom of the window
-  const gapBelow = await page.evaluate(
-    () => window.innerHeight - (document.getElementById("typed-text")?.getBoundingClientRect().bottom ?? 0),
-  );
+  // ...and the conversation uses the screen: the typing box sits just above the footer line at the bottom
+  const gapBelow = await page.evaluate(() => {
+    const footer = document.querySelector("footer")?.getBoundingClientRect().top ?? window.innerHeight;
+    return footer - (document.getElementById("typed-text")?.getBoundingClientRect().bottom ?? 0);
+  });
   expect(gapBelow).toBeLessThan(60);
+  await expect(page.locator("footer")).toBeInViewport(); // the safety line stays visible too
 
   // Reading back: the list stays put and offers the new turns
   await page.getByRole("region", { name: "Conversation" }).evaluate((el) => el.scrollTo({ top: 0 }));
@@ -57,4 +59,16 @@ test("twenty turns: no page scrolling, latest turn and speaker buttons in view, 
   await expect(view.getByTestId("patient-view-text")).toHaveAttribute("lang", "kn");
   await page.keyboard.press("Escape");
   await expect(view).toBeHidden();
+
+  // Doctor on the left (←), patient on the right (→), as on the screen
+  const doctorCard = page.getByTestId("speaker-doctor");
+  const patientCard = page.getByTestId("speaker-patient");
+  const [d, p] = [await doctorCard.boundingBox(), await patientCard.boundingBox()];
+  expect(d && p && d.x < p.x).toBe(true);
+  await page.keyboard.press("ArrowLeft");
+  await expect(doctorCard.getByRole("button", { name: "Stop & translate (←)" })).toBeVisible({ timeout: 15_000 });
+  await expect(doctorCard.getByRole("status")).toContainText("Listening");
+  await page.keyboard.press("ArrowLeft"); // stop (the fake microphone's turn is translated or reported, either is fine)
+  await expect(doctorCard.getByRole("button", { name: "Doctor speaking (←)" })).toBeVisible({ timeout: 15_000 });
+  await expect(patientCard.getByRole("button", { name: "Patient speaking (→)" })).toBeEnabled({ timeout: 20_000 });
 });

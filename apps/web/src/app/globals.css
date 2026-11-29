@@ -6,6 +6,14 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-doctor: var(--doctor);
+  --color-doctor-soft: var(--doctor-soft);
+  --color-patient: var(--patient);
+  --color-patient-soft: var(--patient-soft);
+  --color-doctor-ink: var(--doctor-ink);
+  --color-patient-ink: var(--patient-ink);
+  --color-warning-ink: var(--warning-ink);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 5px rgb(15 23 42 / 0.03);
   --color-recording: var(--recording);
   --color-warning: var(--warning);
   --color-success: var(--success);
@@ -51,40 +59,50 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Visual language after the ClinicalVoice reference (2026-11): blue for the doctor and primary actions, teal for
+   the patient, slate ink on a pale slate page, white cards with hairline borders, 12 px corners. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.208 0.042 265.8);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.488 0.217 264.4);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0.014 254.6);
-  --secondary-foreground: oklch(0.379 0.138 265.5);
-  --muted: oklch(0.984 0.003 247.9);
-  --muted-foreground: oklch(0.446 0.043 257.3);
-  --accent: oklch(0.97 0.014 254.6);
-  --accent-foreground: oklch(0.379 0.138 265.5);
-  --destructive: oklch(0.505 0.213 27.5);
-  --border: oklch(0.929 0.013 255.5);
-  --input: oklch(0.869 0.022 252.9);
-  --ring: oklch(0.623 0.188 259.8);
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf1ff;
+  --secondary-foreground: #174cc4;
+  --muted: #f1f5f9;
+  --muted-foreground: #5b6b80; /* 4.9:1 or more on every tint (#64748b was 4.3:1 on the speaker cards) */
+  --accent: #eaf1ff;
+  --accent-foreground: #174cc4;
+  --destructive: #c81e1e;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #60a5fa;
+  --doctor: #2563eb;
+  --doctor-soft: #eef4ff;
+  --patient: #0d9488;
+  --patient-soft: #e9f7f4;
+  /* Text on the soft tints: darker shades, so small labels keep at least 4.5:1 contrast */
+  --doctor-ink: #174cc4;
+  --patient-ink: #0f766e;
+  --warning-ink: #92400e;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.984 0.003 247.9);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.488 0.217 264.4);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.932 0.032 255.6);
-  --sidebar-accent-foreground: oklch(0.379 0.138 265.5);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --recording: oklch(0.577 0.245 27.3);
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #52647b;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eaf1ff;
+  --sidebar-accent-foreground: #174cc4;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #60a5fa;
+  --recording: #c81e1e;
   --warning: oklch(0.666 0.179 58.3);
   --success: oklch(0.527 0.154 150.1);
 }
@@ -132,5 +150,17 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* People who ask their system for less motion get none of the hover lifts, wave or transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
