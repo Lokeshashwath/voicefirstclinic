@@ -12472,6 +12472,17 @@
       ],
       "title": "Mock Notice"
      },
+     "demo_notice": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Demo Notice"
+     },
      "capabilities": {
       "items": {
        "$ref": "#/components/schemas/CapabilityInfo"
@@ -17306,6 +17317,25 @@
     ],
     "title": "MedicationOut"
    },
+   "MedicineCheck": {
+    "properties": {
+     "heard": {
+      "type": "string",
+      "title": "Heard"
+     },
+     "known": {
+      "type": "string",
+      "title": "Known"
+     }
+    },
+    "type": "object",
+    "required": [
+     "heard",
+     "known"
+    ],
+    "title": "MedicineCheck",
+    "description": "A word heard close to a known medicine name; the doctor confirms which was meant (never changed)."
+   },
    "MedicineCreate": {
     "properties": {
      "generic_name": {
@@ -21976,6 +22006,25 @@
       "type": "string",
       "format": "date-time",
       "title": "Created At"
+     },
+     "medicine_checks": {
+      "items": {
+       "$ref": "#/components/schemas/MedicineCheck"
+      },
+      "type": "array",
+      "title": "Medicine Checks",
+      "default": []
+     },
+     "clean_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clean Text"
      }
     },
     "type": "object",

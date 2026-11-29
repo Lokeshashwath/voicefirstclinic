@@ -38,6 +38,8 @@ os.environ.update(
         "ALLOWED_ORIGINS": "http://testserver",
         "COOKIE_SECURE": "false",
         "AI_ALLOW_MOCK": "true",
+        # Consent is required in tests, whatever the developer's .env says (demo mode is tested explicitly).
+        "DEMO_SKIP_CONSENT": "false",
         # Never let the suite reach a real vendor with the developer's keys from .env (billed calls).
         "SARVAM_API_KEY": "",
         "ANTHROPIC_API_KEY": "",

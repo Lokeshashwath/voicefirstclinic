@@ -10,10 +10,11 @@ must not import the patients or integrations modules.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -36,11 +37,11 @@ from app.ai.interfaces import (
 from app.ai.interfaces.text import Glossary, GlossaryEntry
 from app.ai.safety.protect import translate_protecting_drugs
 from app.ai.safety.quality import assess
-from app.ai.safety.terms import DRUG_LEXICON, check_translation
+from app.ai.safety.terms import check_translation, medicine_sound_alikes
 from app.ai.service import AICallContext
 from app.core.config import get_settings
 from app.core.crypto import decrypt_bytes, encrypt_bytes
-from app.core.db import utcnow
+from app.core.db import get_sessionmaker, set_tenant, utcnow
 from app.core.errors import AppError, Conflict, NotFound, ProviderUnavailable
 from app.core.languages import has_voice, language_name
 from app.core.redis import get_redis
@@ -48,6 +49,7 @@ from app.core.tenancy import TenantRepository
 from app.modules.consent import service as consent
 from app.modules.consent.service import ConsentRequired
 from app.modules.translation import segmenting
+from app.modules.translation.keyterms import keyterms_for
 from app.modules.translation.models import (
     AudioSession,
     Transcript,
@@ -56,6 +58,7 @@ from app.modules.translation.models import (
     TranslationSession,
 )
 from app.modules.translation.schemas import (
+    MedicineCheck,
     ProtectedTerm,
     SessionCreate,
     TranscriptOut,
@@ -72,7 +75,6 @@ AUDIO_CONSENT: list[consent.Purpose] = ["audio_recording", "ai_processing"]
 TEXT_CONSENT: list[consent.Purpose] = ["ai_processing"]
 
 # Medical vocabulary hints for ASR (vendors that support key-term boosting use the first 50).
-ASR_KEYTERMS = sorted(d.title() for d in DRUG_LEXICON if " " not in d)[:50]
 
 
 class SessionRepository(TenantRepository[TranslationSession]):
@@ -243,8 +245,17 @@ def _provider_error(exc: ProviderError, what: str) -> AppError:
     return AppError(f"The {what} service could not process this input.")
 
 
+# Reports a result as soon as it exists: ("transcript", {...}), ("translation", {...}),
+# ("translation_update", {...}). The live gateway sends each to the browser at once.
+Emit = Callable[[str, dict[str, Any]], Awaitable[None]]
+
+
 async def process_turn(
-    session: AsyncSession, ts: TranslationSession, user_id: uuid.UUID, turn: TurnInput
+    session: AsyncSession,
+    ts: TranslationSession,
+    user_id: uuid.UUID,
+    turn: TurnInput,
+    emit: Emit | None = None,
 ) -> TurnOut:
     if ts.status != "active":
         raise Conflict("The session is paused or has ended. Resume it to continue.")
@@ -281,6 +292,7 @@ async def process_turn(
         source = source or turn.streamed.language
         language_confidence = turn.streamed.language_confidence
     elif turn.audio is not None:
+        keyterms = await keyterms_for(session, ts)
         try:
             asr = await timer.run(
                 "asr",
@@ -289,7 +301,7 @@ async def process_turn(
                     lambda p: p.transcribe(
                         turn.audio,
                         source,
-                        ASRHints(phrases=ASR_KEYTERMS, mock_transcript=turn.mock_transcript),
+                        ASRHints(phrases=keyterms, mock_transcript=turn.mock_transcript),
                     ),
                     ctx=_ctx(session, ts, user_id, "translation_asr", source),
                     key=source,
@@ -378,16 +390,21 @@ async def process_turn(
     )
     session.add(transcript)
     await session.flush()
+    if emit is not None:  # what was said, before any translation work
+        await emit("transcript", {"transcript": transcript_out(transcript).model_dump(mode="json")})
 
     if ts.mode == "transcribe":  # scribe-only capture: no translation, no speech output
         return TurnOut(transcript=transcript_out(transcript), translation=None, latency_ms=timer.marks)
 
-    # 4. Translate + safety checks + back-translation confidence
+    # 4. Translate. The checks in code (numbers, medicine names) run at once; the back-translation estimate of
+    #    meaning and the voice then run side by side, so neither waits for the other and the text waits for
+    #    neither.
     translation_row: Translation | None = None
     audio_url: str | None = None
     tts_error: str | None = None
+    reverse_glossary: Glossary | None = None
     if source == target:
-        translated_text, mt_meta, back = source_text, None, source_text
+        translated_text, mt_meta = source_text, None
     else:
         forward_glossary = await approved_glossary(session, ts.organization_id, source, target)
         reverse_glossary = await approved_glossary(session, ts.organization_id, target, source)
@@ -404,27 +421,11 @@ async def process_turn(
         except ProviderError as exc:
             raise _provider_error(exc, "translation") from exc
         translated_text, mt_meta = mt.text.strip(), mt.meta
-        back = None
-        if get_settings().translation_back_translation:
-            try:
-                bt = await timer.run(
-                    "back_translation",
-                    ai.call(
-                        Capability.MT,
-                        lambda p: translate_protecting_drugs(
-                            p, translated_text, target, source, reverse_glossary
-                        ),
-                        ctx=_ctx(session, ts, user_id, "translation_back", f"{target}-{source}"),
-                        key=f"{target}-{source}",
-                    ),
-                )
-                back = bt.text.strip()
-            except ProviderError:
-                back = None  # confidence falls back to "medium at most"
     terms = check_translation(source_text, translated_text)
-    confidence = assess(
+    want_back = source != target and get_settings().translation_back_translation
+    first = assess(
         source=source_text,
-        back_translation=back if source != target else source_text,
+        back_translation=source_text if source == target else None,
         term_warnings=terms.warnings,
         language_confidence=language_confidence,
     )
@@ -434,10 +435,10 @@ async def process_turn(
         source_language=source,
         target_language=target,
         translated_text=translated_text,
-        back_translation=back if source != target else None,
-        confidence=confidence.score,
-        confidence_band=confidence.band,
-        warnings=[w.as_dict() for w in confidence.warnings],
+        back_translation=None,
+        confidence=first.score,
+        confidence_band=first.band,
+        warnings=[w.as_dict() for w in first.warnings],
         protected_terms=[{"kind": t.kind, "text": t.text} for t in terms.protected_terms],
         provider=mt_meta.provider if mt_meta else None,
         model=mt_meta.model if mt_meta else None,
@@ -445,16 +446,70 @@ async def process_turn(
     )
     session.add(translation_row)
     await session.flush()
+    if emit is not None:
+        await emit(
+            "translation",
+            {
+                "translation": translation_out(translation_row).model_dump(mode="json"),
+                "checking": want_back,  # the meaning check is still running
+                "latency_ms": dict(timer.marks),
+            },
+        )
+    row = translation_row
+
+    async def check_meaning() -> None:
+        """Back-translation on its own session (the voice is being made on the main one meanwhile)."""
+        back: str | None = None
+        async with get_sessionmaker()() as side:
+            await set_tenant(side, ts.organization_id)
+            try:
+                bt = await timer.run(
+                    "back_translation",
+                    ai.call(
+                        Capability.MT,
+                        lambda p: translate_protecting_drugs(
+                            p, translated_text, target, source, reverse_glossary
+                        ),
+                        ctx=_ctx(side, ts, user_id, "translation_back", f"{target}-{source}"),
+                        key=f"{target}-{source}",
+                    ),
+                )
+                back = bt.text.strip()
+                await side.commit()  # its usage record
+            except ProviderError:
+                back = None  # confidence stays "medium at most"
+        final = assess(
+            source=source_text,
+            back_translation=back,
+            term_warnings=terms.warnings,
+            language_confidence=language_confidence,
+        )
+        row.back_translation = back
+        row.confidence = final.score
+        row.confidence_band = final.band
+        row.warnings = [w.as_dict() for w in final.warnings]
+        if emit is not None:
+            await emit("translation_update", {"translation": translation_out(row).model_dump(mode="json")})
 
     # 5. Speech for the listener (failure here never loses the text). Text-only languages have no voice.
     text_only = not has_voice(target)
-    if not text_only:
+
+    async def speak() -> None:
+        nonlocal audio_url, tts_error
+        if text_only:
+            return
         try:
-            await timer.run("tts", synthesize_and_cache(session, ts, user_id, translation_row))
-            audio_url = audio_url_for(translation_row.id)
+            await timer.run("tts", synthesize_and_cache(session, ts, user_id, row))
+            audio_url = audio_url_for(row.id)
         except (ProviderError, RedisError) as exc:
             tts_error = "Spoken translation is unavailable right now; the text translation is shown."
             log.warning("tts_failed", error_type=type(exc).__name__)
+
+    if want_back:
+        await asyncio.gather(check_meaning(), speak())
+    else:
+        await speak()
+    await session.flush()
 
     return TurnOut(
         transcript=transcript_out(transcript),
@@ -600,6 +655,11 @@ def transcript_out(t: Transcript) -> TranscriptOut:
         provider=t.provider,
         is_mock=t.is_mock,
         created_at=t.created_at,
+        medicine_checks=[
+            MedicineCheck(heard=heard, known=known)
+            for heard, known in medicine_sound_alikes(t.corrected_text or t.text)
+        ],
+        clean_text=t.clean_text,
     )
 
 
@@ -668,9 +728,10 @@ async def live_captions(
     turn, so nothing the person said is lost.
     """
     ctx = _ctx(session, ts, user_id, "translation_asr_stream", language)
+    hints = ASRHints(phrases=await keyterms_for(session, ts), mock_transcript=mock_transcript)
     async for event in ai.stream(
         Capability.ASR,
-        lambda p: p.stream(frames, language, ASRHints(phrases=ASR_KEYTERMS, mock_transcript=mock_transcript)),
+        lambda p: p.stream(frames, language, hints),
         ctx=ctx,
         key=language,
     ):
@@ -704,23 +765,34 @@ async def recognise_by_language(
     Cut at pauses, each piece recognised on its own with language detection, same-language neighbours joined
     (segmenting.py). One entry per speaker contribution, each with its own audio, in order."""
     spans = segmenting.speech_spans(audio.data, audio.sample_rate_hz)
-    pieces: list[segmenting.Piece] = []
-    meta: ProviderMeta | None = None
-    for span in spans:
+    hints = ASRHints(
+        phrases=await keyterms_for(session, ts), mock_transcript=mock_transcript if len(spans) == 1 else None
+    )
+
+    async def recognise(span: segmenting.Span) -> ASRResult:
+        """One piece, on its own session (pieces run at the same time; each logs its own usage)."""
         clip = AudioInput(
             data=audio.data[span.start : span.end], encoding="pcm16", sample_rate_hz=audio.sample_rate_hz
         )
-        hints = ASRHints(phrases=ASR_KEYTERMS, mock_transcript=mock_transcript if len(spans) == 1 else None)
-        try:
-            asr = await ai.call(
+        async with get_sessionmaker()() as side:
+            await set_tenant(side, ts.organization_id)
+            result = await ai.call(
                 Capability.ASR,
                 functools.partial(_transcribe_auto, clip, hints),
-                ctx=_ctx(session, ts, user_id, "translation_asr", None),
+                ctx=_ctx(side, ts, user_id, "translation_asr", None),
             )
-        except ProviderError as exc:
-            raise _provider_error(exc, "speech recognition") from exc
-        meta = asr.meta
-        pieces.append(segmenting.Piece(span, asr.text, asr.language, asr.language_confidence))
+            await side.commit()
+            return result
+
+    try:
+        results = await asyncio.gather(*(recognise(span) for span in spans))
+    except ProviderError as exc:
+        raise _provider_error(exc, "speech recognition") from exc
+    pieces = [
+        segmenting.Piece(span, asr.text, asr.language, asr.language_confidence)
+        for span, asr in zip(spans, results, strict=True)
+    ]
+    meta: ProviderMeta | None = results[-1].meta if results else None
     if meta is None:
         return []
     return [

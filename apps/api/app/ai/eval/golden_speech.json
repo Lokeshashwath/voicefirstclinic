@@ -1,0 +1,31 @@
+{
+  "_note": "Synthetic clinical speech for recognition accuracy (Phase B, 2026-11-29). No real patients. Kannada and Hindi lines, and the code-mixed (Kanglish/Hinglish) ones, are DRAFTS written for testing: have native speakers review them before treating any number as a quality bar. 'mixed': the line mixes English words into Kannada or Hindi, as patients commonly do. Spoken by provider voices, so results are optimistic against real patients. 'also_written': the same line with its English words in Kannada/Hindi script; recognition is counted right in either script, and 'english_in_english_letters' reports which one came back.",
+  "version": "speech_golden/v1",
+  "medicine_spellings": {"dolo": ["dolo", "ಡೋಲೋ", "ಡೊಲೊ", "डोलो"], "amlodipine": ["amlodipine", "ಆಮ್ಲೋಡಿಪಿನ್", "ಅಮ್ಲೋಡಿಪಿನ್", "एम्लोडिपिन", "अम्लोडिपिन"], "penicillin": ["penicillin", "ಪೆನ್ಸಿಲಿನ್", "ಪೆನಿಸಿಲಿನ್", "पेनिसिलिन"], "pantoprazole": ["pantoprazole", "ಪ್ಯಾಂಟೊಪ್ರಜೋಲ್", "ಪ್ಯಾಂಟೋಪ್ರಜೋಲ್", "पैंटोप्राजोल"], "salbutamol": ["salbutamol", "ಸಾಲ್ಬುಟಮಾಲ್", "ಸಲ್ಬುಟಮಾಲ್", "सालबुटामोल"], "metformin": ["metformin", "ಮೆಟ್ಫಾರ್ಮಿನ್", "ಮೆಟ್‌ಫಾರ್ಮಿನ್", "मेटफॉर्मिन", "मेटफार्मिन"], "thyroxine": ["thyroxine", "थायरॉक्सिन", "थायरोक्सिन", "थायरॉक्सीन", "ಥೈರಾಕ್ಸಿನ್"]},
+  "items": [
+    {"id": "en-01", "lang": "en", "speaker": "doctor", "text": "Take Dolo 650, one tablet three times a day after food for five days.", "medicines": ["dolo"]},
+    {"id": "en-02", "lang": "en", "speaker": "doctor", "text": "Your blood pressure is 140 by 90, so continue Amlodipine 5 mg once daily.", "medicines": ["amlodipine"]},
+    {"id": "en-03", "lang": "en", "speaker": "doctor", "text": "Do you have any allergy to penicillin or sulfa drugs?", "medicines": ["penicillin"]},
+    {"id": "en-04", "lang": "en", "speaker": "doctor", "text": "Take Pantoprazole 40 mg before breakfast for two weeks.", "medicines": ["pantoprazole"]},
+    {"id": "en-05", "lang": "en", "speaker": "doctor", "text": "Come back after 3 days if the fever does not come down."},
+    {"id": "en-06", "lang": "en", "speaker": "doctor", "text": "Use the Salbutamol inhaler, two puffs when you feel breathless.", "medicines": ["salbutamol"]},
+    {"id": "kn-01", "lang": "kn", "speaker": "patient", "text": "ನನಗೆ ಮೂರು ದಿನಗಳಿಂದ ಜ್ವರ ಮತ್ತು ಮೈ ಕೈ ನೋವು ಇದೆ."},
+    {"id": "kn-02", "lang": "kn", "speaker": "patient", "text": "ರಾತ್ರಿ ಹೊತ್ತು ಕೆಮ್ಮು ಜಾಸ್ತಿ ಆಗುತ್ತದೆ."},
+    {"id": "kn-03", "lang": "kn", "speaker": "patient", "text": "ನಾನು ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ ಮೆಟ್‌ಫಾರ್ಮಿನ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇನೆ.", "medicines": ["metformin"], "also_written": ["ನಾನು ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ Metformin ತೆಗೆದುಕೊಳ್ಳುತ್ತೇನೆ."]},
+    {"id": "kn-04", "lang": "kn", "speaker": "patient", "text": "ನನಗೆ ಪೆನ್ಸಿಲಿನ್ ಅಲರ್ಜಿ ಇದೆ.", "medicines": ["penicillin"], "also_written": ["ನನಗೆ Penicillin allergy ಇದೆ."]},
+    {"id": "kn-05", "lang": "kn", "speaker": "patient", "text": "ಊಟದ ನಂತರ ಹೊಟ್ಟೆ ನೋವು ಬರುತ್ತದೆ."},
+    {"id": "kn-06", "lang": "kn", "speaker": "patient", "text": "ಎರಡು ವಾರದಿಂದ ತಲೆ ಸುತ್ತು ಇದೆ."},
+    {"id": "kn-m1", "lang": "kn", "mixed": true, "speaker": "patient", "text": "ಡಾಕ್ಟರ್, ನನಗೆ fever ಇದೆ, body pain ಕೂಡ ಇದೆ.", "also_written": ["ಡಾಕ್ಟರ್, ನನಗೆ ಫೀವರ್ ಇದೆ, ಬಾಡಿ ಪೇನ್ ಕೂಡ ಇದೆ."]},
+    {"id": "kn-m2", "lang": "kn", "mixed": true, "speaker": "patient", "text": "BP tablet ದಿನಾ morning ತಗೋತೀನಿ.", "also_written": ["ಬಿಪಿ ಟ್ಯಾಬ್ಲೆಟ್ ದಿನಾ ಮಾರ್ನಿಂಗ್ ತಗೋತೀನಿ."]},
+    {"id": "kn-m3", "lang": "kn", "mixed": true, "speaker": "patient", "text": "Sugar check ಮಾಡಿಸಿದೆ, 180 ಬಂತು.", "also_written": ["ಶುಗರ್ ಚೆಕ್ ಮಾಡಿಸಿದೆ, 180 ಬಂತು."]},
+    {"id": "kn-m4", "lang": "kn", "mixed": true, "speaker": "patient", "text": "Cough syrup ಕುಡಿದ್ರೂ ಕಡಿಮೆ ಆಗಿಲ್ಲ.", "also_written": ["ಕಫ್ ಸಿರಪ್ ಕುಡಿದ್ರೂ ಕಡಿಮೆ ಆಗಿಲ್ಲ."]},
+    {"id": "hi-01", "lang": "hi", "speaker": "patient", "text": "मुझे तीन दिन से बुखार है और सिर में दर्द है।"},
+    {"id": "hi-02", "lang": "hi", "speaker": "patient", "text": "रात को खांसी ज़्यादा होती है।"},
+    {"id": "hi-03", "lang": "hi", "speaker": "patient", "text": "मैं रोज़ सुबह थायरॉक्सिन की गोली लेती हूँ।", "medicines": ["thyroxine"], "also_written": ["मैं रोज़ सुबह Thyroxine की गोली लेती हूँ।"]},
+    {"id": "hi-04", "lang": "hi", "speaker": "patient", "text": "मुझे सल्फ़ा दवाओं से एलर्जी है।", "also_written": ["मुझे sulfa दवाओं से allergy है।"]},
+    {"id": "hi-05", "lang": "hi", "speaker": "patient", "text": "खाना खाने के बाद पेट में जलन होती है।"},
+    {"id": "hi-m1", "lang": "hi", "mixed": true, "speaker": "patient", "text": "Doctor, मुझे weakness है और BP भी low रहता है।", "also_written": ["डॉक्टर, मुझे वीकनेस है और बीपी भी लो रहता है।"]},
+    {"id": "hi-m2", "lang": "hi", "mixed": true, "speaker": "patient", "text": "Sugar की tablet रोज़ दो बार लेता हूँ।", "also_written": ["शुगर की टैबलेट रोज़ दो बार लेता हूँ।"]},
+    {"id": "hi-m3", "lang": "hi", "mixed": true, "speaker": "patient", "text": "Pain killer लेने से थोड़ा आराम मिलता है।", "also_written": ["पेन किलर लेने से थोड़ा आराम मिलता है।"]}
+  ]
+}

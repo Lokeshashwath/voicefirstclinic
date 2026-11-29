@@ -104,6 +104,10 @@ class Transcript(UUIDPrimaryKey, TenantMixin, Base):
     language_confidence: Mapped[float | None] = mapped_column(Float)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     corrected_text: Mapped[str | None] = mapped_column(Text)
+    # The heard line with fillers and stumbles taken out (tidy.py; checked in code). Null: shown as heard.
+    clean_text: Mapped[str | None] = mapped_column(Text)
+    # status (cleaned | unchanged | kept_as_heard), reason, provider, model, is_mock, prompt_version
+    clean_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     corrected_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     corrected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     start_ms: Mapped[int | None] = mapped_column(Integer)

@@ -23,6 +23,23 @@ that exists only in a prompt does not count as enforced.
 - **Prescription drafted from a conversation (ADR-0020):** only the doctor's turns, and only sentences that name a
   medicine, a strength/dose or a frequency, are parsed; the patient's own medicines never become orders. The
   draft goes through the dictation rules (grounding, clarifications) and needs the doctor's approval.
+- **Consent in demonstrations:** `DEMO_SKIP_CONSENT=true` skips the patient's recording consent for demos with
+  synthetic patients only. Every page then shows "DEMO MODE — patient consent is not asked", and the API refuses
+  to start with it in production (`core/config.py`; test `test_production_refuses_demo_consent_skip`).
+- **Clean text from natural speech (ADR-0022):** an LLM may only take out fillers and stumbled repeats, and fix
+  punctuation. Code keeps the line as heard unless:
+  - only words were removed;
+  - each removed word is a listed filler or a repeat of a word that stays;
+  - numbers, medicine names and negations are unchanged;
+  - no more than half the words were removed.
+
+  `transcripts.text` is never changed. The clean line is labelled "cleaned", with the heard line one click away
+  (`tidy.py`; tests `test_tidy.py`).
+- **Misheard medicine names (ADR-0022):** a word close to a known medicine without being one ("Salbutal") is
+  shown as a question for the doctor ("did the speaker mean Salbutamol?"). It is never replaced.
+- **Translation shown before its meaning check (ADR-0022):** the code checks (numbers, medicine names) apply
+  before the translation is shown. Until the back-translation check finishes, the UI says "Checking meaning…" and
+  shows no confidence.
 - **Allergy visibility:** allergies are pinned in the patient header of every clinical screen.
 - **Drug interactions:** only from a licensed knowledge source. When unavailable, the UI says so explicitly. It never says "no interactions".
 - **Dose rules:** sourced rule tables only. "No rule available" is shown as such.

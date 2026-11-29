@@ -268,10 +268,10 @@ def test_one_hands_free_turn_with_both_speakers_becomes_two_turns(
     from app.ai.adapters.mock import MockASR
     from app.ai.interfaces import ASRResult, ProviderMeta
 
-    said = iter([("ನನಗೆ ಗಂಟಲು ನೋವು ಇದೆ", "kn"), ("How long have you been feeling this?", "en")])
-
     async def per_piece(self: Any, audio: Any, language: Any, hints: Any) -> ASRResult:
-        text, lang = next(said)
+        # Pieces are recognised at the same time: answer by the piece (its length), not by call order
+        patient = audio.duration_ms < 1800
+        text, lang = ("ನನಗೆ ಗಂಟಲು ನೋವು ಇದೆ", "kn") if patient else ("How long have you been feeling this?", "en")
         meta = ProviderMeta(provider="mock", model="mock-asr", is_mock=True)
         return ASRResult(meta=meta, text=text, language=lang, language_confidence=0.99)
 
@@ -281,7 +281,7 @@ def test_one_hands_free_turn_with_both_speakers_becomes_two_turns(
         n = 16 * ms
         return array("h", (int(6000 * math.sin(2 * math.pi * 220 * i / 16000)) for i in range(n))).tobytes()
 
-    pcm = tone(1500) + b"\x00\x00" * (16 * 350) + tone(1500)
+    pcm = tone(1500) + b"\x00\x00" * (16 * 350) + tone(2000)
     headers = _login(client)
     sid = _ready_session(client, headers)  # auto-detect
     with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
@@ -300,4 +300,70 @@ def test_one_hands_free_turn_with_both_speakers_becomes_two_turns(
     ]
     assert finals[0]["turn_id"] == first_id and finals[1]["turn_id"] != first_id
     assert any(m["type"] == "turn.started" and m["turn_id"] == finals[1]["turn_id"] for m in seen)
-    assert sum(m["transcript"]["duration_ms"] for m in finals) == 3350  # the whole turn, nothing lost
+    assert sum(m["transcript"]["duration_ms"] for m in finals) == 3850  # the whole turn, nothing lost
+
+
+def test_results_arrive_as_soon_as_each_exists(client: TestClient) -> None:
+    """What was said first, then the translation (meaning check still running), then the check's result; the
+    voice is made alongside the check, not after it."""
+    headers = _login(client)
+    sid = _ready_session(client, headers, patient_language="kn")
+    with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
+        ws.receive_json()
+        ws.send_json({"type": "text", "speaker_role": "patient", "text": "ನನಗೆ ಜ್ವರ ಇದೆ"})
+        seen: list[dict[str, Any]] = []
+        for _ in range(12):
+            msg = ws.receive_json()
+            assert msg["type"] != "error", msg
+            seen.append(msg)
+            if {"translation.update", "tts.ready"} <= {m["type"] for m in seen}:
+                break
+    kinds = [m["type"] for m in seen if m["type"] != "turn.processing"]
+    assert (
+        kinds.index("transcript.final") < kinds.index("translation.final") < kinds.index("translation.update")
+    )
+    first = next(m for m in seen if m["type"] == "translation.final")
+    update = next(m for m in seen if m["type"] == "translation.update")
+    assert first["checking"] is True and first["translation"]["back_translation"] is None
+    assert update["translation"]["id"] == first["translation"]["id"]
+    assert update["translation"]["back_translation"]  # the meaning check filled in the confidence
+
+
+def test_natural_speech_is_tidied_after_the_turn_and_the_heard_line_kept(client: TestClient) -> None:
+    """Fillers and stumbles come out in the background (checked in code); the original stays as heard."""
+    headers = _login(client)
+    sid = _ready_session(client, headers, patient_language="kn")
+    heard = "umm I I have, uh, fever since three days"
+    with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
+        ws.receive_json()
+        ws.send_json({"type": "text", "speaker_role": "doctor", "text": heard})
+        cleaned = None
+        for _ in range(15):
+            msg = ws.receive_json()
+            assert msg["type"] != "error", msg
+            if msg["type"] == "transcript.cleaned":
+                cleaned = msg
+                break
+    assert cleaned is not None
+    assert cleaned["transcript"]["text"] == heard  # never overwritten
+    assert cleaned["transcript"]["clean_text"] == "I have, fever since three days"
+    saved = client.get(f"{API}/translation/sessions/{sid}/transcript", headers=headers).json()
+    assert saved[0]["transcript"]["clean_text"] == "I have, fever since three days"
+    assert saved[0]["transcript"]["text"] == heard
+
+
+def test_clean_speech_makes_no_tidy_call(client: TestClient) -> None:
+    headers = _login(client)
+    sid = _ready_session(client, headers, patient_language="kn")
+    with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
+        ws.receive_json()
+        ws.send_json({"type": "text", "speaker_role": "doctor", "text": "How many days have you had fever?"})
+        kinds = []
+        for _ in range(10):
+            msg = ws.receive_json()
+            kinds.append(msg["type"])
+            if msg["type"] == "tts.ready":
+                break
+    assert "transcript.cleaned" not in kinds
+    saved = client.get(f"{API}/translation/sessions/{sid}/transcript", headers=headers).json()
+    assert saved[0]["transcript"]["clean_text"] is None

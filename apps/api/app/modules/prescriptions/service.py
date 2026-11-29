@@ -687,7 +687,7 @@ async def draft_from_consultation(
     )
     if not turns:
         return None
-    text = "\n".join(order_sentences(t.corrected_text or t.text) for t in turns).strip()
+    text = "\n".join(order_sentences(t.corrected_text or t.clean_text or t.text) for t in turns).strip()
     if not text:
         return None  # the doctor named no medicine, dose or frequency
     confidences = [t.asr_confidence for t in turns if t.asr_confidence is not None]

@@ -3534,6 +3534,8 @@ export interface components {
             any_mock: boolean;
             /** Mock Notice */
             mock_notice: string | null;
+            /** Demo Notice */
+            demo_notice?: string | null;
             /** Capabilities */
             capabilities: components["schemas"]["CapabilityInfo"][];
         };
@@ -5171,6 +5173,16 @@ export interface components {
             created_at: string;
         };
         /**
+         * MedicineCheck
+         * @description A word heard close to a known medicine name; the doctor confirms which was meant (never changed).
+         */
+        MedicineCheck: {
+            /** Heard */
+            heard: string;
+            /** Known */
+            known: string;
+        };
+        /**
          * MedicineCreate
          * @description An organization-local catalogue entry (e.g. a hospital formulary item).
          */
@@ -6743,6 +6755,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Medicine Checks
+             * @default []
+             */
+            medicine_checks: components["schemas"]["MedicineCheck"][];
+            /** Clean Text */
+            clean_text?: string | null;
         };
         /** TranslationOut */
         TranslationOut: {

@@ -5,7 +5,16 @@ from __future__ import annotations
 import pytest
 
 from app.ai.safety.quality import assess, chrf
-from app.ai.safety.terms import check_translation, find_terms, normalize_digits, numbers_in
+from app.ai.safety.terms import (
+    COMMON_MEDICINES,
+    DEFAULT_KEYTERMS,
+    DRUG_LEXICON,
+    check_translation,
+    find_terms,
+    medicine_sound_alikes,
+    normalize_digits,
+    numbers_in,
+)
 
 
 def test_indic_digits_are_normalized() -> None:
@@ -139,3 +148,22 @@ def test_every_language_has_a_name_voice_and_consent_draft() -> None:
         assert bool(get_sarvam_settings().tts_voices.get(code)) == (code in VOICE_LANGUAGES), code
         assert from_sarvam(to_sarvam(code)) == code
     assert to_sarvam("or") == "od-IN" and from_sarvam("od-IN") == "or"
+
+
+@pytest.mark.parametrize(
+    ("heard", "known"),
+    [("Salbutal", "Salbutamol"), ("Amlodipin", "Amlodipine"), ("Pantoprazol", "Pantoprazole")],
+)
+def test_misheard_medicine_is_flagged_never_changed(heard: str, known: str) -> None:
+    assert medicine_sound_alikes(f"Take {heard} as told") == [(heard, known)]
+
+
+def test_known_medicines_and_ordinary_words_are_not_flagged() -> None:
+    text = "Take Paracetamol and Salbutamol, breathe slowly, come back after three weeks with the tablets."
+    assert medicine_sound_alikes(text) == []
+
+
+def test_every_lexicon_medicine_is_ranked_once_for_speech_hints() -> None:
+    assert sorted(COMMON_MEDICINES) == sorted(DRUG_LEXICON)
+    assert len(DEFAULT_KEYTERMS) == 50 and DEFAULT_KEYTERMS[:3] == ["Dolo", "Paracetamol", "Crocin"]
+    assert "Salbutamol" in DEFAULT_KEYTERMS and "Pantoprazole" in DEFAULT_KEYTERMS

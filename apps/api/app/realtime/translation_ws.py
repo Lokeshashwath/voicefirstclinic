@@ -35,7 +35,7 @@ from app.core.db import get_sessionmaker, set_tenant
 from app.core.errors import AppError, ProviderUnavailable
 from app.core.redis import get_redis
 from app.modules.audit.service import audit
-from app.modules.translation import service
+from app.modules.translation import service, tidy
 from app.modules.users.models import User
 
 router = APIRouter()
@@ -138,11 +138,21 @@ class _Connection:
     async def process(self, turn_id: int, turn: service.TurnInput) -> None:
         """One turn through the pipeline; the caller holds ``self.lock``."""
         await self.send({"type": "turn.processing", "turn_id": turn_id})
+        sent: set[str] = set()
+
+        async def emit(kind: str, payload: dict[str, Any]) -> None:
+            """Each result goes to the browser the moment it exists (the turn is still saved as a whole)."""
+            message = {"transcript": "transcript.final", "translation": "translation.final"}.get(
+                kind, "translation.update"
+            )
+            await self.send({"type": message, "turn_id": turn_id, **payload})
+            sent.add(kind)
+
         try:
             async with get_sessionmaker()() as db:
                 await set_tenant(db, self.org_id)
                 ts = await service.get_session(db, self.org_id, self.session_id)
-                out = await service.process_turn(db, ts, self.user_id, turn)
+                out = await service.process_turn(db, ts, self.user_id, turn, emit=emit)
                 await audit(
                     db,
                     action="translation.turn",
@@ -172,14 +182,15 @@ class _Connection:
                 turn_id=turn_id,
             )
             return
-        await self.send(
-            {
-                "type": "transcript.final",
-                "turn_id": turn_id,
-                "transcript": out.transcript.model_dump(mode="json"),
-            }
-        )
-        if out.translation:
+        if "transcript" not in sent:
+            await self.send(
+                {
+                    "type": "transcript.final",
+                    "turn_id": turn_id,
+                    "transcript": out.transcript.model_dump(mode="json"),
+                }
+            )
+        if out.translation and "translation" not in sent:
             await self.send(
                 {
                     "type": "translation.final",
@@ -200,6 +211,38 @@ class _Connection:
             )
         elif out.tts_error:
             await self.error("tts_unavailable", out.tts_error, retryable=True, turn_id=turn_id)
+        if get_settings().transcript_tidy and tidy.needs_tidy(out.transcript.text):
+            self.spawn(self.tidy(turn_id, out.transcript.id))  # never holds up the next turn
+
+    async def tidy(self, turn_id: int, transcript_id: uuid.UUID) -> None:
+        """Natural speech into clean text after the turn (tidy.py). A failure leaves the line as heard."""
+        try:
+            async with get_sessionmaker()() as db:
+                await set_tenant(db, self.org_id)
+                ts = await service.get_session(db, self.org_id, self.session_id)
+                row = await service.get_transcript_row(db, self.org_id, transcript_id)
+                cleaned = await tidy.tidy_transcript(db, ts, self.user_id, row)
+                if row.clean_meta is not None:
+                    await audit(
+                        db,
+                        action="translation.transcript_tidy",
+                        organization_id=self.org_id,
+                        actor_user_id=self.user_id,
+                        resource_type="transcript",
+                        resource_id=row.id,
+                        patient_id=ts.patient_id,
+                        metadata={
+                            "status": row.clean_meta.get("status"),
+                            "reason": row.clean_meta.get("reason"),
+                        },
+                    )
+                await db.commit()
+                out = service.transcript_out(row).model_dump(mode="json")
+        except Exception as exc:  # the conversation goes on with the line as heard
+            log.warning("transcript_tidy_failed", error_type=type(exc).__name__)
+            return
+        if cleaned:
+            await self.send({"type": "transcript.cleaned", "turn_id": turn_id, "transcript": out})
 
     def stop_stream(self, *, cancel: bool) -> asyncio.Task[service.StreamedTranscript | None] | None:
         """End the current turn's audio stream; with cancel, also abandon its result."""

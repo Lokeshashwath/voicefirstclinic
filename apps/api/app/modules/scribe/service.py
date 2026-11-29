@@ -98,7 +98,7 @@ async def _segments(session: AsyncSession, c: Consultation) -> tuple[list[dict[s
     for_model: list[dict[str, Any]] = []
     for_validation: list[Segment] = []
     for t, tr in rows:
-        text = t.corrected_text or t.text
+        text = t.corrected_text or t.clean_text or t.text  # the correction, else the clean line
         entry: dict[str, Any] = {
             "id": str(t.id),
             "speaker": t.speaker_role,

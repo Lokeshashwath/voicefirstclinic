@@ -135,3 +135,32 @@ def test_capability_language_lists_match_sarvam_coverage() -> None:
     assert "ur" in SarvamASR.capabilities.languages and "sat" in SarvamTranslation.capabilities.languages
     assert "ur" not in SarvamTTS.capabilities.languages
     assert "ur" not in SarvamLanguageId.capabilities.languages
+
+
+def _mode(request: object) -> str:
+    body = request.content.decode("latin-1")  # type: ignore[attr-defined]
+    return body.split('name="mode"\r\n\r\n', 1)[1].split("\r\n", 1)[0]
+
+
+async def test_recognition_mode_follows_the_language() -> None:
+    """English keeps numbers as digits (transcribe); Indian languages keep English words and medicine names
+    in English letters (codemix), which the medicine and dose checks read."""
+    with fake_sarvam() as fake:
+        await SarvamASR().transcribe(ONE_SECOND, "en", ASRHints())
+        await SarvamASR().transcribe(ONE_SECOND, "kn", ASRHints())
+    assert [_mode(r) for r in fake.requests] == ["transcribe", "codemix"]
+
+
+async def test_unknown_language_detected_as_english_is_recognised_again_in_english_mode() -> None:
+    with fake_sarvam(detected_language="en-IN", transcript="Take Dolo 650") as fake:
+        result = await SarvamASR().transcribe(ONE_SECOND, None, ASRHints())
+    assert [_mode(r) for r in fake.requests] == ["codemix", "transcribe"]
+    assert 'name="language_code"\r\n\r\nen-IN' in fake.requests[1].content.decode("latin-1")
+    assert result.text == "Take Dolo 650" and result.language == "en"
+    assert result.language_confidence == pytest.approx(0.93)  # from the detecting call
+
+
+async def test_unknown_language_detected_as_kannada_needs_one_call() -> None:
+    with fake_sarvam() as fake:
+        result = await SarvamASR().transcribe(ONE_SECOND, None, ASRHints())
+    assert [_mode(r) for r in fake.requests] == ["codemix"] and result.language == "kn"

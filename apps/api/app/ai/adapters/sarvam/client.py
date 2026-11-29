@@ -75,6 +75,12 @@ class SarvamSettings(BaseSettings):
     base_url: str = "https://api.sarvam.ai"
     timeout_s: float = 30.0
     stt_model: str = "saaras:v4"
+    # auto: English speech in "transcribe" mode (numbers as digits: 650), Indian languages in "codemix" mode
+    # (English words and medicine names stay in English letters: "ನನಗೆ Penicillin allergy ಇದೆ", which the
+    # medicine and dose checks can read). Measured with `python -m app.ai.eval speech` (2026-11-29): codemix
+    # spells English numbers out ("six hundred and fifty"), transcribe writes Indic speech's English words in
+    # Indic script. Or one fixed mode for everything: transcribe | codemix | verbatim | translit.
+    stt_mode: str = "auto"
     # Live captions: the realtime speech-to-text WebSocket (beta; the account must be enabled by Sarvam).
     # fast | balanced (Sarvam's default). "simulated" sends no partial results, so it is not offered here.
     stt_stream_type: str = "balanced"

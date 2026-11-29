@@ -146,3 +146,19 @@ def test_age_calculation() -> None:
 )
 def test_classify_query(q: str, kind: str) -> None:
     assert classify_query(q) == kind
+
+
+def test_production_refuses_demo_consent_skip() -> None:
+    """Skipping the patient's recording consent is for demonstrations only, never production."""
+    with pytest.raises(ValidationError, match="DEMO_SKIP_CONSENT"):
+        Settings(
+            app_env="production",
+            _env_file=None,  # type: ignore[call-arg]
+            secret_key="x" * 64,
+            encryption_master_key="a" * 44,
+            blind_index_key="b" * 44,
+            cookie_secure=True,
+            allowed_origins="https://app.example.com",
+            ai_allow_mock=False,
+            demo_skip_consent=True,
+        )

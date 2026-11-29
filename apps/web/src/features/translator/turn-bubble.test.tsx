@@ -8,7 +8,7 @@ import { type TurnView, TurnBubble } from "./turn-bubble";
 const transcript = {
   id: "t1", sequence: 1, speaker_role: "doctor", speaker_attribution: "selected", input_mode: "voice", language: "en", language_confidence: null,
   text: "Take Paracetamol 650 mg twice daily", corrected_text: null, asr_confidence: null, duration_ms: 1800,
-  provider: "sarvam", is_mock: false, created_at: "2026-11-27T10:00:00Z",
+  provider: "sarvam", is_mock: false, created_at: "2026-11-27T10:00:00Z", medicine_checks: [], clean_text: null,
 };
 const translation = {
   id: "tr1", source_language: "en", target_language: "kn",
@@ -77,6 +77,38 @@ describe("compact turn", () => {
     expect(screen.getByText("Low confidence: please confirm")).toBeVisible();
     expect(screen.getByText("Medicines and doses mentioned:")).toBeVisible();
     expect(screen.getByRole("button", { name: "Correct" })).toBeInTheDocument(); // reachable by keyboard
+  });
+
+  it("shows the translation at once and says the meaning check is still running", () => {
+    renderTurn({ checking: true, translation: { ...translation, confidence_band: "medium", warnings: [] } });
+    expect(screen.getByTestId("translated-text")).toBeInTheDocument();
+    expect(screen.getByTestId("confidence-checking")).toHaveTextContent("Checking meaning…");
+    expect(screen.queryByTestId("confidence")).toBeNull(); // no confidence claimed before the check
+  });
+
+  it("asks the doctor to confirm a medicine name that was probably misheard", () => {
+    renderTurn({
+      transcript: { ...transcript, text: "Use the Salbutal inhaler", medicine_checks: [{ heard: "Salbutal", known: "Salbutamol" }] },
+    });
+    expect(screen.getByTestId("original-text")).toHaveTextContent("Salbutal"); // shown as heard, never changed
+    expect(screen.getByRole("list", { name: "Medicine names to confirm" })).toHaveTextContent(
+      "Heard “Salbutal”: did the speaker mean Salbutamol? Please confirm.",
+    );
+  });
+
+  it("shows the cleaned line, with exactly what was heard one click away", () => {
+    renderTurn({ transcript: { ...transcript, text: "umm Take Take Paracetamol 650 mg", clean_text: "Take Paracetamol 650 mg" } });
+    expect(screen.getByTestId("original-text")).toHaveTextContent(/^Take Paracetamol 650 mg$/);
+    fireEvent.click(screen.getByRole("button", { name: "cleaned · show as heard" }));
+    expect(screen.getByTestId("original-text")).toHaveTextContent("umm Take Take Paracetamol 650 mg");
+    fireEvent.click(screen.getByRole("button", { name: "as heard · show cleaned" }));
+    expect(screen.getByTestId("original-text")).toHaveTextContent(/^Take Paracetamol 650 mg$/);
+  });
+
+  it("puts the doctor's correction above the cleaned line", () => {
+    renderTurn({ transcript: { ...transcript, clean_text: "cleaned", corrected_text: "corrected by doctor" } });
+    expect(screen.getByTestId("original-text")).toHaveTextContent("corrected by doctor");
+    expect(screen.queryByTestId("clean-toggle")).toBeNull();
   });
 
   it("shows high confidence as a dot, still named for screen readers", () => {

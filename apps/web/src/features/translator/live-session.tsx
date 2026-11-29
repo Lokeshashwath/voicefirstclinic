@@ -17,6 +17,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { useLevelHint } from "@/lib/audio/level-hint";
 import { listMicrophones, MicCapture } from "@/lib/audio/mic-capture";
 import { useT } from "@/i18n";
 import { VoiceActivityDetector } from "@/lib/audio/vad";
@@ -187,8 +188,14 @@ export function Conversation({
       case "transcript.final":
         upsert(`ws-${msg.turn_id}`, { transcript: msg.transcript, speaker: msg.transcript.speaker_role as SpeakerRole });
         break;
+      case "transcript.cleaned": // fillers and stumbles taken out after the turn; the heard line stays
+        upsert(`ws-${msg.turn_id}`, { transcript: msg.transcript });
+        break;
       case "translation.final":
-        upsert(`ws-${msg.turn_id}`, { translation: msg.translation, status: "done" });
+        upsert(`ws-${msg.turn_id}`, { translation: msg.translation, status: "done", checking: !!msg.checking });
+        break;
+      case "translation.update":
+        upsert(`ws-${msg.turn_id}`, { translation: msg.translation, checking: false });
         break;
       case "tts.ready":
         upsert(`ws-${msg.turn_id}`, { audioUrl: msg.audio_url });
@@ -740,6 +747,7 @@ function SpeakerCard({ role, active, disabled, onToggle, shortcut, ariaKey, lang
   const recording = active === role;
   const doctor = role === "doctor";
   const Icon = doctor ? Stethoscope : UserRound;
+  const hint = useLevelHint(level, recording);
   const status = recording
     ? `Listening ${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`
     : handsFree ? "Live: speaker from language" : disabled ? "Not available" : `Ready · press ${shortcut}`;
@@ -769,6 +777,11 @@ function SpeakerCard({ role, active, disabled, onToggle, shortcut, ariaKey, lang
         <p className={cn("hidden max-w-32 truncate text-xs lg:block", recording ? "font-medium text-recording" : "text-muted-foreground")}
           role={recording ? "status" : undefined}>
           {status}
+        </p>
+      ) : null}
+      {hint ? (
+        <p className="max-w-36 text-xs font-medium leading-tight text-warning-ink" role="status" data-testid="level-hint">
+          {hint === "quiet" ? "Too quiet: move closer to the microphone" : "Too loud: move back a little"}
         </p>
       ) : null}
       <Waveform level={level} live={recording} role={role} />

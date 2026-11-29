@@ -6,6 +6,7 @@ The rule is "never guess": anything that cannot be verified becomes a visible wa
 
 from __future__ import annotations
 
+import difflib
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -130,6 +131,30 @@ DRUG_LEXICON: frozenset[str] = frozenset(
         "combiflam",
     }
 )
+
+
+# The same medicines, most common in Indian outpatient practice first (a judgement, for speech-recognition
+# hints when a clinic has no prescribing history yet). Every DRUG_LEXICON name appears once (tested).
+COMMON_MEDICINES: tuple[str, ...] = (
+    "dolo", "paracetamol", "crocin", "calpol", "combiflam", "pantoprazole", "amoxicillin", "azithromycin",
+    "cetirizine", "metformin", "amlodipine", "telmisartan", "atorvastatin", "ondansetron", "domperidone",
+    "omeprazole", "rabeprazole", "ibuprofen", "diclofenac", "aceclofenac", "amoxiclav", "cefixime",
+    "ciprofloxacin", "levocetirizine", "montelukast", "salbutamol", "levosalbutamol", "budesonide",
+    "prednisolone", "dexamethasone", "thyroxine", "levothyroxine", "glimepiride", "gliclazide", "sitagliptin",
+    "insulin", "losartan", "atenolol", "metoprolol", "ramipril", "enalapril", "rosuvastatin", "clopidogrel",
+    "aspirin", "metronidazole", "doxycycline", "ofloxacin", "levofloxacin", "ors", "albendazole",
+    "cefuroxime", "ceftriaxone", "nitrofurantoin", "ivermectin", "fluconazole", "clotrimazole", "acyclovir",
+    "oseltamivir", "famotidine", "ranitidine", "esomeprazole", "metoclopramide", "loperamide", "fexofenadine",
+    "tramadol", "naproxen", "hydrochlorothiazide", "furosemide", "spironolactone", "warfarin", "heparin",
+    "hydrocortisone", "folic acid", "vitamin d", "calcium", "iron", "zinc", "chloroquine",
+    "hydroxychloroquine", "artemether", "lumefantrine", "acetaminophen",
+)  # fmt: skip
+
+
+# Speech-recognition hints when the patient's record and the clinic add nothing (keyterms.py)
+DEFAULT_KEYTERMS: list[str] = [
+    m.upper() if len(m) <= 3 else m[:1].upper() + m[1:] for m in COMMON_MEDICINES[:50]
+]
 
 
 def _compile(names: frozenset[str]) -> re.Pattern[str]:
@@ -279,3 +304,33 @@ def check_translation(source: str, translated: str) -> TermReport:
             )
         )
     return report
+
+
+# --- medicine names that were probably misheard ----------------------------------------------------------
+
+_LATIN_WORD = re.compile(r"[A-Za-z]{5,}")
+_SINGLE_WORD_DRUGS: tuple[str, ...] = tuple(sorted(d for d in DRUG_LEXICON if " " not in d))
+SOUND_ALIKE_RATIO = 0.8
+
+
+def medicine_sound_alikes(text: str) -> list[tuple[str, str]]:
+    """(heard, known) pairs: a word that is close to a known medicine name without being it ("Salbutal" ->
+    "Salbutamol"). For the doctor to confirm; the transcript is never changed. Same first letter, five or more
+    letters, similarity >= 0.8; words that are themselves known medicines are skipped."""
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for word in _LATIN_WORD.findall(text):
+        key = word.lower()
+        if key in DRUG_LEXICON or key in seen:
+            continue
+        seen.add(key)
+        best, best_ratio = "", 0.0
+        for drug in _SINGLE_WORD_DRUGS:
+            if drug[0] != key[0]:
+                continue
+            ratio = difflib.SequenceMatcher(None, key, drug).ratio()
+            if ratio > best_ratio:
+                best, best_ratio = drug, ratio
+        if best and best_ratio >= SOUND_ALIKE_RATIO:
+            found.append((word, best[:1].upper() + best[1:]))
+    return found

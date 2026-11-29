@@ -104,8 +104,13 @@ class Settings(BaseSettings):
     # Product
     supported_languages: str = ",".join(LANGUAGE_CODES)
     ai_allow_mock: bool = True
+    # Demo only: never ask for the patient's recording consent (synthetic patients). Refused in production.
+    demo_skip_consent: bool = False
     # Second MT call (target -> source) used to estimate translation confidence. Doubles MT cost.
     translation_back_translation: bool = True
+    # Natural speech into clean text (tidy.py): fillers and stumbles removed in the background, checked in
+    # code, the original always kept. Uses the LLM capability; lines without fillers or repeats make no call.
+    transcript_tidy: bool = True
     # Licensed drug-interaction source (Phase 4). "none" = the check reports itself unavailable.
     drug_knowledge_provider: Literal["none"] = "none"
 
@@ -179,6 +184,8 @@ class Settings(BaseSettings):
         if self.is_production:
             if self.ai_allow_mock:
                 problems.append("AI_ALLOW_MOCK must be false in production")
+            if self.demo_skip_consent:
+                problems.append("DEMO_SKIP_CONSENT must be false in production (recording needs consent)")
             if self.email_backend != "smtp":
                 problems.append("EMAIL_BACKEND must be smtp in production")
             if self.upload_scanner != "clamav":

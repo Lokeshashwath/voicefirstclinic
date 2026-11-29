@@ -32,6 +32,7 @@ class CapabilitiesResponse(BaseModel):
     supported_languages: list[str]
     any_mock: bool
     mock_notice: str | None
+    demo_notice: str | None = None  # DEMO_SKIP_CONSENT: patient consent is not asked
     capabilities: list[CapabilityInfo]
 
 
@@ -64,6 +65,9 @@ async def capabilities(_: CurrentUserDep) -> CapabilitiesResponse:
         any_mock=any_mock,
         mock_notice="DEVELOPMENT ONLY — NOT REAL AI. One or more AI capabilities use mock providers."
         if any_mock
+        else None,
+        demo_notice="DEMO MODE — patient consent is not asked. Synthetic patients only."
+        if get_settings().demo_skip_consent
         else None,
         capabilities=items,
     )

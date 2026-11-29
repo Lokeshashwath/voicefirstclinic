@@ -27,7 +27,9 @@ export function useAiCapabilities() {
   });
 }
 
+/** Mock AI, and the demo setting that skips the patient's consent: both stay visible on every page. */
 export function MockBannerContainer() {
   const { data } = useAiCapabilities();
-  return <MockBanner notice={data?.mock_notice} />;
+  const notices = [data?.mock_notice, data?.demo_notice].filter(Boolean);
+  return <MockBanner notice={notices.length ? notices.join("  ·  ") : null} />;
 }

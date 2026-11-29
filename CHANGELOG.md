@@ -5,6 +5,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added: faster live turns, measured speech accuracy, clean text (ADR-0022)
+- **Faster turns.** The transcript, the translation and the confidence are each sent as soon as they exist
+  (`translation.final` with `checking`, then `translation.update`). The meaning check and the voice run side by
+  side. The end-of-speech wait is about 520 ms (was 800 ms). Hands-free speaker pieces are recognised in parallel.
+  On real Sarvam, from sending a turn: translation about 1.0 s, voice about 2.2 s (everything used to arrive
+  together at 3.3 s).
+- **Speech accuracy test set.** `python -m app.ai.eval speech` (`golden_speech.json`: 24 synthetic lines;
+  en/kn/hi plus code-mixed; quiet and noisy) reports word errors, numbers, medicines, language, and English words
+  kept in English letters.
+- **Better recognition.**
+  - `SARVAM_STT_MODE=auto`: `codemix` for Indian languages, so English words and medicine names stay in English
+    letters (16/18, was 0/18); `transcribe` for English, so numbers stay digits.
+  - Per-conversation key terms: the patient's medicines and allergies, the clinic glossary, the clinic's
+    most-prescribed medicines, then common medicines (was the first 50 alphabetically).
+- **Misheard medicine names** ("Salbutal") are flagged: "did the speaker mean Salbutamol? Please confirm"
+  (`TranscriptOut.medicine_checks`). Never changed.
+- **Microphone hint** on the speaker card: too quiet or too loud.
+- **Clean text from natural speech.** Fillers and stumbles are taken out in the background by an LLM and checked
+  in code (only words removed; numbers, medicines and negations kept). The result is stored in
+  `transcripts.clean_text` (migration `0016`) and shown as "cleaned · show as heard"; the heard line is never
+  changed. Notes and prescriptions drafted after a conversation use it. `TRANSCRIPT_TIDY=true|false`.
+
 ### Added (follow-ups across phases)
 - Patient merge: `POST /patients/{id}/merge` (new `patient:merge` permission for org admins, step-up) re-points every
   record of the duplicate. It keeps the duplicate's MRN as an identifier and carries a legal hold across. The
@@ -64,6 +86,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   recorded language is the doctor's). The record-only screen shows "Record only · no translation" and hides
   patient view, read-aloud and language swap; typed messages are added rather than translated. Sessions now
   report their `mode` (`translate` | `transcribe`).
+- `DEMO_SKIP_CONSENT` (demonstrations with synthetic patients): no consent step before recording; a "DEMO MODE —
+  patient consent is not asked" banner on every page; the API refuses to start with it on in production.
 - Fixed: AI clients (OpenAI and Anthropic) were cached across event loops, so the second background job in a
   worker failed with "Event loop is closed"; one client per event loop now.
 - Fixed: the note validator dropped a correct item when the note wrote a number as digits ("3 days") that the

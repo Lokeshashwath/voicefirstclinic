@@ -86,6 +86,13 @@ class ProtectedTerm(BaseModel):
     text: str
 
 
+class MedicineCheck(BaseModel):
+    """A word heard close to a known medicine name; the doctor confirms which was meant (never changed)."""
+
+    heard: str
+    known: str
+
+
 class TranscriptOut(BaseModel):
     id: uuid.UUID
     sequence: int
@@ -101,6 +108,8 @@ class TranscriptOut(BaseModel):
     provider: str | None
     is_mock: bool
     created_at: datetime
+    medicine_checks: list[MedicineCheck] = []
+    clean_text: str | None = None  # fillers and stumbles taken out; ``text`` is always the line as heard
 
 
 class TranslationOut(BaseModel):

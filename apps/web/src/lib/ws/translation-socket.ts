@@ -25,7 +25,12 @@ export type ServerMessage =
   | { type: "live.unavailable"; message: string }
   | { type: "turn.processing"; turn_id: number }
   | { type: "transcript.final"; turn_id: number; transcript: Transcript }
-  | { type: "translation.final"; turn_id: number; translation: Translation; latency_ms: Record<string, number> }
+  /** The same transcript with ``clean_text`` (fillers and stumbles out, checked by the server); ``text`` as heard. */
+  | { type: "transcript.cleaned"; turn_id: number; transcript: Transcript }
+  /** The translation as soon as it exists; `checking`: the meaning check (back-translation) is still running. */
+  | { type: "translation.final"; turn_id: number; translation: Translation; latency_ms: Record<string, number>; checking?: boolean }
+  /** The meaning check finished: the same translation with its confidence and warnings. */
+  | { type: "translation.update"; turn_id: number; translation: Translation }
   | { type: "tts.ready"; turn_id: number; translation_id: string; audio_url: string; speaker_role: SpeakerRole }
   | { type: "session.status"; status: string }
   | { type: "error"; code: string; message: string; retryable: boolean; turn_id: number | null }

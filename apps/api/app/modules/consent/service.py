@@ -10,6 +10,7 @@ from typing import Literal
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.db import utcnow
 from app.core.errors import AppError
 from app.modules.consent.models import ConsentRecord
@@ -94,7 +95,11 @@ async def missing_purposes(
 
     Consent is scoped to the encounter it was given for: an earlier session's consent for the same
     patient never carries over.
+
+    DEMO_SKIP_CONSENT (demonstrations with synthetic patients; refused in production): nothing is missing.
     """
+    if get_settings().demo_skip_consent:
+        return []
     subject = []
     if translation_session_id:
         subject.append(ConsentRecord.translation_session_id == translation_session_id)

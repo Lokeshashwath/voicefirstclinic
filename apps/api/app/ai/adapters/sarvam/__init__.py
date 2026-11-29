@@ -131,7 +131,7 @@ class SarvamASR(_SarvamBase):
         s = get_sarvam_settings()
         data: dict[str, str] = {
             "model": s.stt_model,
-            "mode": "transcribe",
+            "mode": stt_mode_for(language),
             "language_code": to_sarvam(language) if language else "unknown",
         }
         if hints.phrases and s.stt_model.startswith("saaras:v4"):
@@ -157,12 +157,15 @@ class SarvamASR(_SarvamBase):
         request_id: str | None = None
         for filename, payload, mime in parts:
             body = await self._transcribe_file(payload, filename, mime, language or (detected or None), hints)
-            texts.append(str(body.get("transcript") or "").strip())
             if detected is None:
                 detected = from_sarvam(body.get("language_code"))  # type: ignore[arg-type]
                 prob = body.get("language_probability")
                 probability = float(prob) if isinstance(prob, int | float) else None
                 request_id = body.get("request_id")  # type: ignore[assignment]
+                if language is None and stt_mode_for(None) != stt_mode_for(detected):
+                    # detected in codemix mode, but it is English: again in English's mode (digits, not words)
+                    body = await self._transcribe_file(payload, filename, mime, detected, hints)
+            texts.append(str(body.get("transcript") or "").strip())
         return ASRResult(
             meta=_meta(s.stt_model, request_id),
             text=" ".join(t for t in texts if t),
@@ -260,6 +263,14 @@ def _audio_event(pcm: bytes) -> str:
     return json.dumps({"event": "audio_input", "audio": base64.b64encode(pcm).decode()})
 
 
+def stt_mode_for(language: LanguageCode | None) -> str:
+    """Recognition mode for a language (SARVAM_STT_MODE; "auto" picks per language, unknown -> codemix)."""
+    mode = get_sarvam_settings().stt_mode
+    if mode != "auto":
+        return mode
+    return "transcribe" if language == "en" else "codemix"
+
+
 def _realtime_url(language: LanguageCode | None, hints: ASRHints) -> str:
     s = get_sarvam_settings()
     code = to_sarvam(language) if language else "auto"
@@ -269,7 +280,7 @@ def _realtime_url(language: LanguageCode | None, hints: ASRHints) -> str:
         "encoding": "linear16",
         "sample_rate": str(REALTIME_SAMPLE_RATE),
         "stream_type": s.stt_stream_type,
-        "mode": "transcribe",
+        "mode": stt_mode_for(language),
     }
     if hints.phrases and s.stt_model.startswith("saaras:v4"):
         params["keyterms"] = json.dumps([p[:64] for p in hints.phrases[:MAX_KEYTERMS]], ensure_ascii=False)

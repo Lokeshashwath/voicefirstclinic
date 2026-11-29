@@ -131,8 +131,10 @@ Server → client:
 | `turn.started` | `{turn_id, speaker_role, streaming}` |
 | `transcript.partial` | `{turn_id, text, language}`: the text so far while the person speaks (live captions). Provisional: early partials can be in the wrong language until the provider settles; only the final transcript is translated or stored |
 | `live.unavailable` | `{message}`: the provider refused to stream (for example, the account is not enabled). Sent once; later turns are recognised when they end |
-| `transcript.final` | `{segment_id, turn_id, speaker_role, language, language_confidence, text, asr_confidence, unclear_spans[]}` |
-| `translation.final` | `{translation_id, segment_id, target_language, text, confidence, confidence_band, warnings[], protected_terms[]}` |
+| `transcript.final` | `{segment_id, turn_id, speaker_role, language, language_confidence, text, asr_confidence, unclear_spans[]}`. As built: `{turn_id, transcript}`, sent as soon as the transcript is saved, before translation. `transcript` (`TranscriptOut`) also carries `medicine_checks[] {heard, known}` (a word close to a known medicine name; the doctor confirms) and `clean_text` |
+| `translation.final` | `{translation_id, segment_id, target_language, text, confidence, confidence_band, warnings[], protected_terms[]}`. As built (ADR-0022): `{turn_id, translation, latency_ms, checking}`, sent as soon as the translation exists; `checking: true` means the back-translation meaning check is still running (do not show a confidence yet) |
+| `translation.update` | `{turn_id, translation}`: the same translation with the meaning check's confidence and warnings (ADR-0022) |
+| `transcript.cleaned` | `{turn_id, transcript}`: the transcript with `clean_text` (fillers and stumbles taken out, checked in code) a moment after the turn; `text` is still the line as heard (ADR-0022) |
 | `tts.ready` | `{translation_id, audio_url, duration_ms}`, or binary audio frames after `tts.chunk` headers |
 | `error` | `{code, message, retryable}` (`provider_unavailable`, `unsupported_language`, `consent_required`, …) |
 | `pong` | |

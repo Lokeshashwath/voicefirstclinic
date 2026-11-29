@@ -23,6 +23,8 @@ export interface TurnView {
   /** Live caption: the text recognised so far, while the person is still speaking. */
   partial?: string;
   partialLanguage?: string | null;
+  /** The translation is shown; its meaning check (confidence) is still running. */
+  checking?: boolean;
 }
 
 const BAND_STYLE: Record<string, { label: string; dot: string }> = {
@@ -89,7 +91,17 @@ export function TurnBubble({
 
   const [open, setOpen] = useState(false); // details: full original, target language
   const busy = turn.status === "processing" || turn.status === "recording";
-  const original = t ? (t.corrected_text ?? t.text) : null;
+  // The doctor's correction wins; else the clean line (fillers out), with the line as heard one click away
+  const [asHeard, setAsHeard] = useState(false);
+  const cleaned = !!t && !t.corrected_text && !!t.clean_text;
+  const original = t ? (t.corrected_text ?? (cleaned && !asHeard ? t.clean_text : null) ?? t.text) : null;
+  const cleanToggle = cleaned ? (
+    <button type="button" onClick={() => setAsHeard((v) => !v)} data-testid="clean-toggle"
+      className="ml-1.5 rounded px-1 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      title={asHeard ? "Show the cleaned line (fillers and repeats taken out)" : "Show exactly what was heard"}>
+      {asHeard ? "as heard · show cleaned" : "cleaned · show as heard"}
+    </button>
+  ) : null;
   const textOnly = !!tr && !turn.audioUrl && !hasVoice(tr.target_language);
 
   return (
@@ -154,17 +166,32 @@ export function TurnBubble({
                     {shortLanguage(t.language)}{t.input_mode === "text" ? " · typed" : ""}:
                   </span>
                   <span lang={t.language} dir={textDir(t.language)} data-testid="original-text">{original}</span>
+                  {cleanToggle}
                 </p>
               ) : (
-                <p className="text-[15px] leading-snug" lang={t.language} dir={textDir(t.language)}
-                  data-testid="original-text">
-                  {original}
+                <p className="text-[15px] leading-snug">
+                  <span lang={t.language} dir={textDir(t.language)} data-testid="original-text">{original}</span>
+                  {cleanToggle}
                 </p>
               )
             ) : null}
 
             {/* Never hidden: anything the doctor must check */}
-            {tr && tr.confidence_band !== "high" ? (
+            {t?.medicine_checks?.length ? (
+              <ul className="mt-1 space-y-0.5" aria-label="Medicine names to confirm" data-testid="medicine-checks">
+                {t.medicine_checks.map((m) => (
+                  <li key={m.heard} className="flex items-start gap-1.5 text-xs font-medium text-warning-ink">
+                    <AlertTriangle className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+                    <span>Heard &ldquo;{m.heard}&rdquo;: did the speaker mean <strong>{m.known}</strong>? Please confirm.</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {tr && turn.checking ? (
+              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="confidence-checking">
+                <Loader2 className="size-3 animate-spin" aria-hidden="true" /> Checking meaning…
+              </p>
+            ) : tr && tr.confidence_band !== "high" ? (
               <div className="mt-1"><ConfidenceChip band={tr.confidence_band} /></div>
             ) : null}
             {tr && tr.warnings.length > 0 ? (
@@ -228,7 +255,7 @@ export function TurnBubble({
                   </span>
                 </Badge>
               ) : null}
-              {tr && tr.confidence_band === "high" ? <ConfidenceChip band="high" compact /> : null}
+              {tr && !turn.checking && tr.confidence_band === "high" ? <ConfidenceChip band="high" compact /> : null}
             </div>
             {tr && !editing ? (
               <div className={cn("flex items-center gap-0.5 transition-opacity",

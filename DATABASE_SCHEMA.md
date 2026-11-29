@@ -212,6 +212,10 @@ Index `(organization_id, doctor_id, started_at DESC)`, `(organization_id, patien
 > (TTS) is cached **encrypted in Redis for 24 h** instead of in object storage. Raw input audio is **not stored**:
 > `audio_sessions` rows hold metadata only (`retained=false`). Storing audio under retention consent arrives with
 > object storage in Phase 3.
+>
+> **Migration `0016` (ADR-0022):** `transcripts.clean_text text NULL`: the heard line with fillers and stumbles
+> taken out, checked in code; `text` is never changed. `transcripts.clean_meta jsonb NULL`: `{status: cleaned |
+> unchanged | kept_as_heard, reason, provider, model, is_mock, prompt_version}`. Additive.
 
 **translation_sessions**: `id, organization_id, created_by, consultation_id NULL, patient_id NULL, doctor_language, patient_language, auto_detect bool, status ('active'|'paused'|'ended'), started_at, ended_at`. Standalone translation needs **no patient**.
 

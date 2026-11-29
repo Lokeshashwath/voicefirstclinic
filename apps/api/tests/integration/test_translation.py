@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import wave
 from collections.abc import Iterator
 from typing import Any
@@ -133,7 +134,9 @@ async def test_voice_upload_turn_with_sarvam(doctor: Account, sarvam_routing: Fa
     assert turn["translation"]["translated_text"] == "I have had fever for three days"
     assert turn["translation"]["confidence_band"] == "high"  # back-translation matches the source
     paths = [req.url.path for req in sarvam_routing.requests]
-    assert paths == ["/speech-to-text", "/translate", "/translate", "/text-to-speech"]
+    # recognition, translation, then the meaning check (back-translation) and the voice side by side
+    assert paths[:2] == ["/speech-to-text", "/translate"]
+    assert sorted(paths[2:]) == ["/text-to-speech", "/translate"]
 
     audio = await doctor.client.get(turn["audio_url"], headers=doctor.headers)
     assert audio.status_code == 200 and audio.headers["content-type"] == "audio/mpeg"
@@ -317,3 +320,38 @@ async def test_text_only_language_gets_text_and_no_audio(doctor: Account) -> Non
     )
     assert audio.status_code == 404
     assert "Urdu" in audio.json()["detail"]
+
+
+async def test_recogniser_is_told_the_patients_medicines_and_allergies_first(
+    doctor: Account, sarvam_routing: FakeSarvam
+) -> None:
+    """Hints for this conversation: the patient's record first, then common medicines; and a misheard medicine
+    name in the transcript is flagged for the doctor, never changed."""
+    from tests.conftest import synthetic_patient
+
+    r = await doctor.client.post(
+        "/api/v1/patients?confirm_not_duplicate=true", headers=doctor.headers, json=synthetic_patient()
+    )
+    pid = r.json()["id"]
+    for path, body in (
+        ("allergies", {"substance_text": "Penicillin", "reaction": "rash", "severity": "moderate"}),
+        ("medications", {"name_text": "Warfarin", "dose_text": "5 mg"}),
+    ):
+        r = await doctor.client.post(f"/api/v1/patients/{pid}/{path}", headers=doctor.headers, json=body)
+        assert r.status_code == 201, r.text
+    s = await _session(doctor, doctor_language="en", patient_language="kn", patient_id=pid)
+    await _consent(doctor, s["id"])
+    sarvam_routing.transcript = "Use the Salbutal inhaler"
+    sarvam_routing.detected_language = "en-IN"
+    r = await doctor.client.post(
+        f"{API}/sessions/{s['id']}/process",
+        headers=doctor.headers,
+        data={"speaker_role": "doctor"},
+        files={"file": ("turn.wav", _wav(), "audio/wav")},
+    )
+    assert r.status_code == 200, r.text
+    body = sarvam_routing.requests[0].content.decode("utf-8", "replace")
+    keyterms = json.loads(body.split('name="keyterms"\r\n\r\n', 1)[1].split("\r\n", 1)[0])
+    assert keyterms[:2] == ["Warfarin", "Penicillin"] and "Salbutamol" in keyterms and len(keyterms) == 50
+    assert r.json()["transcript"]["text"] == "Use the Salbutal inhaler"  # as heard
+    assert r.json()["transcript"]["medicine_checks"] == [{"heard": "Salbutal", "known": "Salbutamol"}]

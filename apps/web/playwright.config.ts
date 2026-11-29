@@ -76,6 +76,8 @@ export default defineConfig({
         SARVAM_API_KEY: "",
         ANTHROPIC_API_KEY: "",
         OPENAI_API_KEY: "",
+        // The consent step is part of the flows under test, whatever the developer's .env says.
+        DEMO_SKIP_CONSENT: "false",
       },
     },
     {
