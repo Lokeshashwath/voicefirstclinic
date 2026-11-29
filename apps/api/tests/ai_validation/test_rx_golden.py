@@ -7,6 +7,7 @@ is the acceptance set for a live LLM (`rx_golden/v1`).
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,9 @@ GOLDEN = json.loads(
     )
 )
 API = "/api/v1/prescriptions"
+# These two inject a dishonest model reply through the mock, to prove the checks drop it; a live run
+# (LIVE_LLM=openai) bypasses the mock, so they only run on the mock.
+mock_only = pytest.mark.skipif(bool(os.environ.get("LIVE_LLM")), reason="injects a mock reply")
 
 
 async def _draft(acct: Account, words: str) -> dict[str, Any]:
@@ -60,6 +64,7 @@ async def test_golden_set_clarification_recall_is_100_percent(doctor: Account) -
     assert spurious == [], f"complete dictations raised questions: {spurious}"
 
 
+@mock_only
 async def test_llm_fabrications_are_dropped(doctor: Account, monkeypatch: pytest.MonkeyPatch) -> None:
     """A dishonest model output: an invented medicine, an invented dose and duration, an injected item."""
     from app.modules.prescriptions import drafting
@@ -92,6 +97,7 @@ async def test_llm_fabrications_are_dropped(doctor: Account, monkeypatch: pytest
     assert rx["summary"]["can_approve"] is False  # nothing reaches a patient without the doctor
 
 
+@mock_only
 async def test_invented_medicine_is_dropped(doctor: Account, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.modules.prescriptions import drafting
 

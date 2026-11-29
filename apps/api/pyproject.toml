@@ -28,6 +28,7 @@ dependencies = [
   "uharfbuzz>=0.40",
   "tzdata>=2026.6",
   "websockets>=17.4",
+  "openai>=2",
 ]
 
 [dependency-groups]

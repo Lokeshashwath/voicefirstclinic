@@ -82,7 +82,7 @@ async def test_spec_example_becomes_a_complete_item(doctor: Account) -> None:
     assert item["dose_check"]["status"] == "no_rule"  # never "OK" without a sourced rule
     check = rx["content"]["interaction_check"]
     assert check["status"] == "unavailable" and "no validated" in check["message"].lower()
-    assert rx["ai_meta"]["is_mock"] is True and rx["ai_meta"]["prompt_version"] == "rx_parse/v1"
+    assert rx["ai_meta"]["is_mock"] is True and rx["ai_meta"]["prompt_version"] == "rx_parse/v2"
 
 
 async def test_brand_dictation(doctor: Account) -> None:

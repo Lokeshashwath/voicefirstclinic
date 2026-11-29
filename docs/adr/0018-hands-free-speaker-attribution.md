@@ -39,3 +39,20 @@ and knowing who spoke. Speaker role matters clinically. The scribe sets provenan
   why inferred turns are labelled.
 - The thresholds were tuned on synthetic audio only. They need a check in a real clinic room (noise, distance),
   and the clinician review asked for above should confirm the labelling is clear enough.
+
+## Addendum (2026-11-29): one detected turn can hold both speakers
+A first real test showed that doctor and patient answer each other within 250 to 500 ms, shorter than the
+browser detector's 800 ms hangover, so one "turn" held four exchanges. Recognising it as a whole picked one
+language (Kannada) for all of it and wrote the doctor's English phonetically in Kannada script, so every line was
+attributed to the patient. Sarvam's realtime stream behaves the same way (one utterance, one language).
+
+Decision: a hands-free voice turn is cut at its pauses of 250 ms or more (`segmenting.py`; pieces under 700 ms are
+joined to a neighbour), each piece is recognised on its own with language detection, and neighbouring pieces in the
+same language are joined again. Each language run becomes its own turn, attributed by the rules above; a piece
+whose language is unclear is still refused. Live captions are unchanged (display only). Speaker-button turns are not
+split. A synthetic five-line Kannada/English exchange with 350 ms gaps came out as five turns, all correctly
+attributed, each language at confidence 1.0.
+
+Limits: a patient who answers in the doctor's language is still attributed to the doctor, and the doctor speaking
+the patient's language is attributed to the patient. The "speaker from language" label and the buttons remain the
+safeguard. Recognition requests per hands-free turn grow with the number of pieces (audio billed once per piece).

@@ -30,13 +30,14 @@ from app.ai.interfaces import (
 )
 from app.ai.registry import available_adapters, get_provider
 from tests.ai_validation.anthropic_fake import fake_anthropic
+from tests.ai_validation.openai_fake import fake_openai
 from tests.ai_validation.sarvam_fake import fake_sarvam
 
 
 @pytest.fixture(autouse=True)
 def _vendor_fakes() -> Iterator[None]:
     """Real vendor adapters run against documented-shape fakes (live calls need RUN_LIVE_AI_TESTS=1)."""
-    with fake_sarvam(), fake_anthropic():
+    with fake_sarvam(), fake_anthropic(), fake_openai():
         yield
 
 

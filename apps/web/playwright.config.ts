@@ -75,6 +75,7 @@ export default defineConfig({
         AI_EXTRACTION_PROVIDER: "mock",
         SARVAM_API_KEY: "",
         ANTHROPIC_API_KEY: "",
+        OPENAI_API_KEY: "",
       },
     },
     {

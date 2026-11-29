@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
+import { Kbd } from "@/components/ui/kbd";
 import { HistoryPanel } from "@/features/history/history-panel";
 import { RxEditor } from "@/features/prescriptions/rx-editor";
 import { NewPrescriptionButton } from "@/features/prescriptions/rx-list";
@@ -23,6 +24,7 @@ import { Conversation } from "@/features/translator/live-session";
 import type { TurnView } from "@/features/translator/turn-bubble";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { useShortcuts } from "@/lib/use-shortcuts";
 import type { SpeakerRole } from "@/lib/ws/translation-socket";
 
 type Consultation = Schemas["ConsultationOut"];
@@ -176,6 +178,32 @@ export default function ConsultationWorkspace() {
     onSuccess: () => refresh(),
   });
 
+  // Keyboard (the conversation itself handles ← → L M S R T ?): start after consent, pause/resume, and finish
+  // with a confirming Enter, since finishing cannot be undone.
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const status = q.data?.status;
+  const ready = status === "scheduled" && (q.data?.consent_missing.length ?? 1) === 0;
+  const capturing = status === "in_progress" || status === "paused";
+  const busy = transition.isPending || stop.isPending;
+  useShortcuts({
+    ...(ready && can("consultation:conduct") && !busy ? { "shift+s": () => transition.mutate("start") } : {}),
+    ...(capturing && !busy
+      ? {
+          k: () => transition.mutate(status === "in_progress" ? "pause" : "resume"),
+          "shift+e": () => setConfirmFinish(true),
+        }
+      : {}),
+    ...(confirmFinish
+      ? {
+          Enter: () => {
+            setConfirmFinish(false);
+            stop.mutate();
+          },
+          Escape: () => setConfirmFinish(false),
+        }
+      : {}),
+  });
+
   if (q.isPending) return <Skeleton className="h-96" />;
   if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
   const c = q.data;
@@ -206,8 +234,9 @@ export default function ConsultationWorkspace() {
             <CardDescription>Consent is recorded. Starting enables recording; speak naturally and stop when done.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button size="lg" onClick={() => transition.mutate("start")} disabled={transition.isPending || !can("consultation:conduct")}>
-              <Play aria-hidden="true" /> Start conversation
+            <Button size="lg" onClick={() => transition.mutate("start")} disabled={transition.isPending || !can("consultation:conduct")}
+              aria-keyshortcuts="Shift+S">
+              <Play aria-hidden="true" /> Start conversation<Kbd>⇧S</Kbd>
             </Button>
           </CardContent>
         </Card>
@@ -218,19 +247,35 @@ export default function ConsultationWorkspace() {
               <Card size="sm">
                 <CardContent className="flex flex-wrap gap-2">
                   {c.status === "in_progress" ? (
-                    <Button variant="outline" onClick={() => transition.mutate("pause")} disabled={transition.isPending}>
-                      <Pause aria-hidden="true" /> Pause
+                    <Button variant="outline" onClick={() => transition.mutate("pause")} disabled={transition.isPending}
+                      aria-keyshortcuts="K">
+                      <Pause aria-hidden="true" /> Pause<Kbd>K</Kbd>
                     </Button>
                   ) : (
-                    <Button variant="outline" onClick={() => transition.mutate("resume")} disabled={transition.isPending}>
-                      <Play aria-hidden="true" /> Resume
+                    <Button variant="outline" onClick={() => transition.mutate("resume")} disabled={transition.isPending}
+                      aria-keyshortcuts="K">
+                      <Play aria-hidden="true" /> Resume<Kbd>K</Kbd>
                     </Button>
                   )}
-                  <Button onClick={() => stop.mutate()} disabled={stop.isPending}>
+                  <Button onClick={() => stop.mutate()} disabled={stop.isPending} aria-keyshortcuts="Shift+E">
                     <Square aria-hidden="true" /> {stop.isPending ? "Finishing…" : "Finish & draft records"}
+                    <Kbd className="border-primary-foreground/40 bg-transparent text-inherit">⇧E</Kbd>
                   </Button>
                 </CardContent>
               </Card>
+            ) : null}
+            {confirmFinish && c.status !== "completed" ? (
+              <Alert role="alertdialog" aria-label="Finish the conversation?">
+                <AlertDescription className="flex flex-wrap items-center gap-2">
+                  Finish the conversation and draft the note and prescription?
+                  <Button size="sm" autoFocus onClick={() => { setConfirmFinish(false); stop.mutate(); }}>
+                    Finish<Kbd className="border-primary-foreground/40 bg-transparent text-inherit">Enter</Kbd>
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setConfirmFinish(false)}>
+                    Keep going<Kbd>Esc</Kbd>
+                  </Button>
+                </AlertDescription>
+              </Alert>
             ) : null}
             <Capture c={c} highlightIds={highlight} />
           </div>

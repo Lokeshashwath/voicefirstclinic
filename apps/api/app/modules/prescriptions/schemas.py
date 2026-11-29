@@ -141,7 +141,7 @@ class RxContent(BaseModel):
     interaction_check: InteractionCheck | None = None
 
 
-# --- LLM output (prompt rx_parse/v1): the doctor's words only; code derives the structure ------------
+# --- LLM output (prompt rx_parse/v2): the doctor's words only; code derives the structure ------------
 
 
 class RxParsedItem(BaseModel):

@@ -30,6 +30,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Fixed: the Celery worker failed every job after its first ("Event loop is closed"): each job now gets fresh
   database and Redis clients and closes them before its event loop ends.
 - Fixed: with live captions, a speaker-button turn is recognised in that side's language (not auto-detect).
+- Fixed: hands-free attributed a whole back-and-forth to one speaker when doctor and patient answered each other
+  quickly. A hands-free turn is now cut at its pauses, each piece recognised with language detection, and each
+  change of language becomes its own turn (ADR-0018 addendum). The conversation is shown in spoken order.
+- Keyboard shortcuts for running a conversation without the mouse: ← patient speaking, → doctor speaking (press
+  again to stop and translate), L Live on/off, M read aloud on/off, S stop the voice, R replay the last
+  translation, T type a message, K pause/resume, Shift+E end or finish (Enter confirms, Esc cancels), Shift+S
+  start a consultation after consent, ? list of shortcuts. Keys never fire while typing in a box; consent stays a
+  click. Hints are shown on the buttons.
+- OpenAI adapter for the LLM capability (ADR-0021): `AI_LLM_PROVIDER=openai` drafts clinical notes,
+  prescriptions, discharge summaries and history answers with the owner's OpenAI key (strict structured output,
+  verified quotes, `store=false`). Accepted on the live prescription golden set with `gpt-6.2-sol` (100%
+  clarification recall, nothing filled in, no spurious questions) after prompt `rx_parse/v2` (brand names with a
+  number, e.g. "Dolo 650", stay whole). Live runs: `LIVE_LLM=openai uv run pytest tests/ai_validation/test_rx_golden.py`.
+- Fixed: AI clients (OpenAI and Anthropic) were cached across event loops, so the second background job in a
+  worker failed with "Event loop is closed"; one client per event loop now.
+- Fixed: the note validator dropped a correct item when the note wrote a number as digits ("3 days") that the
+  patient had said as a word ("three", "ಮೂರು", "तीन"). Spoken number words now count on the source side only.
 - Note version compare: added, removed and changed items per section between any two versions.
 - Department filters on consultation, prescription and discharge lists. A consultation's encounter records the
   doctor's department.

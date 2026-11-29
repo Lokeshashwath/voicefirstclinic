@@ -41,6 +41,7 @@ os.environ.update(
         # Never let the suite reach a real vendor with the developer's keys from .env (billed calls).
         "SARVAM_API_KEY": "",
         "ANTHROPIC_API_KEY": "",
+        "OPENAI_API_KEY": "",
         # ...and route every capability to the mocks, whatever the developer's .env selects.
         "AI_ASR_PROVIDER": "mock",
         "AI_LANGID_PROVIDER": "mock",
@@ -58,6 +59,11 @@ os.environ.update(
 for key in list(os.environ):
     if key.startswith("AI_") and "__" in key:
         del os.environ[key]
+# Opt-in live LLM acceptance run (billed): LIVE_LLM=openai uv run pytest tests/ai_validation/test_rx_golden.py
+# Only the LLM is routed to the vendor, with the key read from .env; everything else stays on the mocks.
+if os.environ.get("LIVE_LLM"):
+    os.environ["AI_LLM_PROVIDER"] = os.environ["LIVE_LLM"]
+    os.environ.pop(f"{os.environ['LIVE_LLM'].upper()}_API_KEY", None)
 
 import pytest  # noqa: E402
 from faker import Faker  # noqa: E402

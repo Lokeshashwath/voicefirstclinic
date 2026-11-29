@@ -201,7 +201,7 @@ reasons in `extra.blockers`.
 | POST | `/prescriptions` | `rx:draft` | `{patient_id, consultation_id?, encounter_id?}` → empty draft |
 | GET | `/prescriptions?patient_id=&consultation_id=&department_id=` | `patient:read` | `department_id`: the author's department. With patient name/MRN and a `summary` (open questions, unverified items, unacknowledged warnings, blockers, `can_approve`) |
 | GET | `/prescriptions/{id}` | `patient:read` | |
-| POST | `/prescriptions/{id}/dictation` | `rx:draft` | `{text, language}` → items parsed from the doctor's words (prompt `rx_parse/v1`), clarifications, checks |
+| POST | `/prescriptions/{id}/dictation` | `rx:draft` | `{text, language}` → items parsed from the doctor's words (prompt `rx_parse/v2`), clarifications, checks |
 | POST | `/prescriptions/{id}/dictation/audio` | `rx:draft` | Multipart audio (≤ 60 s): transcribed (not stored), then parsed |
 | PUT | `/prescriptions/{id}` | `rx:draft` | `{items: [ItemEdit], diagnosis_text?, general_instructions?, follow_up_text?}`. Editing an item resets it to unverified and re-runs matching and checks |
 | POST | `/prescriptions/{id}/items/{item}/clarifications/{c}/resolve` | `rx:draft` | `{option_index}` |

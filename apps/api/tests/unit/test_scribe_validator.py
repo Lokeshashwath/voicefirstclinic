@@ -184,3 +184,28 @@ def test_suggestions_citing_unknown_segments_are_dropped() -> None:
     )
     assert [s.text for s in draft.ai_suggestions] == ["Consider throat swab"]
     assert stats.suggestions_dropped_unsourced == 1
+
+
+def test_a_number_said_as_a_word_supports_the_digit_in_the_note() -> None:
+    """Patients say "three days" / "ಮೂರು ದಿನ" / "तीन दिन"; the note says "3 days". Still never a number nobody said."""
+    spoken = [
+        Segment("w1", "patient", ("ನನಗೆ ಮೂರು ದಿನಗಳಿಂದ ಜ್ವರ ಇದೆ", "I have had fever for three days")),
+        Segment("w2", "patient", ("मुझे तीन दिन से खांसी है", "मुझे तीन दिन से खांसी है")),
+    ]
+    extraction = ScribeExtraction.model_validate(
+        {
+            "items": [
+                {"section": "chief_complaints", "text": "Fever for 3 days", "provenance": "patient_reported",
+                 "source_segment_ids": ["w1"]},
+                {"section": "history_of_present_illness", "text": "Cough for 3 days",
+                 "provenance": "patient_reported", "source_segment_ids": ["w2"]},
+                {"section": "history_of_present_illness", "text": "Fever for 5 days",
+                 "provenance": "patient_reported", "source_segment_ids": ["w1"]},
+            ],
+            "suggestions": [],
+        }
+    )  # fmt: skip
+    draft, stats = validate(extraction, spoken)
+    kept = [i.text for s in draft.sections.values() for i in s.items]
+    assert "Fever for 3 days" in kept and "Cough for 3 days" in kept
+    assert "Fever for 5 days" not in kept and stats.dropped_number_mismatch == 1

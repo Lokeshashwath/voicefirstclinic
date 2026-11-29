@@ -137,6 +137,7 @@ says "Interaction check unavailable: no validated source configured". It never s
 |---|---|---|
 | `mock` | all six | Development only, labelled everywhere, refused in production |
 | `sarvam` | ASR (`saaras:v4`, 23 languages), language ID (text, 11), MT (`mayura:v1` for the 11 voice languages, `sarvam-translate:v1` for any pair outside them), TTS (`bulbul:v4-flash`, 11) | Phase 2, widened in Phase 3. See [ADR-0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) for configuration, limits and the data-handling actions required before real patient data |
+| `openai` | LLM (`OPENAI_MODEL`, Responses API): structured output in strict JSON-schema mode, validated again; cited answers as quoted segments that the history service verifies against the records. `store=false`. | Added 2026-11-29 as an alternative to Claude for all LLM tasks. See [ADR-0021](docs/adr/0021-openai-llm-adapter.md). Not on the per-organization approved list until it passes the clinical evaluation |
 | `anthropic` | LLM (`claude-opus-5-5`): structured output via `messages.parse`; cited answers via `document` blocks with citations (Phase 4 history Q&A) | Phase 3, used by the scribe; Phase 4 tasks `rx_parse`, `discharge_draft`, `history_summary`, `history_qa`. See [ADR-0015](docs/adr/0015-anthropic-claude-llm-for-scribe.md) and § 7.1 |
 
 Live captions use Sarvam's realtime speech-to-text WebSocket (`/speech-to-text-realtime/ws`, beta; the account

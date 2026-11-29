@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.ai.safety.terms import numbers_in
+from app.ai.safety.terms import numbers_in, spoken_numbers
 from app.modules.scribe.schemas import (
     DOCTOR_ONLY_SECTIONS,
     NoteItem,
@@ -47,7 +47,8 @@ def _numbers_supported(text: str, segments: list[Segment]) -> bool:
     needed = numbers_in(text)
     if not needed:
         return True
-    available = numbers_in(" ".join(t for s in segments for t in s.texts))
+    # Sources may say a number as a word ("three days", "ಮೂರು ದಿನ") where the note writes "3 days".
+    available = spoken_numbers(" ".join(t for s in segments for t in s.texts))
     return not (needed - available)
 
 

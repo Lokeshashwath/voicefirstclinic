@@ -255,3 +255,49 @@ def test_button_turns_stream_in_the_selected_sides_language(client: TestClient) 
             m for m in _collect_until(ws, "translation.final") if m["type"] == "transcript.final"
         )["transcript"]
         assert transcript["text"].startswith("[MOCK ASR kn]") and transcript["language"] == "kn"
+
+
+def test_one_hands_free_turn_with_both_speakers_becomes_two_turns(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The patient answers within a third of a second of the doctor: the voice detector hears one turn. The
+    server cuts it at the pause, recognises each piece, and gives each language its own speaker."""
+    import math
+    from array import array
+
+    from app.ai.adapters.mock import MockASR
+    from app.ai.interfaces import ASRResult, ProviderMeta
+
+    said = iter([("ನನಗೆ ಗಂಟಲು ನೋವು ಇದೆ", "kn"), ("How long have you been feeling this?", "en")])
+
+    async def per_piece(self: Any, audio: Any, language: Any, hints: Any) -> ASRResult:
+        text, lang = next(said)
+        meta = ProviderMeta(provider="mock", model="mock-asr", is_mock=True)
+        return ASRResult(meta=meta, text=text, language=lang, language_confidence=0.99)
+
+    monkeypatch.setattr(MockASR, "transcribe", per_piece)
+
+    def tone(ms: int) -> bytes:
+        n = 16 * ms
+        return array("h", (int(6000 * math.sin(2 * math.pi * 220 * i / 16000)) for i in range(n))).tobytes()
+
+    pcm = tone(1500) + b"\x00\x00" * (16 * 350) + tone(1500)
+    headers = _login(client)
+    sid = _ready_session(client, headers)  # auto-detect
+    with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
+        ws.receive_json()
+        ws.send_json({"type": "turn.start", "speaker_role": "auto"})
+        first_id = ws.receive_json()["turn_id"]
+        for i in range(0, len(pcm), 1280):
+            ws.send_bytes(pcm[i : i + 1280])
+        ws.send_json({"type": "turn.end"})
+        seen = _collect_until(ws, "translation.final")
+        seen += _collect_until(ws, "translation.final")
+    finals = [m for m in seen if m["type"] == "transcript.final"]
+    assert [(m["transcript"]["speaker_role"], m["transcript"]["language"]) for m in finals] == [
+        ("patient", "kn"),
+        ("doctor", "en"),
+    ]
+    assert finals[0]["turn_id"] == first_id and finals[1]["turn_id"] != first_id
+    assert any(m["type"] == "turn.started" and m["turn_id"] == finals[1]["turn_id"] for m in seen)
+    assert sum(m["transcript"]["duration_ms"] for m in finals) == 3350  # the whole turn, nothing lost

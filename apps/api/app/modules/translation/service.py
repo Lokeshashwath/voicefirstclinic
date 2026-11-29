@@ -10,11 +10,12 @@ must not import the patients or integrations modules.
 
 from __future__ import annotations
 
+import functools
 import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 import structlog
 from redis.exceptions import RedisError
@@ -25,6 +26,7 @@ from app.ai import service as ai
 from app.ai.interfaces import (
     ASRHints,
     ASRPartial,
+    ASRResult,
     AudioInput,
     Capability,
     ProviderError,
@@ -45,6 +47,7 @@ from app.core.redis import get_redis
 from app.core.tenancy import TenantRepository
 from app.modules.consent import service as consent
 from app.modules.consent.service import ConsentRequired
+from app.modules.translation import segmenting
 from app.modules.translation.models import (
     AudioSession,
     Transcript,
@@ -681,3 +684,55 @@ async def live_captions_available(session: AsyncSession, ts: TranslationSession,
         )
     except (KeyError, ProviderError):
         return False
+
+
+async def _transcribe_auto(clip: AudioInput, hints: ASRHints, provider: Any) -> ASRResult:
+    result: ASRResult = await provider.transcribe(clip, None, hints)
+    return result
+
+
+async def recognise_by_language(
+    session: AsyncSession,
+    ts: TranslationSession,
+    user_id: uuid.UUID,
+    audio: AudioInput,
+    *,
+    mock_transcript: str | None = None,
+) -> list[tuple[AudioInput, StreamedTranscript]]:
+    """A hands-free turn split where the language (so the speaker) changes.
+
+    Cut at pauses, each piece recognised on its own with language detection, same-language neighbours joined
+    (segmenting.py). One entry per speaker contribution, each with its own audio, in order."""
+    spans = segmenting.speech_spans(audio.data, audio.sample_rate_hz)
+    pieces: list[segmenting.Piece] = []
+    meta: ProviderMeta | None = None
+    for span in spans:
+        clip = AudioInput(
+            data=audio.data[span.start : span.end], encoding="pcm16", sample_rate_hz=audio.sample_rate_hz
+        )
+        hints = ASRHints(phrases=ASR_KEYTERMS, mock_transcript=mock_transcript if len(spans) == 1 else None)
+        try:
+            asr = await ai.call(
+                Capability.ASR,
+                functools.partial(_transcribe_auto, clip, hints),
+                ctx=_ctx(session, ts, user_id, "translation_asr", None),
+            )
+        except ProviderError as exc:
+            raise _provider_error(exc, "speech recognition") from exc
+        meta = asr.meta
+        pieces.append(segmenting.Piece(span, asr.text, asr.language, asr.language_confidence))
+    if meta is None:
+        return []
+    return [
+        (
+            AudioInput(
+                data=audio.data[p.span.start : p.span.end],
+                encoding="pcm16",
+                sample_rate_hz=audio.sample_rate_hz,
+            ),
+            StreamedTranscript(
+                text=p.text, language=p.language, language_confidence=p.language_confidence, meta=meta
+            ),
+        )
+        for p in segmenting.join_same_language(pieces)
+    ]

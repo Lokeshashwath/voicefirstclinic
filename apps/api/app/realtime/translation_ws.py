@@ -57,7 +57,8 @@ class _Connection:
         self.speaker: str | None = None
         self.language: str | None = None
         self.mock_transcript: str | None = None
-        self.turn_id = 0
+        self.turn_id = 0  # the turn being recorded (or the last one)
+        self.last_id = 0  # every turn id comes from here; a split hands-free turn takes extra ids
         self.lock = asyncio.Lock()
         self.tasks: set[asyncio.Task[None]] = set()
         self.send_lock = asyncio.Lock()
@@ -83,36 +84,34 @@ class _Connection:
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
 
+    def new_id(self) -> int:
+        self.last_id += 1
+        return self.last_id
+
     async def run_turn(self, turn_id: int, turn: service.TurnInput) -> None:
         async with self.lock:  # strict turn order, one pipeline at a time per connection
+            await self.process(turn_id, turn)
+
+    async def run_by_language(self, turn_id: int, turn: service.TurnInput) -> None:
+        """Hands-free voice turn: split where the language changes, so each speaker gets their own turn."""
+        assert turn.audio is not None
+        async with self.lock:
             await self.send({"type": "turn.processing", "turn_id": turn_id})
             try:
                 async with get_sessionmaker()() as db:
                     await set_tenant(db, self.org_id)
                     ts = await service.get_session(db, self.org_id, self.session_id)
-                    out = await service.process_turn(db, ts, self.user_id, turn)
-                    await audit(
-                        db,
-                        action="translation.turn",
-                        organization_id=self.org_id,
-                        actor_user_id=self.user_id,
-                        resource_type="translation_session",
-                        resource_id=ts.id,
-                        patient_id=ts.patient_id,
-                        metadata={
-                            "mode": "voice_ws" if turn.audio else "text_ws",
-                            "speaker": out.transcript.speaker_role,
-                            "speaker_attribution": out.transcript.speaker_attribution,
-                        },
+                    pieces = await service.recognise_by_language(
+                        db, ts, self.user_id, turn.audio, mock_transcript=turn.mock_transcript
                     )
-                    await db.commit()
+                    await db.commit()  # usage records
             except AppError as exc:
                 await self.error(
                     exc.code, exc.detail, retryable=isinstance(exc, ProviderUnavailable), turn_id=turn_id
                 )
                 return
-            except Exception:  # never leak internals; log and tell the user
-                log.exception("translation_turn_failed")
+            except Exception:
+                log.exception("translation_split_failed")
                 await self.error(
                     "internal_error",
                     "Something went wrong with this turn. Please try again.",
@@ -120,34 +119,87 @@ class _Connection:
                     turn_id=turn_id,
                 )
                 return
+            if not pieces:
+                await self.error(
+                    "no_speech",
+                    "No speech was recognised. Please speak again, closer to the microphone.",
+                    turn_id=turn_id,
+                )
+                return
+            for index, (audio, transcript) in enumerate(pieces):
+                piece_id = turn_id if index == 0 else self.new_id()
+                if index:
+                    await self.send({"type": "turn.started", "turn_id": piece_id, "speaker_role": "auto"})
+                await self.process(
+                    piece_id,
+                    service.TurnInput(speaker_role="auto", audio=audio, streamed=transcript),
+                )
+
+    async def process(self, turn_id: int, turn: service.TurnInput) -> None:
+        """One turn through the pipeline; the caller holds ``self.lock``."""
+        await self.send({"type": "turn.processing", "turn_id": turn_id})
+        try:
+            async with get_sessionmaker()() as db:
+                await set_tenant(db, self.org_id)
+                ts = await service.get_session(db, self.org_id, self.session_id)
+                out = await service.process_turn(db, ts, self.user_id, turn)
+                await audit(
+                    db,
+                    action="translation.turn",
+                    organization_id=self.org_id,
+                    actor_user_id=self.user_id,
+                    resource_type="translation_session",
+                    resource_id=ts.id,
+                    patient_id=ts.patient_id,
+                    metadata={
+                        "mode": "voice_ws" if turn.audio else "text_ws",
+                        "speaker": out.transcript.speaker_role,
+                        "speaker_attribution": out.transcript.speaker_attribution,
+                    },
+                )
+                await db.commit()
+        except AppError as exc:
+            await self.error(
+                exc.code, exc.detail, retryable=isinstance(exc, ProviderUnavailable), turn_id=turn_id
+            )
+            return
+        except Exception:  # never leak internals; log and tell the user
+            log.exception("translation_turn_failed")
+            await self.error(
+                "internal_error",
+                "Something went wrong with this turn. Please try again.",
+                retryable=True,
+                turn_id=turn_id,
+            )
+            return
+        await self.send(
+            {
+                "type": "transcript.final",
+                "turn_id": turn_id,
+                "transcript": out.transcript.model_dump(mode="json"),
+            }
+        )
+        if out.translation:
             await self.send(
                 {
-                    "type": "transcript.final",
+                    "type": "translation.final",
                     "turn_id": turn_id,
-                    "transcript": out.transcript.model_dump(mode="json"),
+                    "translation": out.translation.model_dump(mode="json"),
+                    "latency_ms": out.latency_ms,
                 }
             )
-            if out.translation:
-                await self.send(
-                    {
-                        "type": "translation.final",
-                        "turn_id": turn_id,
-                        "translation": out.translation.model_dump(mode="json"),
-                        "latency_ms": out.latency_ms,
-                    }
-                )
-            if out.audio_url and out.translation:
-                await self.send(
-                    {
-                        "type": "tts.ready",
-                        "turn_id": turn_id,
-                        "translation_id": str(out.translation.id),
-                        "audio_url": out.audio_url,
-                        "speaker_role": out.transcript.speaker_role,
-                    }
-                )
-            elif out.tts_error:
-                await self.error("tts_unavailable", out.tts_error, retryable=True, turn_id=turn_id)
+        if out.audio_url and out.translation:
+            await self.send(
+                {
+                    "type": "tts.ready",
+                    "turn_id": turn_id,
+                    "translation_id": str(out.translation.id),
+                    "audio_url": out.audio_url,
+                    "speaker_role": out.transcript.speaker_role,
+                }
+            )
+        elif out.tts_error:
+            await self.error("tts_unavailable", out.tts_error, retryable=True, turn_id=turn_id)
 
     def stop_stream(self, *, cancel: bool) -> asyncio.Task[service.StreamedTranscript | None] | None:
         """End the current turn's audio stream; with cancel, also abandon its result."""
@@ -229,14 +281,18 @@ class _Connection:
         turn: service.TurnInput,
     ) -> None:
         """Waits for the live transcript (if any), then runs the turn; falls back to recognising the audio."""
+        streamed = None
         if caption is not None:
             try:
-                turn.streamed = await caption
-            except (
-                Exception
-            ):  # a failed stream never loses the turn: the buffered audio is recognised instead
+                streamed = await caption
+            except Exception:
                 log.exception("live_captions_error")
-                turn.streamed = None
+        if turn.speaker_role == "auto" and turn.audio is not None:
+            # The live stream writes one language for the whole turn; when both people spoke in it, only
+            # recognising the pieces separately tells them apart. Captions were for display only.
+            await self.run_by_language(turn_id, turn)
+            return
+        turn.streamed = streamed
         await self.run_turn(turn_id, turn)
 
 
@@ -332,7 +388,7 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                 if language is not None and language not in get_settings().languages:
                     await conn.error("unsupported_language", f"Language '{language}' is not enabled.")
                     continue
-                conn.turn_id += 1
+                conn.turn_id = conn.new_id()
                 conn.in_turn, conn.speaker, conn.language = True, role, language
                 conn.mock_transcript = (
                     msg.get("mock_transcript") if not get_settings().is_production else None
@@ -387,7 +443,7 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                 if role not in ("doctor", "patient", "auto") or not content or len(content) > 2000:
                     await conn.error("bad_message", "Send speaker_role and 1-2000 characters of text.")
                     continue
-                conn.turn_id += 1
+                conn.turn_id = conn.new_id()
                 conn.spawn(
                     conn.run_turn(
                         conn.turn_id,

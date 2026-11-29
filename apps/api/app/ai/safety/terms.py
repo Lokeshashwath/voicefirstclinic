@@ -188,6 +188,38 @@ def numbers_in(text: str) -> Counter[str]:
     return Counter(n.rstrip("0").rstrip(".") if "." in n else n for n in _NUMBER.findall(normalized))
 
 
+# Spoken number words (English, Hindi, Kannada), 0-20 and the tens. People say "three days"/"ಮೂರು ದಿನ";
+# a note written from it says "3 days". Only used on the SOURCE side of a check, so a number still has to
+# have been said to be accepted.
+_ENGLISH_0_20 = [
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    "twenty",
+]  # fmt: skip
+_HINDI_0_10 = ["शून्य", "एक", "दो", "तीन", "चार", "पांच", "छह", "सात", "आठ", "नौ", "दस"]
+_KANNADA_0_10 = [
+    "ಸೊನ್ನೆ", "ಒಂದು", "ಎರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು", "ಆರು", "ಏಳು", "ಎಂಟು", "ಒಂಬತ್ತು", "ಹತ್ತು",
+]  # fmt: skip
+_NUMBER_WORDS: dict[str, str] = {
+    **{w: str(i) for words in (_ENGLISH_0_20, _HINDI_0_10, _KANNADA_0_10) for i, w in enumerate(words)},
+    "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80",
+    "ninety": "90", "hundred": "100",
+    "पाँच": "5", "छः": "6", "ग्यारह": "11", "बारह": "12", "पंद्रह": "15", "बीस": "20", "तीस": "30",
+    "ಹನ್ನೆರಡು": "12", "ಹದಿನೈದು": "15", "ಇಪ್ಪತ್ತು": "20", "ಮೂವತ್ತು": "30",
+}  # fmt: skip
+# Split on spaces and punctuation: Indic vowel signs are not regex "word" characters, so \w would cut words.
+_SEPARATORS = re.compile(r"[\s,.;:!?()\[\]\"'।॥-]+")
+
+
+def spoken_numbers(text: str) -> Counter[str]:
+    """Numbers in the text, written as digits or said as words ("three", "तीन", "ಮೂರು" all count as 3)."""
+    found = numbers_in(text)
+    for word in _SEPARATORS.split(text.lower()):
+        if word in _NUMBER_WORDS:
+            found[_NUMBER_WORDS[word]] += 1
+    return found
+
+
 def find_terms(text: str) -> list[ProtectedTerm]:
     normalized = normalize_digits(text)
     terms: list[ProtectedTerm] = []

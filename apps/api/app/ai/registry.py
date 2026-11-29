@@ -46,6 +46,7 @@ def _load_builtin_adapters() -> None:
     # Importing registers them. Real vendor adapters are added here as they are implemented.
     import app.ai.adapters.anthropic
     import app.ai.adapters.mock
+    import app.ai.adapters.openai
     import app.ai.adapters.sarvam  # noqa: F401
 
 

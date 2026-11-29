@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ear, Mic, MicOff, Pause, Play, Send, Square, Volume2, VolumeX } from "lucide-react";
+import { Ear, Keyboard, Mic, MicOff, Pause, Play, Send, Square, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { LanguageOptions } from "@/components/language-options";
 import { ErrorState } from "@/components/page-header";
@@ -11,12 +11,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { listMicrophones, MicCapture } from "@/lib/audio/mic-capture";
 import { useT } from "@/i18n";
 import { VoiceActivityDetector } from "@/lib/audio/vad";
+import { isTyping, useShortcuts } from "@/lib/use-shortcuts";
 import { cn } from "@/lib/utils";
 import { type ServerMessage, type SpeakerRole, type TurnSpeaker, TranslationSocket } from "@/lib/ws/translation-socket";
 
@@ -141,6 +143,13 @@ export function Conversation({
   useEffect(() => {
     liveCaptionsRef.current = liveCaptions;
   }, [liveCaptions]);
+
+  // Saved turns in the order they were spoken (a hands-free turn split by speaker adds its later pieces after
+  // the fact); turns still being recorded or processed stay at the end, in arrival order.
+  const ordered = useMemo(
+    () => [...turns].sort((a, b) => (a.transcript?.sequence ?? Infinity) - (b.transcript?.sequence ?? Infinity)),
+    [turns],
+  );
 
   const upsert = useCallback((key: string, patch: Partial<TurnView> & { speaker?: TurnSpeaker }) => {
     setTurns((prev) => {
@@ -335,18 +344,6 @@ export function Conversation({
 
   // Leaving the conditions (languages changed, paused, ended, disconnected) switches hands-free off.
 
-  // Keyboard: D = doctor, P = patient (toggle), unless typing in a field.
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const el = e.target as HTMLElement | null;
-      if (el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
-      if (e.key === "d" || e.key === "D") toggle("doctor");
-      if (e.key === "p" || e.key === "P") toggle("patient");
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
-
   async function updateLanguages(body: Schemas["SessionUpdate"]) {
     try {
       const s = await unwrap(api.PATCH("/api/v1/translation/sessions/{session_id}", {
@@ -372,6 +369,47 @@ export function Conversation({
   const ended = status === "ended";
   const paused = status === "paused";
   const canSpeak = connected && !ended && !paused;
+
+  // Keyboard: the doctor runs the conversation without the mouse (shown on the buttons; ? lists them).
+  // In a consultation the page owns pause and finish (K, Shift+E). Consent stays a deliberate click.
+  const [showKeys, setShowKeys] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  useShortcuts({
+    // Arrows follow the layout: patient button on the left, doctor on the right
+    ArrowRight: () => toggle("doctor"),
+    ArrowLeft: () => toggle("patient"),
+    l: () => {
+      if (handsFreeAvailable && canSpeak) setHandsFree(!handsFreeOn);
+    },
+    m: () => setSpeak((v) => !v),
+    s: () => stopAudio(),
+    r: () => {
+      const last = [...ordered].reverse().find((x) => x.audioUrl);
+      if (last?.audioUrl) playAudio(last.audioUrl);
+    },
+    t: () => document.getElementById("typed-text")?.focus(),
+    "?": () => setShowKeys((v) => !v),
+    ...(!embedded && !ended
+      ? {
+          k: () => void setSessionStatus(paused ? "resume" : "pause"),
+          "shift+e": () => setConfirmEnd(true),
+        }
+      : {}),
+    ...(confirmEnd
+      ? {
+          Enter: () => {
+            setConfirmEnd(false);
+            void setSessionStatus("end");
+          },
+        }
+      : {}),
+    Escape: (e) => {
+      if (isTyping(e.target)) (e.target as HTMLElement).blur();
+      else if (confirmEnd) setConfirmEnd(false);
+      else if (showKeys) setShowKeys(false);
+      else return false; // nothing here: let the consultation page close its own prompt
+    },
+  });
 
   return (
     <div className="grid gap-3">
@@ -411,24 +449,32 @@ export function Conversation({
             <RecordingIndicator active={active !== null} paused={paused} elapsed={elapsed} level={level} />
             {handsFreeAvailable && !ended ? (
               <Button variant={handsFreeOn ? "default" : "outline"} size="sm" aria-pressed={handsFreeOn}
-                disabled={!canSpeak} onClick={() => setHandsFree(!handsFreeOn)} title={t("liveHint")}>
-                <Ear aria-hidden="true" /> {handsFreeOn ? t("handsFreeOn") : t("handsFree")}
+                disabled={!canSpeak} onClick={() => setHandsFree(!handsFreeOn)} title={t("liveHint")}
+                aria-keyshortcuts="L">
+                <Ear aria-hidden="true" /> {handsFreeOn ? t("handsFreeOn") : t("handsFree")}<Kbd>L</Kbd>
               </Button>
             ) : null}
-            <Button variant="outline" size="sm" onClick={() => setSpeak((v) => !v)} aria-pressed={speak}>
+            <Button variant="outline" size="sm" onClick={() => setSpeak((v) => !v)} aria-pressed={speak}
+              aria-keyshortcuts="M">
               {speak ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-              {speak ? t("speakingAloud") : t("muted")}
+              {speak ? t("speakingAloud") : t("muted")}<Kbd>M</Kbd>
             </Button>
             {!ended && !embedded ? (
               <>
-                <Button variant="outline" size="sm" onClick={() => void setSessionStatus(paused ? "resume" : "pause")}>
+                <Button variant="outline" size="sm" onClick={() => void setSessionStatus(paused ? "resume" : "pause")}
+                  aria-keyshortcuts="K">
                   {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />} {paused ? t("resume") : t("pause")}
+                  <Kbd>K</Kbd>
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => void setSessionStatus("end")}>
-                  <Square aria-hidden="true" /> {t("end")}
+                <Button variant="outline" size="sm" onClick={() => setConfirmEnd(true)} aria-keyshortcuts="Shift+E">
+                  <Square aria-hidden="true" /> {t("end")}<Kbd>⇧E</Kbd>
                 </Button>
               </>
             ) : null}
+            <Button variant="ghost" size="sm" onClick={() => setShowKeys((v) => !v)} aria-pressed={showKeys}
+              aria-keyshortcuts="?" aria-label="Keyboard shortcuts">
+              <Keyboard aria-hidden="true" /><Kbd>?</Kbd>
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -436,6 +482,21 @@ export function Conversation({
       {notice ? <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert> : null}
       {audioError ? <Alert><AlertDescription>{audioError}</AlertDescription></Alert> : null}
       {info ? <Alert><AlertDescription>{info}</AlertDescription></Alert> : null}
+      {confirmEnd ? (
+        <Alert role="alertdialog" aria-label="End the conversation?">
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            End this conversation? It cannot be continued afterwards.
+            <Button size="sm" variant="destructive" autoFocus
+              onClick={() => { setConfirmEnd(false); void setSessionStatus("end"); }}>
+              End<Kbd className="border-destructive-foreground/40 bg-transparent text-inherit">Enter</Kbd>
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setConfirmEnd(false)}>
+              Keep going<Kbd>Esc</Kbd>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {showKeys ? <ShortcutList embedded={embedded} /> : null}
 
       {/* Conversation */}
       <section aria-label="Conversation" aria-live="polite" className="min-h-64 rounded-xl border bg-muted/50 p-3">
@@ -447,7 +508,7 @@ export function Conversation({
           </p>
         ) : (
           <ol ref={listRef} className="grid gap-3">
-            {turns.map((t) => (
+            {ordered.map((t) => (
               <TurnBubble key={t.key} turn={t} onReplay={playAudio}
                 highlighted={!!t.transcript && highlightIds.includes(t.transcript.id)}
                 onCorrected={(translation) => setTurns((prev) => prev.map((x) =>
@@ -474,8 +535,10 @@ export function Conversation({
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <SpeakerButton role="patient" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="P" />
-              <SpeakerButton role="doctor" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="D" />
+              <SpeakerButton role="patient" active={active} disabled={!canSpeak} onToggle={toggle}
+                shortcut="←" ariaKey="ArrowLeft" />
+              <SpeakerButton role="doctor" active={active} disabled={!canSpeak} onToggle={toggle}
+                shortcut="→" ariaKey="ArrowRight" />
             </div>
           )}
           {/* Typed fallback */}
@@ -505,9 +568,50 @@ export function Conversation({
   );
 }
 
-function SpeakerButton({ role, active, disabled, onToggle, shortcut }: {
+const SHORTCUTS: [keys: string[], action: string][] = [
+  [["←"], "Patient speaking: start, then stop & translate"],
+  [["→"], "Doctor speaking: start, then stop & translate"],
+  [["L"], "Live on/off: listens continuously, speaker from the language"],
+  [["M"], "Read translations aloud on/off"],
+  [["S"], "Stop the voice that is playing"],
+  [["R"], "Replay the last translation"],
+  [["T"], "Type a message (Enter sends, Esc leaves the box)"],
+];
+
+/** The conversation's keyboard shortcuts (toggled with ?). In a consultation the page adds pause and finish. */
+function ShortcutList({ embedded }: { embedded: boolean }) {
+  const rows: [string[], string][] = [
+    ...SHORTCUTS,
+    [["K"], embedded ? "Pause / resume the consultation" : "Pause / resume"],
+    [["⇧", "E"], embedded ? "Finish & draft records (then Enter to confirm)" : "End the conversation (then Enter to confirm)"],
+    [["?"], "Show or hide this list"],
+  ];
+  return (
+    <Card size="sm">
+      <CardContent>
+        <p className="mb-2 text-sm font-medium">Keyboard shortcuts</p>
+        <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+          {rows.map(([keys, action]) => (
+            <div key={action} className="flex items-center gap-2">
+              <dt className="flex min-w-12 shrink-0">{keys.map((k) => <Kbd key={k} aria-hidden={false} className="ml-0 mr-1">{k}</Kbd>)}</dt>
+              <dd className="text-muted-foreground">{action}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Keys do nothing while you type in a box. The patient&apos;s consent is always recorded with a click.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SpeakerButton({ role, active, disabled, onToggle, shortcut, ariaKey }: {
   role: SpeakerRole; active: TurnSpeaker | null; disabled: boolean; onToggle: (r: SpeakerRole) => void;
+  /** Shown in the label, e.g. "←". */
   shortcut: string;
+  /** The key's name for assistive technology, e.g. "ArrowLeft". */
+  ariaKey: string;
 }) {
   const t = useT("translator");
   const recording = active === role;
@@ -518,7 +622,7 @@ function SpeakerButton({ role, active, disabled, onToggle, shortcut }: {
       className={cn("h-20 text-base", recording && "ring-2 ring-recording")}
       disabled={disabled || (active !== null && !recording)}
       aria-pressed={recording}
-      aria-keyshortcuts={shortcut}
+      aria-keyshortcuts={ariaKey}
       onClick={() => onToggle(role)}
     >
       {recording ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}

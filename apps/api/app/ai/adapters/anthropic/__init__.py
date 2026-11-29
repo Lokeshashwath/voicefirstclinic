@@ -8,10 +8,11 @@ A `refusal` stop reason is surfaced as a non-retryable ProviderError, never an e
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
-from functools import lru_cache
+import weakref
 from typing import Any, TypeVar
 
 import anthropic
@@ -51,9 +52,20 @@ TIMEOUT_SECONDS = 180.0
 client_override: anthropic.AsyncAnthropic | None = None
 
 
-@lru_cache
+# One client per event loop: its connection pool belongs to the loop that opened it, and a Celery worker runs
+# every job in a new loop (a cached client fails the second job with "Event loop is closed").
+_clients: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, anthropic.AsyncAnthropic] = (
+    weakref.WeakKeyDictionary()
+)
+
+
 def _default_client() -> anthropic.AsyncAnthropic:
-    return anthropic.AsyncAnthropic(timeout=TIMEOUT_SECONDS, max_retries=2)
+    loop = asyncio.get_running_loop()
+    client = _clients.get(loop)
+    if client is None:
+        client = anthropic.AsyncAnthropic(timeout=TIMEOUT_SECONDS, max_retries=2)
+        _clients[loop] = client
+    return client
 
 
 def _client() -> anthropic.AsyncAnthropic:
