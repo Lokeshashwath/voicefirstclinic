@@ -55,7 +55,14 @@ test("Kannada patient and English doctor converse through the live translator", 
   await expect(page.getByRole("status").filter({ hasText: "PAUSED" })).toBeVisible();
   await expect(patientButton).toBeDisabled();
   await page.getByRole("button", { name: "Resume" }).click();
+  // Ending cannot be undone, so it asks first: Esc keeps going, the prompt's End (or Enter) ends
   await page.getByRole("button", { name: "End" }).click();
+  const confirmEnd = page.getByRole("alertdialog", { name: "End the conversation?" });
+  await expect(confirmEnd).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirmEnd).toBeHidden();
+  await page.keyboard.press("Shift+E"); // the keyboard shortcut opens the same prompt
+  await confirmEnd.getByRole("button", { name: "End" }).click();
   await expect(page.getByText("This session has ended.")).toBeVisible();
 
   // History survives a reload and lists the conversation
