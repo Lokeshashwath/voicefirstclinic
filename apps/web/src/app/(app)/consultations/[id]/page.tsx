@@ -95,20 +95,32 @@ function Capture({ c, highlightIds }: { c: Consultation; highlightIds: string[] 
   );
 }
 
-function ConsultationPrescription({ consultationId, patientId }: { consultationId: string; patientId: string }) {
+function ConsultationPrescription({ consultationId, patientId, finished }: {
+  consultationId: string; patientId: string; finished: boolean;
+}) {
   const qc = useQueryClient();
   const list = useQuery({
     queryKey: ["prescriptions", { consultationId }],
     queryFn: () => unwrap(api.GET("/api/v1/prescriptions", { params: { query: { consultation_id: consultationId } } })),
+    // After finishing, the AI drafts the prescription in the background: look for it for about half a minute
+    refetchInterval: (query) =>
+      finished && (query.state.data?.length ?? 0) === 0 && query.state.dataUpdateCount < 10 ? 3000 : false,
   });
   if (list.isPending) return <Skeleton className="h-40" />;
   if (list.isError) return <ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} />;
   const current = list.data.find((rx) => rx.status === "draft") ?? list.data.find((rx) => rx.status === "approved");
   if (!current) {
+    const waiting = finished && (qc.getQueryState(["prescriptions", { consultationId }])?.dataUpdateCount ?? 0) < 10;
     return (
       <Card size="sm">
         <CardContent className="grid gap-2 text-sm">
-          <p>No prescription for this consultation yet.</p>
+          <p>
+            {waiting
+              ? "Drafting a prescription from what the doctor said…"
+              : finished
+                ? "No medicine was named in the conversation, so nothing was drafted. Write one if needed."
+                : "No prescription yet. When you finish, one is drafted from the medicines the doctor names."}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <NewPrescriptionButton patientId={patientId} consultationId={consultationId}
               onCreated={() => void qc.invalidateQueries({ queryKey: ["prescriptions", { consultationId }] })} />
@@ -117,7 +129,19 @@ function ConsultationPrescription({ consultationId, patientId }: { consultationI
       </Card>
     );
   }
-  return <RxEditor key={current.id} rxId={current.id} />;
+  return (
+    <div className="grid gap-2">
+      {current.status === "draft" && current.ai_meta ? (
+        <Alert>
+          <AlertDescription>
+            AI draft from the doctor&apos;s words in the conversation. Check every medicine, answer the questions, then
+            approve. Nothing is saved as a prescription until you approve it.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <RxEditor key={current.id} rxId={current.id} />
+    </div>
+  );
 }
 
 export default function ConsultationWorkspace() {
@@ -144,7 +168,7 @@ export default function ConsultationWorkspace() {
   });
   const stop = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/consultations/{consultation_id}/stop", {
-      params: { path: { consultation_id: id } }, body: { generate_note: true } })),
+      params: { path: { consultation_id: id } }, body: { generate_note: true, draft_prescription: true } })),
     onSuccess: (r) => refresh(r.consultation),
   });
   const generate = useMutation({
@@ -183,7 +207,7 @@ export default function ConsultationWorkspace() {
           </CardHeader>
           <CardContent>
             <Button size="lg" onClick={() => transition.mutate("start")} disabled={transition.isPending || !can("consultation:conduct")}>
-              <Play aria-hidden="true" /> Start consultation
+              <Play aria-hidden="true" /> Start conversation
             </Button>
           </CardContent>
         </Card>
@@ -203,7 +227,7 @@ export default function ConsultationWorkspace() {
                     </Button>
                   )}
                   <Button onClick={() => stop.mutate()} disabled={stop.isPending}>
-                    <Square aria-hidden="true" /> {stop.isPending ? "Stopping…" : "Stop & draft note"}
+                    <Square aria-hidden="true" /> {stop.isPending ? "Finishing…" : "Finish & draft records"}
                   </Button>
                 </CardContent>
               </Card>
@@ -237,7 +261,8 @@ export default function ConsultationWorkspace() {
               </TabsContent>
               <TabsContent value="history"><HistoryPanel patientId={c.patient_id} /></TabsContent>
               <TabsContent value="prescription">
-                <ConsultationPrescription consultationId={c.id} patientId={c.patient_id} />
+                <ConsultationPrescription consultationId={c.id} patientId={c.patient_id}
+                  finished={c.status === "completed"} />
               </TabsContent>
             </Tabs>
           </aside>

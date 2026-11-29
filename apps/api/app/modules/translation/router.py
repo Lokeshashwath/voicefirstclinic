@@ -123,20 +123,43 @@ async def create_session(
 
 
 @router.get("/sessions", response_model=list[SessionOut])
-async def list_sessions(user: Translator, session: TenantSession, limit: int = 50) -> list[SessionOut]:
+async def list_sessions(
+    user: Translator,
+    session: TenantSession,
+    request: Request,
+    limit: int = 50,
+    patient_id: uuid.UUID | None = None,
+) -> list[SessionOut]:
+    """Your own recent conversations; with ``patient_id``, every conversation in this patient's record (any
+    clinician of the organization, consultations excluded: they have their own list)."""
+    stmt = service.SessionRepository(session, user.org_id).query()
+    if patient_id is None:
+        stmt = stmt.where(TranslationSession.created_by == user.id)
+    else:
+        stmt = stmt.where(
+            TranslationSession.patient_id == patient_id, TranslationSession.consultation_id.is_(None)
+        )
     rows = (
         (
             await session.execute(
-                service.SessionRepository(session, user.org_id)
-                .query()
-                .where(TranslationSession.created_by == user.id)
-                .order_by(TranslationSession.started_at.desc())
-                .limit(min(max(limit, 1), 100))
+                stmt.order_by(TranslationSession.started_at.desc()).limit(min(max(limit, 1), 100))
             )
         )
         .scalars()
         .all()
     )
+    if patient_id is not None:
+        await audit(
+            session,
+            request=request,
+            action="patient.conversations.read",
+            organization_id=user.org_id,
+            actor_user_id=user.id,
+            resource_type="patient",
+            resource_id=patient_id,
+            patient_id=patient_id,
+            metadata={"count": len(rows)},
+        )
     return [SessionOut.model_validate(r) for r in rows]
 
 

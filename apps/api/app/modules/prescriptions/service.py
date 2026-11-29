@@ -6,6 +6,7 @@ verifies every item, acknowledges every hard warning and signs; the database enf
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import date, timedelta
 from typing import Any
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import service as ai
 from app.ai.interfaces import ASRHints, AudioInput, Capability, LLMInputs
+from app.ai.safety.terms import find_terms
 from app.ai.service import AICallContext
 from app.core.db import utcnow
 from app.core.errors import AppError, Conflict, NotFound
@@ -40,6 +42,7 @@ from app.modules.prescriptions.schemas import (
     RxUpdate,
 )
 from app.modules.prescriptions.validation import active_allergies, validate_item
+from app.modules.translation.models import Transcript
 from app.modules.users.models import Doctor, User
 from app.pdf.render import RxLineView, RxView, render_prescription
 from app.storage.objects import get_decrypted
@@ -624,3 +627,79 @@ async def get_template(
         if t.id == template_id:
             return t
     raise NotFound("Template not found")
+
+
+_SENTENCE = re.compile(r"(?<=[.?!।])\s+|\n+")
+
+
+def order_sentences(text: str) -> str:
+    """The sentences of a doctor's turn that read like a medication order: they name a known medicine or a
+    strength/dose, or give a frequency. Questions and advice ("How many days?", "Drink water") are left out,
+    so conversation is never parsed as if it were a dictation."""
+    keep = []
+    for sentence in (part.strip() for part in _SENTENCE.split(text)):
+        if not sentence:
+            continue
+        kinds = {term.kind for term in find_terms(sentence)}
+        if kinds & {"drug", "dose"} or parsing.find_frequencies(sentence):
+            keep.append(sentence)
+    return " ".join(keep)
+
+
+async def draft_from_consultation(
+    session: AsyncSession, c: Consultation, user_id: uuid.UUID
+) -> Prescription | None:
+    """A prescription draft from what the doctor said during the consultation (their own turns only: what the
+    patient says about medicines they already take is history, not an order).
+
+    The doctor's words go through the same parser as a dictation, so every rule holds: fields not grounded in
+    what was said are dropped, and anything ambiguous becomes a clarification. Returns None when there is
+    nothing to draft (no doctor turns, a draft already exists, or no medicine was named); the caller then
+    discards the transaction so no empty prescription is left behind.
+    """
+    if c.translation_session_id is None:
+        return None
+    existing = (
+        await session.execute(
+            select(Prescription.id).where(
+                Prescription.organization_id == c.organization_id,
+                Prescription.consultation_id == c.id,
+                Prescription.status == "draft",
+            )
+        )
+    ).first()
+    if existing:
+        return None
+    turns = (
+        (
+            await session.execute(
+                select(Transcript)
+                .where(
+                    Transcript.organization_id == c.organization_id,
+                    Transcript.translation_session_id == c.translation_session_id,
+                    Transcript.speaker_role == "doctor",
+                )
+                .order_by(Transcript.sequence)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not turns:
+        return None
+    text = "\n".join(order_sentences(t.corrected_text or t.text) for t in turns).strip()
+    if not text:
+        return None  # the doctor named no medicine, dose or frequency
+    confidences = [t.asr_confidence for t in turns if t.asr_confidence is not None]
+    voice = [t for t in turns if t.input_mode == "voice"]
+    asr_meta = {
+        "provider": voice[0].provider if voice else None,
+        "model": voice[0].model if voice else None,
+        "is_mock": any(t.is_mock for t in turns),
+        "confidence": min(confidences) if confidences else None,
+    }
+    rx = await create(session, c.organization_id, user_id, c.patient_id, c.id, c.encounter_id)
+    rx = await add_dictation(
+        session, rx, user_id, text, c.doctor_language, "voice" if voice else "text", asr_meta
+    )
+    return rx if content_of(rx).items else None

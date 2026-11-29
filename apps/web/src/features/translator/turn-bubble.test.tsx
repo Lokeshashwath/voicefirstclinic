@@ -47,6 +47,20 @@ describe("TurnBubble", () => {
     expect(screen.getByText("ಪ್ಯಾರಸಿಟಮಾಲ್ 65 mg ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ")).toBeInTheDocument();
   });
 
+  it("shows the live caption while the person is still speaking, then the final transcript", () => {
+    const { rerender } = renderTurn({
+      speaker: "auto", status: "recording", transcript: undefined, translation: undefined,
+      partial: "ನನಗೆ ಮೂರು", partialLanguage: "kn",
+    });
+    expect(screen.getByTestId("live-caption")).toHaveTextContent("ನನಗೆ ಮೂರು");
+    expect(screen.getByTestId("live-caption")).toHaveAttribute("lang", "kn");
+    expect(screen.getByText("Listening…")).toBeInTheDocument();
+    const done: TurnView = { key: "k", speaker: "doctor", status: "done", transcript, translation, partial: "ನನಗೆ ಮೂರು" };
+    rerender(<ul><TurnBubble turn={done} onReplay={vi.fn()} onCorrected={vi.fn()} /></ul>);
+    expect(screen.queryByTestId("live-caption")).not.toBeInTheDocument();
+    expect(screen.getByTestId("original-text")).toBeInTheDocument();
+  });
+
   it("renders processing and error states", () => {
     const { unmount } = renderTurn({ status: "processing", transcript: undefined, translation: undefined });
     expect(screen.getByText("Translating…")).toBeInTheDocument();

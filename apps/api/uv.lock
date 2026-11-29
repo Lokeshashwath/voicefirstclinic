@@ -488,6 +488,7 @@ dependencies = [
     { name = "tzdata" },
     { name = "uharfbuzz" },
     { name = "uvicorn", extra = ["standard"] },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -529,6 +530,7 @@ requires-dist = [
     { name = "tzdata", specifier = ">=2026.6" },
     { name = "uharfbuzz", specifier = ">=0.40" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
+    { name = "websockets", specifier = ">=17.4" },
 ]
 
 [package.metadata.requires-dev]

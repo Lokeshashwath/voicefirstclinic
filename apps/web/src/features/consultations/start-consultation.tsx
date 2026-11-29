@@ -28,22 +28,27 @@ export function StartConsultationButton({ patientId, patientLanguage }: { patien
   const [doctorLanguage, setDoctorLanguage] = useState<LanguageCode>("en");
   const [patientLang, setPatientLang] = useState<LanguageCode>(isLanguageCode(patientLanguage) ? patientLanguage : "en");
   const [reason, setReason] = useState("");
+  const [autoDetect, setAutoDetect] = useState(true);
   const create = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/consultations", {
-      body: { patient_id: patientId, doctor_language: doctorLanguage, patient_language: patientLang, reason: reason || null },
+      body: {
+        patient_id: patientId, doctor_language: doctorLanguage, patient_language: patientLang,
+        auto_detect: autoDetect, reason: reason || null,
+      },
     })),
     onSuccess: (c) => router.push(`/consultations/${c.id}`),
   });
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}><Stethoscope aria-hidden="true" /> Start consultation</Button>
+      <Button onClick={() => setOpen(true)}><Stethoscope aria-hidden="true" /> Start conversation</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Start a consultation</DialogTitle>
+            <DialogTitle>Start a conversation</DialogTitle>
             <DialogDescription>
-              If the languages differ, the conversation is translated live. The clinical note is drafted when you stop.
+              Saved in this patient&apos;s record. If the languages differ, it is translated live. When you finish, the
+              AI drafts the clinical note and a prescription for you to check and approve.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -57,6 +62,10 @@ export function StartConsultationButton({ patientId, patientLanguage }: { patien
                 <LanguageOptions />
               </NativeSelect>
             </Field>
+            <label className="flex items-start gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" className="mt-1" checked={autoDetect} onChange={(e) => setAutoDetect(e.target.checked)} />
+              Detect the patient&apos;s language automatically (they may switch language)
+            </label>
             <Field id="c-reason" label="Reason for visit" hint="Optional" className="sm:col-span-2">
               <Input id="c-reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
             </Field>

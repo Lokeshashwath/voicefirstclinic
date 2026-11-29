@@ -17,8 +17,12 @@ export type ServerMessage =
       auto_detect: boolean;
       consent_missing: string[];
       is_mock: boolean;
+      /** Streaming speech recognition is offered: text appears while the person speaks. */
+      live_captions?: boolean;
     }
-  | { type: "turn.started"; turn_id: number; speaker_role: TurnSpeaker }
+  | { type: "turn.started"; turn_id: number; speaker_role: TurnSpeaker; streaming?: boolean }
+  | { type: "transcript.partial"; turn_id: number; text: string; language: string | null }
+  | { type: "live.unavailable"; message: string }
   | { type: "turn.processing"; turn_id: number }
   | { type: "transcript.final"; turn_id: number; transcript: Transcript }
   | { type: "translation.final"; turn_id: number; translation: Translation; latency_ms: Record<string, number> }
@@ -28,10 +32,10 @@ export type ServerMessage =
   | { type: "pong" };
 
 export type ClientMessage =
-  | { type: "turn.start"; speaker_role: TurnSpeaker; language?: string | null }
+  | { type: "turn.start"; speaker_role: TurnSpeaker; language?: string | null; stream?: boolean }
   | { type: "turn.end" }
   | { type: "turn.cancel" }
-  | { type: "text"; speaker_role: SpeakerRole; text: string }
+  | { type: "text"; speaker_role: TurnSpeaker; text: string }
   | { type: "session.pause" }
   | { type: "session.resume" }
   | { type: "ping" };

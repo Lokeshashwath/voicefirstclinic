@@ -1,5 +1,8 @@
 {
-  "_meta": { "reviewed": true, "note": "Source language." },
+  "_meta": {
+    "reviewed": true,
+    "note": "Source language."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "patients": "Patients",
@@ -41,19 +44,22 @@
     "stopAndTranslate": "Stop & translate ({shortcut})",
     "paused": "PAUSED",
     "rec": "REC {time}",
-    "handsFree": "Hands-free",
-    "handsFreeOn": "Hands-free on",
+    "handsFree": "Live",
+    "handsFreeOn": "Live on",
     "hearing": "Hearing speech…",
     "playingHeld": "Playing the translation: listening is held",
     "listening": "Microphone on: listening for the next speaker",
     "speakerFromLanguage": "The speaker is detected from the language ({doctor} doctor, {patient} patient)",
+    "autoDetect": "auto-detect",
+    "byLanguage": "Auto (by language)",
     "typePlaceholder": "Or type a message to translate",
     "translate": "Translate",
     "speakingAloud": "Speaking aloud",
     "muted": "Muted",
     "pause": "Pause",
     "resume": "Resume",
-    "end": "End"
+    "end": "End",
+    "liveHint": "Live: captions while speaking, translated at each pause"
   },
   "settings": {
     "uiLanguage": "Screen language",

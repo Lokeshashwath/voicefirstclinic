@@ -20,6 +20,9 @@ export interface TurnView {
   translation?: Translation;
   audioUrl?: string | null;
   error?: string;
+  /** Live caption: the text recognised so far, while the person is still speaking. */
+  partial?: string;
+  partialLanguage?: string | null;
 }
 
 const BAND_STYLE: Record<string, { label: string; dot: string }> = {
@@ -99,7 +102,8 @@ export function TurnBubble({
               speaker from language
             </Badge>
           ) : null}
-          {t ? <span>{shortLanguage(t.language)}{t.input_mode === "text" ? " · typed" : ""}</span> : null}
+          {t ? <span>{shortLanguage(t.language)}{t.input_mode === "text" ? " · typed" : ""}</span>
+            : turn.partialLanguage ? <span>{shortLanguage(turn.partialLanguage)}</span> : null}
           {t?.is_mock || tr?.is_mock ? <Badge variant="outline">mock</Badge> : null}
           {turn.status === "processing" || turn.status === "recording" ? (
             <span className="inline-flex items-center gap-1">
@@ -116,6 +120,12 @@ export function TurnBubble({
         {t ? (
           <p className="text-sm" lang={t.language} dir={textDir(t.language)} data-testid="original-text">
             {t.corrected_text ?? t.text}
+          </p>
+        ) : turn.partial && turn.status !== "error" ? (
+          <p className="text-sm text-muted-foreground" lang={turn.partialLanguage ?? undefined}
+            dir={turn.partialLanguage ? textDir(turn.partialLanguage) : undefined} data-testid="live-caption">
+            {turn.partial}
+            <span className="ml-2 text-xs italic">(live caption, may change)</span>
           </p>
         ) : null}
 

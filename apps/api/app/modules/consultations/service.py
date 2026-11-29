@@ -80,8 +80,8 @@ async def create(
         mode="translate" if translate else "transcribe",
         title="Consultation",
         doctor_language=data.doctor_language,
-        patient_language=data.patient_language,
-        auto_detect=False,
+        patient_language=None if data.auto_detect and translate else data.patient_language,
+        auto_detect=data.auto_detect and translate,
         status="paused",  # capture is locked until consent + start
         started_at=utcnow(),
     )

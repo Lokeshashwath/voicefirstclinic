@@ -170,3 +170,88 @@ def test_a_ticket_opens_only_its_own_session(client: TestClient) -> None:
     ):
         pass
     assert exc.value.code == 4401
+
+
+def _collect_until(ws: Any, kind: str, limit: int = 40) -> list[dict[str, Any]]:
+    seen: list[dict[str, Any]] = []
+    for _ in range(limit):
+        msg: dict[str, Any] = ws.receive_json()
+        assert msg["type"] != "error", msg
+        seen.append(msg)
+        if msg["type"] == kind:
+            return seen
+    raise AssertionError(f"no {kind} message")
+
+
+def test_live_captions_stream_while_speaking(client: TestClient) -> None:
+    """Hands-free + live captions: partial text while speaking, then the turn is translated without a second
+    recognition pass; the speaker still comes from the detected language."""
+    headers = _login(client)
+    sid = _ready_session(client, headers)  # patient language on auto-detect
+    with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
+        assert ws.receive_json()["live_captions"] is True
+        ws.send_json({"type": "turn.start", "speaker_role": "auto", "stream": True,
+                      "mock_transcript": "ನನಗೆ ಮೂರು ದಿನಗಳಿಂದ ಜ್ವರ ಇದೆ"})  # fmt: skip
+        started = ws.receive_json()
+        assert started["type"] == "turn.started" and started["streaming"] is True
+        pcm = ONE_SECOND_PCM + ONE_SECOND_PCM[:16000]  # 1.5 s
+        for i in range(0, len(pcm), 1280):
+            ws.send_bytes(pcm[i : i + 1280])
+        first = _until(ws, "transcript.partial")  # arrives before the turn ends
+        assert first["text"] == "ನನಗೆ" and first["turn_id"] == started["turn_id"]
+        ws.send_json({"type": "turn.end"})
+
+        seen = _collect_until(ws, "translation.final")
+        transcript = next(m for m in seen if m["type"] == "transcript.final")["transcript"]
+        assert transcript["text"] == "ನನಗೆ ಮೂರು ದಿನಗಳಿಂದ ಜ್ವರ ಇದೆ" and transcript["language"] == "kn"
+        assert transcript["speaker_role"] == "patient" and transcript["speaker_attribution"] == "language"
+        assert transcript["input_mode"] == "voice" and transcript["duration_ms"] == 1500
+        partials = [m["text"] for m in [first, *seen] if m["type"] == "transcript.partial"]
+        assert partials == sorted(partials, key=len)  # captions only grow
+
+
+def test_live_captions_fall_back_when_streaming_is_refused(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The provider refuses to stream (e.g. account not enabled): the client is told once, and the turn is still
+    translated from the buffered audio; nothing said is lost."""
+    from app.ai.adapters.mock import MockASR
+    from app.ai.interfaces import ProviderError
+
+    async def refuse(self: Any, frames: Any, language: Any, hints: Any) -> Any:
+        raise ProviderError("unsupported", "streaming not enabled", provider="mock")
+        yield  # pragma: no cover - makes this an async generator
+
+    monkeypatch.setattr(MockASR, "stream", refuse)
+    headers = _login(client)
+    sid = _ready_session(client, headers, patient_language="kn")
+    with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
+        ws.receive_json()
+        ws.send_json(
+            {"type": "turn.start", "speaker_role": "patient", "stream": True, "mock_transcript": "ನನಗೆ ಜ್ವರ ಇದೆ"}
+        )
+        assert ws.receive_json()["type"] == "turn.started"
+        for i in range(0, len(ONE_SECOND_PCM), 1280):
+            ws.send_bytes(ONE_SECOND_PCM[i : i + 1280])
+        ws.send_json({"type": "turn.end"})
+        seen = _collect_until(ws, "translation.final")
+        assert any(m["type"] == "live.unavailable" for m in seen)
+        translation = seen[-1]["translation"]
+        assert translation["translated_text"] == "I have a fever"
+
+
+def test_button_turns_stream_in_the_selected_sides_language(client: TestClient) -> None:
+    """A speaker button names the side, so recognition uses that side's language, as without live captions."""
+    headers = _login(client)
+    sid = _ready_session(client, headers, patient_language="kn")
+    with client.websocket_connect(_ticket_url(client, headers, sid)) as ws:
+        ws.receive_json()
+        ws.send_json({"type": "turn.start", "speaker_role": "patient", "stream": True})
+        assert ws.receive_json()["streaming"] is True
+        for i in range(0, len(ONE_SECOND_PCM), 1280):
+            ws.send_bytes(ONE_SECOND_PCM[i : i + 1280])
+        ws.send_json({"type": "turn.end"})
+        transcript = next(
+            m for m in _collect_until(ws, "translation.final") if m["type"] == "transcript.final"
+        )["transcript"]
+        assert transcript["text"].startswith("[MOCK ASR kn]") and transcript["language"] == "kn"

@@ -75,6 +75,10 @@ class SarvamSettings(BaseSettings):
     base_url: str = "https://api.sarvam.ai"
     timeout_s: float = 30.0
     stt_model: str = "saaras:v4"
+    # Live captions: the realtime speech-to-text WebSocket (beta; the account must be enabled by Sarvam).
+    # fast | balanced (Sarvam's default). "simulated" sends no partial results, so it is not offered here.
+    stt_stream_type: str = "balanced"
+    stt_realtime_timeout_s: float = 90.0  # a turn is at most 60 s of audio; this bounds a stalled session
     mt_model: str = "mayura:v1"
     # formal | modern-colloquial | classic-colloquial | code-mixed (mayura:v1).
     # Formal is the safest clinical default.

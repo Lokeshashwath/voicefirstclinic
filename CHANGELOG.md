@@ -15,6 +15,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Hands-free translation: browser voice activity detection opens and closes turns. The server infers the speaker
   from the detected language, refuses unclear turns, and records `speaker_attribution` (ADR-0018). Detection is
   held while the app plays a translation.
+- Translator auto-detect by default: a new conversation starts with the patient's language on Auto-detect, hands-free
+  works with it (doctor's language → doctor, any other clearly detected language → patient), and typed messages
+  default to "Auto (by language)".
+- Live voice translation (ADR-0019): the hands-free button is now "Live". Speech is streamed to Sarvam's realtime
+  speech-to-text while the person speaks, so captions appear as they talk, and each sentence is translated and
+  spoken as soon as they pause. Silence is never sent. If streaming is refused or fails, the buffered audio is
+  recognised the normal way, so no turn is lost. New `ai.stream()` (metered); the mock streams too.
+- "Start conversation" on every patient page (ADR-0020): the conversation is saved in the patient's record (a
+  consultation, patient language detected per turn). "Finish & draft records" drafts the clinical note
+  (symptoms, history) and a prescription from the doctor's spoken orders; both stay drafts until the doctor
+  checks and approves them. Translator conversations can also be listed per patient (`?patient_id=`, audited)
+  and appear on the patient timeline.
+- Fixed: the Celery worker failed every job after its first ("Event loop is closed"): each job now gets fresh
+  database and Redis clients and closes them before its event loop ends.
+- Fixed: with live captions, a speaker-button turn is recognised in that side's language (not auto-detect).
 - Note version compare: added, removed and changed items per section between any two versions.
 - Department filters on consultation, prescription and discharge lists. A consultation's encounter records the
   doctor's department.

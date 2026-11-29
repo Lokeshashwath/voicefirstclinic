@@ -1,5 +1,8 @@
 {
-  "_meta": { "reviewed": false, "note": "Machine-drafted. Needs review by a native Hindi speaker before go-live." },
+  "_meta": {
+    "reviewed": false,
+    "note": "Machine-drafted. Needs review by a native Hindi speaker before go-live."
+  },
   "nav": {
     "dashboard": "डैशबोर्ड",
     "patients": "मरीज़",
@@ -41,19 +44,22 @@
     "stopAndTranslate": "रोकें और अनुवाद करें ({shortcut})",
     "paused": "रुका हुआ",
     "rec": "रिकॉर्डिंग {time}",
-    "handsFree": "हैंड्स-फ़्री",
-    "handsFreeOn": "हैंड्स-फ़्री चालू",
+    "handsFree": "लाइव",
+    "handsFreeOn": "लाइव चालू",
     "hearing": "बोली सुनी जा रही है…",
     "playingHeld": "अनुवाद चल रहा है: सुनना रोका गया है",
     "listening": "माइक्रोफ़ोन चालू: अगले वक्ता को सुन रहा है",
     "speakerFromLanguage": "वक्ता की पहचान भाषा से होती है ({doctor} डॉक्टर, {patient} मरीज़)",
+    "autoDetect": "स्वतः पहचान",
+    "byLanguage": "स्वतः (भाषा से)",
     "typePlaceholder": "या अनुवाद के लिए संदेश टाइप करें",
     "translate": "अनुवाद करें",
     "speakingAloud": "आवाज़ में सुना रहा है",
     "muted": "म्यूट",
     "pause": "रोकें",
     "resume": "फिर शुरू करें",
-    "end": "समाप्त करें"
+    "end": "समाप्त करें",
+    "liveHint": "लाइव: बोलते समय ही पाठ, हर विराम पर अनुवाद"
   },
   "settings": {
     "uiLanguage": "स्क्रीन की भाषा",

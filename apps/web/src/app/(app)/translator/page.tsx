@@ -22,7 +22,7 @@ import { api, errorMessage, unwrap } from "@/lib/api/client";
 export default function TranslatorPage() {
   const router = useRouter();
   const [doctorLanguage, setDoctorLanguage] = useState<LanguageCode>("en");
-  const [patientLanguage, setPatientLanguage] = useState<"auto" | LanguageCode>("kn");
+  const [patientLanguage, setPatientLanguage] = useState<"auto" | LanguageCode>("auto");
   const sessions = useQuery({
     queryKey: ["translation-sessions"],
     queryFn: () => unwrap(api.GET("/api/v1/translation/sessions")),

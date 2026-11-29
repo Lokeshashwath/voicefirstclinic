@@ -12,15 +12,16 @@ from __future__ import annotations
 
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.interfaces.common import Capability, ProviderError, ProviderResult
+from app.ai.interfaces.common import Capability, ProviderError, ProviderMeta, ProviderResult
+from app.ai.interfaces.speech import ASRPartial
 from app.ai.metering import record_usage
 from app.ai.models import AIProviderSetting
 from app.ai.registry import available_adapters, get_provider, get_routing
@@ -115,3 +116,64 @@ async def call(
         )
         return result
     raise ProviderError("unsupported", f"No provider configured for {capability.value}", provider="none")
+
+
+async def _primary(capability: Capability, ctx: AICallContext, key: str | None) -> str:
+    chain = get_routing().routes[capability].chain(key)
+    override = await _org_override(ctx, capability, key)
+    if override and override in available_adapters(capability):
+        return override
+    return chain[0]
+
+
+async def can_stream(capability: Capability, *, ctx: AICallContext, key: str | None = None) -> bool:
+    """Whether the provider that would serve this call streams (live partial results)."""
+    provider = get_provider(capability, await _primary(capability, ctx, key))
+    return bool(getattr(provider, "capabilities", None) and provider.capabilities.streaming)
+
+
+async def stream(
+    capability: Capability,
+    op: Callable[[Any], AsyncIterator[ASRPartial]],
+    *,
+    ctx: AICallContext,
+    key: str | None = None,
+) -> AsyncIterator[ASRPartial]:
+    """Streamed counterpart of :func:`call`, for live speech recognition.
+
+    No mid-stream fallback: the caller keeps the audio and falls back to :func:`call`.
+    One ``ai_usage_records``
+    row per stream, with the usage from the final event.
+    """
+    name = await _primary(capability, ctx, key)
+    provider = get_provider(capability, name)
+    if not provider.capabilities.streaming:
+        raise ProviderError("unsupported", f"{name} does not stream {capability.value}", provider=name)
+    started = time.perf_counter()
+    final: ASRPartial | None = None
+    outcome: Literal["success", "error"] = "error"
+    try:
+        async for event in op(provider):
+            if event.is_final:
+                if event.meta is None:
+                    event.meta = ProviderMeta(provider=name, model=None, is_mock=provider.is_mock)
+                final = event
+            yield event
+        outcome = "success"
+    except ProviderError as exc:
+        log.warning(
+            "ai_provider_error", capability=capability.value, provider=name, kind=exc.kind, streamed=True
+        )
+        raise
+    finally:
+        await record_usage(
+            ctx,
+            capability=capability,
+            provider=name,
+            model=final.meta.model if final and final.meta else None,
+            usage=final.usage if final else None,
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            is_mock=bool(getattr(provider, "is_mock", False)),
+            outcome=outcome,
+            fallback_from=None,
+        )

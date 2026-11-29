@@ -9,7 +9,7 @@ from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
 
-from app.ai.interfaces.common import LanguageCode, ProviderCapabilities, ProviderResult
+from app.ai.interfaces.common import LanguageCode, ProviderCapabilities, ProviderMeta, ProviderResult, Usage
 
 AudioEncoding = Literal["pcm16", "wav", "webm_opus", "ogg_opus", "mp3"]
 
@@ -56,8 +56,15 @@ class ASRResult(ProviderResult):
 
 
 class ASRPartial(BaseModel):
+    """One event of a streamed turn. ``stream()`` yields partials as speech arrives, then exactly one final
+    event (``is_final``) carrying the whole turn's text, the detected language and the billed usage."""
+
     text: str
     is_final: bool = False
+    language: LanguageCode | None = None  # when the language was auto-detected
+    language_confidence: float | None = None  # final event only, where the vendor reports it
+    usage: Usage | None = None  # final event only
+    meta: ProviderMeta | None = None  # final event only
 
 
 @runtime_checkable

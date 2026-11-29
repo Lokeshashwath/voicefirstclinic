@@ -16,7 +16,9 @@ class Strict(BaseModel):
 class ConsultationCreate(Strict):
     patient_id: uuid.UUID
     doctor_language: Language = "en"
-    patient_language: Language = "en"
+    patient_language: Language = "en"  # the expected language (from the patient's record)
+    # Detect the patient's language per turn (they may switch), as in the live translator
+    auto_detect: bool = False
     reason: str | None = Field(default=None, max_length=300)
 
 
@@ -31,6 +33,8 @@ class ConsentIn(Strict):
 
 class StopRequest(Strict):
     generate_note: bool = True
+    # Also draft a prescription from the doctor's spoken instructions (a draft until the doctor approves it)
+    draft_prescription: bool = True
 
 
 class PatientBrief(BaseModel):

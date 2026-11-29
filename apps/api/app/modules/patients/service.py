@@ -45,6 +45,7 @@ from app.modules.patients.schemas import (
     PatientUpdate,
     TimelineEvent,
 )
+from app.modules.translation.models import TranslationSession
 
 DUPLICATE_THRESHOLD = 70
 WARNING_THRESHOLD = 50
@@ -426,6 +427,23 @@ async def timeline(session: AsyncSession, org_id: uuid.UUID, patient: Patient) -
         )
         for r in (await session.execute(stmt)).all()
     ]
+    conversations = await session.execute(
+        select(TranslationSession.id, TranslationSession.started_at, TranslationSession.turn_count).where(
+            TranslationSession.organization_id == org_id,
+            TranslationSession.patient_id == patient.id,
+            TranslationSession.consultation_id.is_(None),
+        )
+    )
+    events.extend(
+        TimelineEvent(
+            at=c.started_at,
+            type="conversation",
+            title=f"Translated conversation ({c.turn_count} turns)",
+            resource_type="translation_sessions",
+            resource_id=c.id,
+        )
+        for c in conversations.all()
+    )
     events.append(
         TimelineEvent(
             at=patient.created_at,

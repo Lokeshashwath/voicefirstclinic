@@ -22,7 +22,7 @@ export default function ConsultationsPage() {
     <div className="grid max-w-6xl gap-4">
       <PageHeader
         title="Consultations"
-        description={<>Start a consultation from a <Link href="/patients" className="text-primary hover:underline">patient&apos;s profile</Link>.</>}
+        description={<>Start a conversation from a <Link href="/patients" className="text-primary hover:underline">patient&apos;s profile</Link>.</>}
         actions={<DepartmentFilter value={department} onChange={setDepartment} />}
       />
       <Card>

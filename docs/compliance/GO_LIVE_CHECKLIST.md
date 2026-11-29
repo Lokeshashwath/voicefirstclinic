@@ -9,6 +9,7 @@ Production deployment happens only after every item is done **and** the owner gi
 - [ ] Consent wording reviewed by native speakers and counsel.
 - [ ] Kannada and Hindi screen text reviewed by native speakers (`apps/web/src/i18n/messages`, `_meta.reviewed`).
 - [ ] Hands-free mode checked in a real clinic room and its speaker labelling reviewed by a clinician (ADR-0018).
+- [ ] Live captions (Sarvam realtime speech-to-text, beta) checked in a real clinic room; Sarvam's data terms for the realtime API confirmed with the processor agreement (ADR-0019).
 
 ## Legal and compliance
 - [ ] Regulatory assessment completed with advisers (REGULATORY_ASSESSMENT.md), outcomes recorded.

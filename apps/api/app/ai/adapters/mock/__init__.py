@@ -92,14 +92,23 @@ class MockASR(_MockBase):
     async def stream(
         self, frames: AsyncIterator[bytes], language: LanguageCode | None, hints: ASRHints
     ) -> AsyncIterator[ASRPartial]:
-        total = 0
+        """A partial every 500 ms of audio (16 kHz PCM16), then the final, like a real streaming provider."""
+        step, total, mark = 16000, 0, 16000
+        words = (hints.mock_transcript or "").split()
         async for frame in frames:
             total += len(frame)
-        text = hints.mock_transcript or f"[MOCK ASR {language or 'auto'}] {total} bytes of audio"
-        words = text.split()
-        for i in range(1, len(words)):
-            yield ASRPartial(text=" ".join(words[:i]))
-        yield ASRPartial(text=text, is_final=True)
+            if total >= mark:
+                mark += step
+                shown = " ".join(words[: total // step]) if words else None
+                yield ASRPartial(text=shown or f"[MOCK ASR {language or 'auto'}] {total // 32} ms of audio")
+        text = hints.mock_transcript or f"[MOCK ASR {language or 'auto'}] {total // 32} ms of audio"
+        yield ASRPartial(
+            text=text,
+            is_final=True,
+            language=language or detect_script_language(text),
+            usage=Usage(input_units=total // 32, unit_type="audio_ms"),
+            meta=_meta(),
+        )
 
 
 @register_adapter(Capability.LANGID, "mock")

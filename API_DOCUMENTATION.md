@@ -92,7 +92,7 @@ before machine translation and the approved translation replaces it afterwards, 
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | POST | `/translation/sessions` | `translation:use` | `{doctor_language, patient_language \| null, auto_detect, patient_id?, consultation_id?}` |
-| GET | `/translation/sessions` | `translation:use` | History list |
+| GET | `/translation/sessions` | `translation:use` | Your recent conversations. `?patient_id=`: every translator conversation linked to that patient (any clinician of the organization; consultations excluded), audited as `patient.conversations.read` |
 | GET | `/translation/sessions/{id}` | `translation:use` | |
 | POST | `/translation/sessions/{id}/pause` · `/resume` · `/end` | `translation:use` | |
 | POST | `/translation/sessions/{id}/ws-ticket` | `translation:use` | One-time, 60-second ticket for the WebSocket |
@@ -117,16 +117,19 @@ Client → server:
 | Frame | Payload |
 |---|---|
 | binary | PCM16LE mono 16 kHz audio frame (20–40 ms) for the current turn |
-| `{"type":"turn.start","speaker_role":"patient"\|"doctor"\|"auto","language":"kn"\|null}` | Starts an utterance (push-to-talk, or opened by the browser's voice activity detector in hands-free mode). `auto`: the speaker is inferred from the detected language: the doctor's language → doctor, the patient's → patient. Only when both languages are set and differ; a turn in any other language, or with language confidence below 0.6, is refused with an error and nothing is stored. The transcript records `speaker_attribution: "language"` (otherwise `"selected"`). |
-| `{"type":"turn.end"}` | Ends the utterance and triggers final ASR → MT → TTS |
+| `{"type":"turn.start","speaker_role":"patient"\|"doctor"\|"auto","language":"kn"\|null}` | Starts an utterance (push-to-talk, or opened by the browser's voice activity detector in hands-free mode). `auto`: the speaker is inferred from the detected language: the doctor's language → doctor, the patient's → patient. Only when the patient's language is on auto-detect, or set and different from the doctor's. With a set patient language, a turn in any third language is refused; with auto-detect, any other clearly detected language is the patient. A turn with language confidence below 0.6 is always refused with an error and nothing is stored. Typed `text` messages accept `auto` too. The transcript records `speaker_attribution: "language"` (otherwise `"selected"`). |
+| `"stream": true` on `turn.start` | Live captions (ADR-0019): frames are streamed to speech recognition as they arrive and `transcript.partial` messages follow. Honoured only when `session.ready.live_captions` is true; `turn.started.streaming` says whether this turn streams. The audio is still buffered: if streaming fails the turn is recognised the normal way |
+| `{"type":"turn.end"}` | Ends the utterance and triggers final ASR → MT → TTS (with live captions, the streamed final transcript is used) |
 | `{"type":"session.pause"}` / `{"type":"session.resume"}` | |
 | `{"type":"ping"}` | keepalive |
 
 Server → client:
 | Message | Payload |
 |---|---|
-| `session.ready` | `{session_id, languages, capabilities, is_mock}` |
-| `transcript.partial` | `{turn_id, text, language}` (if the provider streams) |
+| `session.ready` | `{session_id, status, doctor_language, patient_language, auto_detect, consent_missing[], is_mock, sample_rate, live_captions}` |
+| `turn.started` | `{turn_id, speaker_role, streaming}` |
+| `transcript.partial` | `{turn_id, text, language}`: the text so far while the person speaks (live captions). Provisional: early partials can be in the wrong language until the provider settles; only the final transcript is translated or stored |
+| `live.unavailable` | `{message}`: the provider refused to stream (for example, the account is not enabled). Sent once; later turns are recognised when they end |
 | `transcript.final` | `{segment_id, turn_id, speaker_role, language, language_confidence, text, asr_confidence, unclear_spans[]}` |
 | `translation.final` | `{translation_id, segment_id, target_language, text, confidence, confidence_band, warnings[], protected_terms[]}` |
 | `tts.ready` | `{translation_id, audio_url, duration_ms}`, or binary audio frames after `tts.chunk` headers |
@@ -141,13 +144,13 @@ endpoints with that id: `POST /translation/sessions/{translation_session_id}/ws-
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
-| POST | `/consultations` | `consultation:conduct` | `{patient_id, doctor_language, patient_language, reason?}`. Creates the encounter, the consultation and its paused capture session. |
+| POST | `/consultations` | `consultation:conduct` | `{patient_id, doctor_language, patient_language, auto_detect?, reason?}`. Creates the encounter, the consultation and its paused capture session. `auto_detect` (patient page "Start conversation": on): the patient's language is detected per turn; `patient_language` stays the expected language. |
 | GET | `/consultations` | `patient:read` | Filters: `patient_id`, `status`, `today`, `department_id` (the doctor's department, via the doctor profile or a department-scoped role), `limit` |
 | GET | `/consultations/{id}` | `patient:read` | Includes `consent_missing`, a patient brief with active allergies, and the notes |
 | POST | `/consultations/{id}/consent` | `consultation:conduct` | `{granted, language_presented, method, witness_name?}`. Scoped to this consultation only. |
 | POST | `/consultations/{id}/start` | `consultation:conduct` | `409 consent_required` until `audio_recording` and `ai_processing` are granted |
 | POST | `/consultations/{id}/pause` · `/resume` | `consultation:conduct` | |
-| POST | `/consultations/{id}/stop` | `consultation:conduct` | `{generate_note}` → `{consultation, note_id}`. Drafting runs as a background job. |
+| POST | `/consultations/{id}/stop` | `consultation:conduct` | `{generate_note, draft_prescription}` (both default true) → `{consultation, note_id}`. Drafting runs as background jobs: the note, and (with `rx:draft` and the prescriptions feature) a prescription draft from the doctor's order-like sentences (ADR-0020). No medicine named → no prescription. Both stay `draft` until a doctor approves. |
 | POST | `/scribe/generate` | `note:edit` | `{consultation_id}` → `202` note with `generation_status: pending` |
 | GET | `/scribe/queue` | `note:edit` | Drafts waiting for review |
 | GET | `/scribe/{id}` | `patient:read` | Note, content, status, version, `generation_status`, `ai_meta`. Sends `ETag: "<version>"`. |

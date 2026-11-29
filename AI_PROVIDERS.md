@@ -139,6 +139,11 @@ says "Interaction check unavailable: no validated source configured". It never s
 | `sarvam` | ASR (`saaras:v4`, 23 languages), language ID (text, 11), MT (`mayura:v1` for the 11 voice languages, `sarvam-translate:v1` for any pair outside them), TTS (`bulbul:v4-flash`, 11) | Phase 2, widened in Phase 3. See [ADR-0013](docs/adr/0013-sarvam-ai-voice-and-translation.md) for configuration, limits and the data-handling actions required before real patient data |
 | `anthropic` | LLM (`claude-opus-5-5`): structured output via `messages.parse`; cited answers via `document` blocks with citations (Phase 4 history Q&A) | Phase 3, used by the scribe; Phase 4 tasks `rx_parse`, `discharge_draft`, `history_summary`, `history_qa`. See [ADR-0015](docs/adr/0015-anthropic-claude-llm-for-scribe.md) and § 7.1 |
 
+Live captions use Sarvam's realtime speech-to-text WebSocket (`/speech-to-text-realtime/ws`, beta; the account
+must be enabled by Sarvam), one session per turn, `language_code=auto`. `SARVAM_STT_STREAM_TYPE` is `balanced`
+(default) or `fast`. If the stream is refused or fails, the turn's buffered audio goes through the REST call
+instead. See [ADR-0019](docs/adr/0019-live-captions-streaming-asr.md).
+
 To route a capability to Sarvam: `AI_ASR_PROVIDER=sarvam` (and/or `AI_LANGID_PROVIDER`, `AI_MT_PROVIDER`,
 `AI_TTS_PROVIDER`) plus `SARVAM_API_KEY`. Startup fails with a clear message if a routed adapter has no key.
 To route the scribe to Claude: `AI_LLM_PROVIDER=anthropic` plus `ANTHROPIC_API_KEY`. The scribe calls

@@ -1,13 +1,15 @@
 """WebSocket gateway for live translation (ADR-0008, protocol in API_DOCUMENTATION.md).
 
 Client -> server: binary PCM16LE mono 16 kHz frames for the current turn, plus JSON control messages
-  {"type":"turn.start","speaker_role":"patient"|"doctor"|"auto","language":"kn"|null}, {"type":"turn.end"},
+  {"type":"turn.start","speaker_role":"patient"|"doctor"|"auto","language":"kn"|null,"stream":true|false},
+  {"type":"turn.end"},
   ("auto" = hands-free: the speaker is inferred from the detected language; see service.hands_free_check)
+  ("stream" = live captions: frames go to streaming speech recognition as they arrive; ADR-0019)
   {"type":"turn.cancel"}, {"type":"text","speaker_role":..,"text":..},
   {"type":"session.pause"|"session.resume"},
   {"type":"ping"}
-Server -> client: session.ready, turn.started, turn.processing, transcript.final, translation.final,
-  tts.ready, error, session.status, pong
+Server -> client: session.ready, turn.started, transcript.partial (live captions), turn.processing,
+  transcript.final, translation.final, tts.ready, live.unavailable, error, session.status, pong
 
 Auth: one-time 60 s ticket from POST /translation/sessions/{id}/ws-ticket (no tokens in URLs or logs).
 Turns are processed sequentially in the background so audio capture of the next turn never blocks.
@@ -19,13 +21,14 @@ import asyncio
 import contextlib
 import json
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any
 
 import structlog
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 
-from app.ai.interfaces import AudioInput
+from app.ai.interfaces import AudioInput, ProviderError
 from app.ai.registry import get_routing
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker, set_tenant
@@ -58,6 +61,10 @@ class _Connection:
         self.lock = asyncio.Lock()
         self.tasks: set[asyncio.Task[None]] = set()
         self.send_lock = asyncio.Lock()
+        # Live captions: whether streaming recognition is offered, and the current turn's stream
+        self.live_ok = False
+        self.queue: asyncio.Queue[bytes | None] | None = None
+        self.caption: asyncio.Task[service.StreamedTranscript | None] | None = None
 
     async def send(self, payload: dict[str, Any]) -> None:
         async with self.send_lock:
@@ -142,6 +149,96 @@ class _Connection:
             elif out.tts_error:
                 await self.error("tts_unavailable", out.tts_error, retryable=True, turn_id=turn_id)
 
+    def stop_stream(self, *, cancel: bool) -> asyncio.Task[service.StreamedTranscript | None] | None:
+        """End the current turn's audio stream; with cancel, also abandon its result."""
+        task, self.caption = self.caption, None
+        if self.queue is not None:
+            self.queue.put_nowait(None)
+            self.queue = None
+        if task is not None and cancel:
+            task.cancel()
+        return task
+
+    async def caption_turn(
+        self,
+        turn_id: int,
+        queue: asyncio.Queue[bytes | None],
+        role: str,
+        language: str | None,
+        mock: str | None,
+    ) -> service.StreamedTranscript | None:
+        """Streams one turn's audio to speech recognition and relays partial text; returns the final text, or
+        None when streaming failed (the caller then processes the buffered audio the normal way)."""
+
+        async def frames() -> AsyncIterator[bytes]:
+            while (chunk := await queue.get()) is not None:
+                yield chunk
+
+        try:
+            async with get_sessionmaker()() as db:
+                await set_tenant(db, self.org_id)
+                ts = await service.get_session(db, self.org_id, self.session_id)
+                if language is None and role != "auto":  # recognise in the selected side's language
+                    language = (
+                        ts.doctor_language
+                        if role == "doctor"
+                        else None
+                        if ts.auto_detect
+                        else ts.patient_language
+                    )
+                final = None
+                async for event in service.live_captions(
+                    db, ts, self.user_id, frames(), language=language, mock_transcript=mock
+                ):
+                    if event.is_final:
+                        final = event
+                    elif event.text:
+                        await self.send(
+                            {
+                                "type": "transcript.partial",
+                                "turn_id": turn_id,
+                                "text": event.text,
+                                "language": event.language,
+                            }
+                        )
+                await db.commit()  # the usage record
+        except ProviderError as exc:
+            log.warning("live_captions_failed", kind=exc.kind, provider=exc.provider)
+            if exc.kind in ("unsupported", "auth"):  # will not work this session: stop offering it
+                self.live_ok = False
+                await self.send(
+                    {
+                        "type": "live.unavailable",
+                        "message": "Live captions are not available. Each turn is translated when it ends.",
+                    }
+                )
+            return None
+        if final is None or final.meta is None:
+            return None
+        return service.StreamedTranscript(
+            text=final.text,
+            language=final.language,
+            language_confidence=final.language_confidence,
+            meta=final.meta,
+        )
+
+    async def finish_turn(
+        self,
+        turn_id: int,
+        caption: asyncio.Task[service.StreamedTranscript | None] | None,
+        turn: service.TurnInput,
+    ) -> None:
+        """Waits for the live transcript (if any), then runs the turn; falls back to recognising the audio."""
+        if caption is not None:
+            try:
+                turn.streamed = await caption
+            except (
+                Exception
+            ):  # a failed stream never loses the turn: the buffered audio is recognised instead
+                log.exception("live_captions_error")
+                turn.streamed = None
+        await self.run_turn(turn_id, turn)
+
 
 async def _authenticate(
     ws: WebSocket, session_id: uuid.UUID, ticket: str
@@ -189,8 +286,10 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                 "consent_missing": await service.missing_consent(db, ts),
                 "is_mock": get_routing().uses_mock(),
                 "sample_rate": SAMPLE_RATE,
+                "live_captions": await service.live_captions_available(db, ts, conn.user_id),
             }
         )
+        conn.live_ok = ts.mode != "transcribe" and await service.live_captions_available(db, ts, conn.user_id)
 
     try:
         while True:
@@ -200,9 +299,12 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
             if message.get("bytes") is not None:
                 if conn.in_turn and not paused:
                     conn.buffer.extend(message["bytes"])
+                    if conn.queue is not None:
+                        conn.queue.put_nowait(message["bytes"])
                     if len(conn.buffer) > MAX_TURN_BYTES:
                         conn.in_turn = False
                         conn.buffer.clear()
+                        conn.stop_stream(cancel=True)
                         await conn.error(
                             "turn_too_long",
                             "Turns are limited to 60 seconds. Please speak again.",
@@ -236,16 +338,31 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                     msg.get("mock_transcript") if not get_settings().is_production else None
                 )
                 conn.buffer.clear()
-                await conn.send({"type": "turn.started", "turn_id": conn.turn_id, "speaker_role": role})
+                conn.stop_stream(cancel=True)  # an unfinished earlier turn
+                if msg.get("stream") and conn.live_ok:
+                    conn.queue = asyncio.Queue()
+                    conn.caption = asyncio.create_task(
+                        conn.caption_turn(conn.turn_id, conn.queue, role, language, conn.mock_transcript)
+                    )
+                await conn.send(
+                    {
+                        "type": "turn.started",
+                        "turn_id": conn.turn_id,
+                        "speaker_role": role,
+                        "streaming": conn.caption is not None,
+                    }
+                )
             elif kind == "turn.cancel":
                 conn.in_turn = False
                 conn.buffer.clear()
+                conn.stop_stream(cancel=True)
             elif kind == "turn.end":
                 if not conn.in_turn:
                     continue
                 conn.in_turn = False
                 pcm = bytes(conn.buffer)
                 conn.buffer.clear()
+                caption = conn.stop_stream(cancel=len(pcm) < MIN_TURN_BYTES)
                 if len(pcm) < MIN_TURN_BYTES:
                     await conn.error(
                         "turn_too_short",
@@ -254,8 +371,9 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                     )
                     continue
                 conn.spawn(
-                    conn.run_turn(
+                    conn.finish_turn(
                         conn.turn_id,
+                        caption,
                         service.TurnInput(
                             speaker_role=conn.speaker,  # type: ignore[arg-type]
                             audio=AudioInput(data=pcm, encoding="pcm16", sample_rate_hz=SAMPLE_RATE),
@@ -294,12 +412,14 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                 paused = new_status == "paused"
                 conn.in_turn = False
                 conn.buffer.clear()
+                conn.stop_stream(cancel=True)
                 await conn.send({"type": "session.status", "status": new_status})
             else:
                 await conn.error("bad_message", f"Unknown message type: {kind!r}")
     except WebSocketDisconnect:
         pass
     finally:
+        conn.stop_stream(cancel=True)  # a turn still being spoken is dropped, as without live captions
         # Let in-flight turns finish persisting (their sends are no-ops once closed).
         if conn.tasks:
             await asyncio.gather(*conn.tasks, return_exceptions=True)

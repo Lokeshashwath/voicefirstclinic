@@ -38,6 +38,7 @@ def get_handler(name: str) -> Handler:
 
 def load_handlers() -> None:
     import app.modules.discharge.jobs
+    import app.modules.prescriptions.jobs
     import app.modules.scribe.jobs  # noqa: F401  (registers scribe.generate)
 
 

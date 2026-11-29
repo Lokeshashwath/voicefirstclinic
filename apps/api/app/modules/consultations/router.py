@@ -7,8 +7,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel
 
+from app.core.db import set_tenant
 from app.core.deps import CurrentUser, TenantSession, require
+from app.jobs.dispatch import enqueue
 from app.modules.audit.service import audit
+from app.modules.billing import service as billing
 from app.modules.consultations import service
 from app.modules.consultations.models import Consultation
 from app.modules.consultations.schemas import ConsentIn, ConsultationCreate, ConsultationOut, StopRequest
@@ -197,5 +200,17 @@ async def stop(
             resource_type="clinical_note",
             resource_id=note.id,
             patient_id=c.patient_id,
+        )
+    stop_data = data or StopRequest()
+    if (
+        stop_data.draft_prescription
+        and user.has("rx:draft")
+        and await billing.can(session, user.org_id, "prescriptions")
+    ):
+        await session.commit()  # the job runs in its own transaction and must see the stopped consultation
+        await set_tenant(session, user.org_id)
+        await enqueue(
+            "prescription.from_consultation",
+            {"org_id": str(user.org_id), "consultation_id": str(c.id), "user_id": str(user.id)},
         )
     return StopResult(consultation=await service.to_out(session, c, detail=True), note_id=note_id)

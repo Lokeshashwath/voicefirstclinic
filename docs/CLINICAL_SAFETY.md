@@ -20,6 +20,9 @@ that exists only in a prompt does not count as enforced.
 
 ## 2. Additional safeguards
 
+- **Prescription drafted from a conversation (ADR-0020):** only the doctor's turns, and only sentences that name a
+  medicine, a strength/dose or a frequency, are parsed; the patient's own medicines never become orders. The
+  draft goes through the dictation rules (grounding, clarifications) and needs the doctor's approval.
 - **Allergy visibility:** allergies are pinned in the patient header of every clinical screen.
 - **Drug interactions:** only from a licensed knowledge source. When unavailable, the UI says so explicitly. It never says "no interactions".
 - **Dose rules:** sourced rule tables only. "No rule available" is shown as such.

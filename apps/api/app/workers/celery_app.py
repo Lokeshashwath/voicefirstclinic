@@ -6,6 +6,7 @@ Durable state lives in PostgreSQL; Redis only carries messages.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Coroutine
 from typing import Any, TypeVar
 
@@ -60,6 +61,42 @@ celery_app.conf.include = [
 ]
 
 
+def _reset_loop_bound_clients() -> None:
+    from app.core import db, redis
+
+    db.get_engine.cache_clear()
+    db.get_sessionmaker.cache_clear()
+    redis.get_redis.cache_clear()
+
+
+async def _close_loop_bound_clients() -> None:
+    """Close this loop's database pool and Redis client while the loop is still running."""
+    from app.core import db, redis
+
+    if db.get_engine.cache_info().currsize:
+        with contextlib.suppress(Exception):
+            await db.get_engine().dispose()
+    if redis.get_redis.cache_info().currsize:
+        with contextlib.suppress(Exception):
+            await redis.get_redis().aclose()  # type: ignore[attr-defined]  # redis 8 has it; stubs lag
+
+
 def run_async(coro: Coroutine[Any, Any, T]) -> T:
-    """Celery tasks are sync; run our async service code in a fresh loop."""
-    return asyncio.run(coro)
+    """Celery tasks are sync; run our async service code in a fresh loop.
+
+    The database engine and the Redis client are bound to the loop that created them, and every task gets a
+    new loop. So each task starts with fresh clients and closes them before its loop ends; otherwise the
+    second task a worker runs fails on the first task's closed loop ("Event loop is closed").
+    """
+
+    async def with_fresh_clients() -> T:
+        try:
+            return await coro
+        finally:
+            await _close_loop_bound_clients()
+
+    _reset_loop_bound_clients()
+    try:
+        return asyncio.run(with_fresh_clients())
+    finally:
+        _reset_loop_bound_clients()

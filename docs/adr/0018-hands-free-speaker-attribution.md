@@ -16,8 +16,10 @@ and knowing who spoke. Speaker role matters clinically. The scribe sets provenan
   the app is playing a translation, so the app never records its own voice. No model download, and no server
   dependency.
 - **Speaker from language, on the server:** a turn sent with `speaker_role: "auto"` is attributed after language
-  detection. The doctor's language means doctor, the patient's language means patient. Hands-free is offered and accepted only
-  when both languages are set and differ. A turn in a third language, or with language confidence below 0.6, is
+  detection. The doctor's language means doctor, the patient's language means patient. Hands-free is offered and accepted
+  when the patient's language is set and differs from the doctor's, or is on **Auto-detect** (the default). With a set
+  language, a turn in a third language is refused. With Auto-detect, any clearly detected language other than the
+  doctor's is the patient (who may switch language mid-conversation). A turn with language confidence below 0.6 is
   **refused** (an error, nothing stored) rather than guessed.
 - **Visible provenance:** transcripts store `speaker_attribution` (`selected` | `language`); the conversation
   shows "speaker from language" on inferred turns, so the doctor can check them before approving a note.
@@ -31,6 +33,8 @@ and knowing who spoke. Speaker role matters clinically. The scribe sets provenan
 
 ## Consequences
 - Same-language consultations, the usual scribe case, keep push-to-talk: hands-free is hidden there.
+- With Auto-detect, a patient who answers in the doctor's language is attributed to the doctor. The "speaker from
+  language" label and the speaker buttons are the safeguard; the doctor reviews before approving any note.
 - Bilingual speakers who switch language mid-conversation are attributed by the language they used. That is
   why inferred turns are labelled.
 - The thresholds were tuned on synthetic audio only. They need a check in a real clinic room (noise, distance),

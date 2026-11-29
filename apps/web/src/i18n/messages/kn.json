@@ -1,5 +1,8 @@
 {
-  "_meta": { "reviewed": false, "note": "Machine-drafted. Needs review by a native Kannada speaker before go-live." },
+  "_meta": {
+    "reviewed": false,
+    "note": "Machine-drafted. Needs review by a native Kannada speaker before go-live."
+  },
   "nav": {
     "dashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
     "patients": "ರೋಗಿಗಳು",
@@ -41,19 +44,22 @@
     "stopAndTranslate": "ನಿಲ್ಲಿಸಿ ಮತ್ತು ಅನುವಾದಿಸಿ ({shortcut})",
     "paused": "ವಿರಾಮ",
     "rec": "ರೆಕಾರ್ಡಿಂಗ್ {time}",
-    "handsFree": "ಕೈ-ಮುಕ್ತ",
-    "handsFreeOn": "ಕೈ-ಮುಕ್ತ ಆನ್",
+    "handsFree": "ಲೈವ್",
+    "handsFreeOn": "ಲೈವ್ ಆನ್",
     "hearing": "ಮಾತು ಕೇಳುತ್ತಿದೆ…",
     "playingHeld": "ಅನುವಾದ ಪ್ಲೇ ಆಗುತ್ತಿದೆ: ಕೇಳುವಿಕೆ ತಡೆಹಿಡಿಯಲಾಗಿದೆ",
     "listening": "ಮೈಕ್ರೊಫೋನ್ ಆನ್: ಮುಂದಿನ ಮಾತನಾಡುವವರಿಗಾಗಿ ಕೇಳುತ್ತಿದೆ",
     "speakerFromLanguage": "ಮಾತನಾಡುವವರನ್ನು ಭಾಷೆಯಿಂದ ಗುರುತಿಸಲಾಗುತ್ತದೆ ({doctor} ವೈದ್ಯರು, {patient} ರೋಗಿ)",
+    "autoDetect": "ಸ್ವಯಂ ಪತ್ತೆ",
+    "byLanguage": "ಸ್ವಯಂ (ಭಾಷೆಯಿಂದ)",
     "typePlaceholder": "ಅಥವಾ ಅನುವಾದಿಸಲು ಸಂದೇಶ ಟೈಪ್ ಮಾಡಿ",
     "translate": "ಅನುವಾದಿಸಿ",
     "speakingAloud": "ಧ್ವನಿಯಲ್ಲಿ ಹೇಳುತ್ತಿದೆ",
     "muted": "ಮ್ಯೂಟ್",
     "pause": "ವಿರಾಮ",
     "resume": "ಮುಂದುವರಿಸಿ",
-    "end": "ಮುಗಿಸಿ"
+    "end": "ಮುಗಿಸಿ",
+    "liveHint": "ಲೈವ್: ಮಾತನಾಡುವಾಗಲೇ ಪಠ್ಯ, ಪ್ರತಿ ವಿರಾಮದಲ್ಲಿ ಅನುವಾದ"
   },
   "settings": {
     "uiLanguage": "ಪರದೆಯ ಭಾಷೆ",

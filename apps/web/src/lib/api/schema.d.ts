@@ -793,7 +793,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Sessions */
+        /**
+         * List Sessions
+         * @description Your own recent conversations; with ``patient_id``, every conversation in this patient's record (any
+         *     clinician of the organization, consultations excluded: they have their own list).
+         */
         get: operations["list_sessions_api_v1_translation_sessions_get"];
         put?: never;
         /** Create Session */
@@ -3840,6 +3844,11 @@ export interface components {
              * @enum {string}
              */
             patient_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur";
+            /**
+             * Auto Detect
+             * @default false
+             */
+            auto_detect: boolean;
             /** Reason */
             reason?: string | null;
         };
@@ -6468,6 +6477,11 @@ export interface components {
              * @default true
              */
             generate_note: boolean;
+            /**
+             * Draft Prescription
+             * @default true
+             */
+            draft_prescription: boolean;
         };
         /** StopResult */
         StopResult: {
@@ -8758,6 +8772,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                patient_id?: string | null;
             };
             header?: never;
             path?: never;

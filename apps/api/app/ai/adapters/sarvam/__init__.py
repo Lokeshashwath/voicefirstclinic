@@ -8,12 +8,19 @@ split), mayura:v1 takes 1000 characters per request, text-to-speech takes 2500 c
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import contextlib
 import io
 import json
 import re
 import wave
 from collections.abc import AsyncIterator
+from urllib.parse import urlencode
+
+import structlog
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidStatus
 
 from app.ai.adapters.sarvam import client
 from app.ai.adapters.sarvam.client import (
@@ -49,6 +56,11 @@ MAX_STT_CHUNK_MS = 25_000  # stay well inside the ~30 s REST limit
 MAX_MT_CHARS = 1000
 MAX_TTS_CHARS = 2500
 MAX_KEYTERMS = 50
+REALTIME_PATH = "/speech-to-text-realtime/ws"
+REALTIME_CHUNK_BYTES = 3200  # 100 ms of 16 kHz mono PCM16, the chunk size Sarvam recommends
+REALTIME_SAMPLE_RATE = 16000
+
+log = structlog.get_logger(__name__)
 
 
 def _meta(model: str | None, request_id: str | None = None) -> ProviderMeta:
@@ -109,7 +121,7 @@ class SarvamASR(_SarvamBase):
 
     capabilities = ProviderCapabilities(
         languages=SUPPORTED_LANGUAGES,
-        streaming=False,
+        streaming=True,  # realtime WebSocket (beta): see stream()
         extras={"auto_language": True, "word_confidence": False, "diarization": False},
     )
 
@@ -163,10 +175,147 @@ class SarvamASR(_SarvamBase):
     async def stream(
         self, frames: AsyncIterator[bytes], language: LanguageCode | None, hints: ASRHints
     ) -> AsyncIterator[ASRPartial]:
-        # REST adapter: collect the turn, then return one final result (streaming WS is a later option).
-        pcm = b"".join([f async for f in frames])
-        result = await self.transcribe(AudioInput(data=pcm), language, hints)
-        yield ASRPartial(text=result.text, is_final=True)
+        """One turn over Sarvam's realtime speech-to-text WebSocket (16 kHz mono PCM16 frames in).
+
+        Yields the running text as Sarvam sends partial results, then one final event with the whole turn, the
+        detected language and the billed audio. Sarvam may split a turn at a pause; the parts are joined.
+        """
+        s = get_sarvam_settings()
+        if not s.api_key:
+            raise ProviderError("auth", "SARVAM_API_KEY is not set", provider=PROVIDER)
+        ws = await _realtime_connect(_realtime_url(language, hints), s.api_key)
+        sent = 0
+
+        async def pump() -> None:
+            nonlocal sent
+            pending = bytearray()
+            async for frame in frames:
+                pending.extend(frame)
+                while len(pending) >= REALTIME_CHUNK_BYTES:
+                    await ws.send(_audio_event(bytes(pending[:REALTIME_CHUNK_BYTES])))
+                    sent += REALTIME_CHUNK_BYTES
+                    del pending[:REALTIME_CHUNK_BYTES]
+            if pending:
+                await ws.send(_audio_event(bytes(pending)))
+                sent += len(pending)
+            await ws.send(json.dumps({"event": "end"}))  # Sarvam finalizes what it has, then closes
+
+        sender = asyncio.create_task(pump())
+        finals: list[str] = []
+        detected: str | None = None
+        confidence: float | None = None
+        billed_s: float | None = None
+        try:
+            async with asyncio.timeout(s.stt_realtime_timeout_s):
+                async for raw in ws:
+                    msg = json.loads(raw)
+                    event = msg.get("event")
+                    if event == "transcript.partial":
+                        text = " ".join([*finals, str(msg.get("text") or "").strip()]).strip()
+                        if text:
+                            yield ASRPartial(text=text, language=language or from_sarvam(msg.get("language")))
+                    elif event == "transcript.final":
+                        if part := str(msg.get("text") or "").strip():
+                            finals.append(part)
+                        if detected is None and msg.get("language"):
+                            detected = from_sarvam(msg.get("language"))
+                            raw_conf = msg.get("language_confidence")
+                            confidence = float(raw_conf) if raw_conf is not None else None
+                        if finals:
+                            yield ASRPartial(text=" ".join(finals), language=language or detected)
+                    elif event == "error":
+                        if msg.get("is_fatal"):
+                            raise _realtime_error(str(msg.get("code") or "unknown"), msg.get("status_code"))
+                        log.warning("sarvam_realtime_warning", code=msg.get("code"))
+                    elif event == "session.end":
+                        billed = msg.get("audio_duration_s")
+                        billed_s = float(billed) if isinstance(billed, int | float) else None
+                        break
+        except ConnectionClosed as exc:
+            code = exc.rcvd.code if exc.rcvd is not None else None
+            if code not in (1000, None) or not sender.done():
+                raise _closed_error(code) from exc
+        except TimeoutError as exc:
+            raise ProviderError(
+                "transient", "Sarvam realtime speech-to-text timed out", provider=PROVIDER
+            ) from exc
+        finally:
+            if not sender.done():
+                sender.cancel()
+            with contextlib.suppress(asyncio.CancelledError, ConnectionClosed):
+                await sender
+            await ws.close()
+        audio_ms = int(billed_s * 1000) if billed_s is not None else sent * 1000 // (2 * REALTIME_SAMPLE_RATE)
+        yield ASRPartial(
+            text=" ".join(finals),
+            is_final=True,
+            language=language or detected,
+            language_confidence=confidence,
+            usage=Usage(input_units=audio_ms, unit_type="audio_ms"),
+            meta=_meta(s.stt_model),
+        )
+
+
+def _audio_event(pcm: bytes) -> str:
+    return json.dumps({"event": "audio_input", "audio": base64.b64encode(pcm).decode()})
+
+
+def _realtime_url(language: LanguageCode | None, hints: ASRHints) -> str:
+    s = get_sarvam_settings()
+    code = to_sarvam(language) if language else "auto"
+    params = {
+        "language_code": "or-IN" if code == "od-IN" else code,  # the realtime API spells Odia or-IN
+        "model": s.stt_model,
+        "encoding": "linear16",
+        "sample_rate": str(REALTIME_SAMPLE_RATE),
+        "stream_type": s.stt_stream_type,
+        "mode": "transcribe",
+    }
+    if hints.phrases and s.stt_model.startswith("saaras:v4"):
+        params["keyterms"] = json.dumps([p[:64] for p in hints.phrases[:MAX_KEYTERMS]], ensure_ascii=False)
+    base = s.base_url.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
+    return f"{base}{REALTIME_PATH}?{urlencode(params)}"
+
+
+async def _realtime_connect(url: str, key: str) -> ClientConnection:
+    try:
+        return await connect(
+            url, additional_headers={"api-subscription-key": key}, open_timeout=10, max_size=2**20
+        )
+    except InvalidStatus as exc:
+        status = exc.response.status_code
+        if status in (401, 403):
+            raise ProviderError(
+                "auth", f"Sarvam realtime rejected the key ({status})", provider=PROVIDER
+            ) from exc
+        if status == 429:
+            raise ProviderError("rate_limited", "Sarvam realtime rate limit", provider=PROVIDER) from exc
+        raise ProviderError(
+            "transient", f"Sarvam realtime handshake failed ({status})", provider=PROVIDER
+        ) from exc
+    except (OSError, TimeoutError, InvalidHandshake) as exc:
+        raise ProviderError(
+            "transient", "Could not reach Sarvam realtime speech-to-text", provider=PROVIDER
+        ) from exc
+
+
+def _realtime_error(code: str, status: object) -> ProviderError:
+    detail = f"Sarvam realtime error ({code})"
+    if code == "invalid_subscription_key" or status in (401, 403):
+        return ProviderError("auth", detail, provider=PROVIDER)
+    if code in ("invalid_request", "invalid_model"):
+        return ProviderError("unsupported", detail, provider=PROVIDER)
+    return ProviderError("transient", detail, provider=PROVIDER)
+
+
+def _closed_error(code: int | None) -> ProviderError:
+    if code == 4000:  # beta not enabled for the account, or a parameter it rejects
+        return ProviderError(
+            "unsupported", "Sarvam realtime speech-to-text is not enabled for this account", provider=PROVIDER
+        )
+    if code == 1003:
+        return ProviderError("rate_limited", "Sarvam realtime: rate limit or quota", provider=PROVIDER)
+    return ProviderError("transient", f"Sarvam realtime connection closed ({code})", provider=PROVIDER)
 
 
 @register_adapter(Capability.LANGID, PROVIDER)

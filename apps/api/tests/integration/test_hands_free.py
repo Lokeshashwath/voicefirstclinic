@@ -63,10 +63,30 @@ async def test_speaker_follows_the_language(doctor: Account) -> None:
     assert r.json()["transcript"]["speaker_attribution"] == "selected"
 
 
-async def test_hands_free_needs_two_known_different_languages(doctor: Account) -> None:
-    unknown = await _session(doctor, None)
-    r = await _auto(doctor, unknown, "Hello")
-    assert r.status_code == 400 and "Hands-free" in r.json()["detail"]
+async def test_hands_free_with_auto_detect(doctor: Account) -> None:
+    """Auto-detect: the doctor's language is the doctor, any other clearly detected language is the patient."""
+    sid = await _session(doctor, None)
+    # the patient's language is not known yet, so a doctor turn has nothing to aim at
+    r = await _auto(doctor, sid, "How many days?")
+    assert r.status_code == 400 and "not known yet" in r.json()["detail"]
+
+    r = await _auto(doctor, sid, "ನನಗೆ ಜ್ವರ ಇದೆ")
+    assert r.status_code == 200, r.text
+    t = r.json()["transcript"]
+    assert (t["speaker_role"], t["speaker_attribution"], t["language"]) == ("patient", "language", "kn")
+    assert r.json()["translation"]["translated_text"] == "I have a fever"
+
+    r = await _auto(doctor, sid, "How many days?")  # replies go to the patient's detected language
+    assert r.status_code == 200, r.text
+    assert r.json()["transcript"]["speaker_role"] == "doctor"
+    assert r.json()["translation"]["target_language"] == "kn"
+
+    r = await _auto(doctor, sid, "मुझे बुखार है")  # the patient may switch language: still the patient
+    assert r.status_code == 200, r.text
+    assert (r.json()["transcript"]["speaker_role"], r.json()["transcript"]["language"]) == ("patient", "hi")
+
+
+async def test_hands_free_refuses_same_language(doctor: Account) -> None:
     same = await _session(doctor, "en")
     r = await _auto(doctor, same, "Hello")
     assert r.status_code == 400 and "Hands-free" in r.json()["detail"]

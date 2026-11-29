@@ -109,6 +109,10 @@ export function Conversation({
   const [notice, setNotice] = useState<string | null>(null);
   const [active, setActive] = useState<TurnSpeaker | null>(null);
   const [handsFree, setHandsFree] = useState(false);
+  // Live captions: offered by the server when speech recognition streams; turned off if the provider refuses
+  const [liveCaptions, setLiveCaptions] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
+  const liveCaptionsRef = useRef(false);
   const [ownStatus, setStatus] = useState(session.status);
   const status = statusOverride ?? ownStatus;
   const [speak, setSpeak] = useState(true);
@@ -116,7 +120,7 @@ export function Conversation({
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [micId, setMicId] = useState<string>("");
   const [typed, setTyped] = useState("");
-  const [typedRole, setTypedRole] = useState<SpeakerRole>("doctor");
+  const [typedRole, setTypedRole] = useState<TurnSpeaker>("auto");
   const socket = useRef<TranslationSocket | null>(null);
   const mic = useRef<MicCapture | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -134,6 +138,9 @@ export function Conversation({
   useEffect(() => {
     speakRef.current = speak;
   }, [speak]);
+  useEffect(() => {
+    liveCaptionsRef.current = liveCaptions;
+  }, [liveCaptions]);
 
   const upsert = useCallback((key: string, patch: Partial<TurnView> & { speaker?: TurnSpeaker }) => {
     setTurns((prev) => {
@@ -149,6 +156,14 @@ export function Conversation({
     switch (msg.type) {
       case "session.ready":
         setConnected(true);
+        setLiveCaptions(!!msg.live_captions);
+        break;
+      case "transcript.partial":
+        upsert(`ws-${msg.turn_id}`, { partial: msg.text, partialLanguage: msg.language });
+        break;
+      case "live.unavailable":
+        setLiveCaptions(false);
+        setInfo(msg.message);
         break;
       case "turn.started":
         upsert(`ws-${msg.turn_id}`, { speaker: msg.speaker_role, status: "recording" });
@@ -242,7 +257,7 @@ export function Conversation({
       await mic.current.open();
       if (mics.length === 0) setMics(await listMicrophones());
       stopAudio(); // never record over our own playback
-      socket.current.send({ type: "turn.start", speaker_role: role });
+      socket.current.send({ type: "turn.start", speaker_role: role, stream: liveCaptionsRef.current });
       await mic.current.start();
       setActive(role);
     } catch {
@@ -256,10 +271,13 @@ export function Conversation({
     setActive(null);
   }, []);
 
+  // Hands-free tells speakers apart by language: the patient's is auto-detected, or set and different from the doctor's
   const handsFreeAvailable =
-    !session.auto_detect && !!session.patient_language && session.patient_language !== session.doctor_language;
+    session.auto_detect || (!!session.patient_language && session.patient_language !== session.doctor_language);
   const live = connected && status !== "ended" && status !== "paused";
   const handsFreeOn = handsFree && handsFreeAvailable && live;
+  // Typed messages default to "by language" too; without a way to tell speakers apart, fall back to the doctor
+  const typedSpeaker: TurnSpeaker = typedRole === "auto" && !handsFreeAvailable ? "doctor" : typedRole;
 
   const toggle = useCallback((role: SpeakerRole) => {
     if (handsFreeOn) return; // the buttons are replaced by the detector while hands-free is on
@@ -283,7 +301,7 @@ export function Conversation({
       }
       for (const ev of detector.push(pcm, lastLevel.current)) {
         if (ev.type === "speech.start") {
-          ws.send({ type: "turn.start", speaker_role: "auto" });
+          ws.send({ type: "turn.start", speaker_role: "auto", stream: liveCaptionsRef.current });
           ev.preRoll.forEach((frame) => ws.sendAudio(frame));
           setActive("auto");
         } else if (ev.type === "frame") {
@@ -393,7 +411,7 @@ export function Conversation({
             <RecordingIndicator active={active !== null} paused={paused} elapsed={elapsed} level={level} />
             {handsFreeAvailable && !ended ? (
               <Button variant={handsFreeOn ? "default" : "outline"} size="sm" aria-pressed={handsFreeOn}
-                disabled={!canSpeak} onClick={() => setHandsFree(!handsFreeOn)}>
+                disabled={!canSpeak} onClick={() => setHandsFree(!handsFreeOn)} title={t("liveHint")}>
                 <Ear aria-hidden="true" /> {handsFreeOn ? t("handsFreeOn") : t("handsFree")}
               </Button>
             ) : null}
@@ -417,6 +435,7 @@ export function Conversation({
 
       {notice ? <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert> : null}
       {audioError ? <Alert><AlertDescription>{audioError}</AlertDescription></Alert> : null}
+      {info ? <Alert><AlertDescription>{info}</AlertDescription></Alert> : null}
 
       {/* Conversation */}
       <section aria-label="Conversation" aria-live="polite" className="min-h-64 rounded-xl border bg-muted/50 p-3">
@@ -450,7 +469,7 @@ export function Conversation({
               <Mic className="size-4 text-recording" aria-hidden="true" />
               {active ? t("hearing") : playing ? t("playingHeld") : t("listening")}
               <span className="font-normal text-muted-foreground">
-                · {t("speakerFromLanguage", { doctor: session.doctor_language, patient: session.patient_language ?? "" })}
+                · {t("speakerFromLanguage", { doctor: session.doctor_language, patient: session.patient_language ?? t("autoDetect") })}
               </span>
             </div>
           ) : (
@@ -463,12 +482,13 @@ export function Conversation({
           <form className="flex gap-2" onSubmit={(e) => {
             e.preventDefault();
             if (!typed.trim() || !socket.current?.open) return;
-            socket.current.send({ type: "text", speaker_role: typedRole, text: typed.trim() });
+            socket.current.send({ type: "text", speaker_role: typedSpeaker, text: typed.trim() });
             setTyped("");
           }}>
             <label htmlFor="typed-role" className="sr-only">Typed message from</label>
-            <NativeSelect id="typed-role" className="w-32" value={typedRole}
-              onChange={(e) => setTypedRole(e.target.value as SpeakerRole)}>
+            <NativeSelect id="typed-role" className="w-48" value={typedSpeaker}
+              onChange={(e) => setTypedRole(e.target.value as TurnSpeaker)}>
+              {handsFreeAvailable ? <option value="auto">{t("byLanguage")}</option> : null}
               <option value="doctor">Doctor</option>
               <option value="patient">Patient</option>
             </NativeSelect>

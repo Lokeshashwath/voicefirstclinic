@@ -15,14 +15,14 @@ test("doctor records a consultation, edits and approves the AI-drafted note, and
   await page.getByLabel("Family name").fill(`Naik${Date.now() % 100000}`);
   await page.getByLabel("Date of birth").fill("1979-07-21");
   await page.getByRole("button", { name: "Register patient" }).click();
-  await expect(page.getByRole("button", { name: "Start consultation" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeVisible();
 
   // Consultation (same language: scribe only)
-  await page.getByRole("button", { name: "Start consultation" }).click();
+  await page.getByRole("button", { name: "Start conversation" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Patient consent")).toBeVisible();
   await page.getByRole("button", { name: "Patient agrees" }).click();
-  await page.getByRole("button", { name: "Start consultation" }).click();
+  await page.getByRole("button", { name: "Start conversation" }).click();
   await expect(page.getByTestId("consultation-status")).toHaveText("in progress");
 
   // Patient speaks through the (fake) microphone; doctor adds a typed observation
@@ -39,7 +39,7 @@ test("doctor records a consultation, edits and approves the AI-drafted note, and
   await expect(page.getByTestId("turn-doctor")).toContainText("Temperature is 101 F");
 
   // Stop: the note is drafted from the transcript
-  await page.getByRole("button", { name: "Stop & draft note" }).click();
+  await page.getByRole("button", { name: "Finish & draft records" }).click();
   const editor = page.getByTestId("note-editor");
   await expect(editor.getByTestId("note-status")).toHaveText("draft", { timeout: 30_000 });
   await expect(editor.getByText("AI: development mock")).toBeVisible();

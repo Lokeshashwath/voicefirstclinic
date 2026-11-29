@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { LiveSession } from "@/features/translator/live-session";
+import { ConversationPatientLink } from "@/features/translator/patient-conversations";
 
 export default function TranslatorSessionPage() {
   const { id } = useParams<{ id: string }>();
@@ -15,6 +16,7 @@ export default function TranslatorSessionPage() {
           <ArrowLeft className="size-4" aria-hidden="true" /> All conversations
         </Link>
         <h1 className="ml-2 text-lg font-semibold">Live translation</h1>
+        <ConversationPatientLink sessionId={id} />
       </div>
       <LiveSession sessionId={id} />
     </div>

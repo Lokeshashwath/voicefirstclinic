@@ -20,7 +20,7 @@ function Callback() {
     mutationFn: async () => {
       const ctx = await unwrap(api.POST("/api/v1/integrations/smart/callback", { body: { code, state } }));
       if (ctx.patient_id) {
-        const consultation = await unwrap(api.POST("/api/v1/consultations", { body: { patient_id: ctx.patient_id, doctor_language: "en", patient_language: "en", reason: "Opened from the EHR" } }));
+        const consultation = await unwrap(api.POST("/api/v1/consultations", { body: { patient_id: ctx.patient_id, doctor_language: "en", patient_language: "en", auto_detect: false, reason: "Opened from the EHR" } }));
         return `/consultations/${consultation.id}`;
       }
       if (ctx.staged_record_id) return `/integrations/staged/${ctx.staged_record_id}`;

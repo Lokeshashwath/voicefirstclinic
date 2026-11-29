@@ -2901,6 +2901,7 @@
      "translation"
     ],
     "summary": "List Sessions",
+    "description": "Your own recent conversations; with ``patient_id``, every conversation in this patient's record (any\nclinician of the organization, consultations excluded: they have their own list).",
     "operationId": "list_sessions_api_v1_translation_sessions_get",
     "security": [
      {
@@ -2916,6 +2917,23 @@
        "type": "integer",
        "default": 50,
        "title": "Limit"
+      }
+     },
+     {
+      "name": "patient_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patient Id"
       }
      }
     ],
@@ -13437,6 +13455,11 @@
       "title": "Patient Language",
       "default": "en"
      },
+     "auto_detect": {
+      "type": "boolean",
+      "title": "Auto Detect",
+      "default": false
+     },
      "reason": {
       "anyOf": [
        {
@@ -21261,6 +21284,11 @@
      "generate_note": {
       "type": "boolean",
       "title": "Generate Note",
+      "default": true
+     },
+     "draft_prescription": {
+      "type": "boolean",
+      "title": "Draft Prescription",
       "default": true
      }
     },

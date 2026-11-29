@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -21,7 +22,15 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import service as ai
-from app.ai.interfaces import ASRHints, AudioInput, Capability, ProviderError, VoiceSpec
+from app.ai.interfaces import (
+    ASRHints,
+    ASRPartial,
+    AudioInput,
+    Capability,
+    ProviderError,
+    ProviderMeta,
+    VoiceSpec,
+)
 from app.ai.interfaces.text import Glossary, GlossaryEntry
 from app.ai.safety.protect import translate_protecting_drugs
 from app.ai.safety.quality import assess
@@ -133,30 +142,44 @@ HANDS_FREE_MIN_LANGUAGE_CONFIDENCE = 0.6
 
 
 def hands_free_check(ts: TranslationSession) -> None:
-    """Hands-free mode tells speakers apart by language, so it needs two different, known languages."""
-    if ts.mode == "transcribe" or not ts.patient_language or ts.patient_language == ts.doctor_language:
+    """Hands-free mode tells speakers apart by language: the patient's must be auto-detected or differ from
+    the doctor's."""
+    if ts.mode == "transcribe" or not (
+        ts.auto_detect or (ts.patient_language and ts.patient_language != ts.doctor_language)
+    ):
         raise AppError(
-            "Hands-free mode needs the doctor's and the patient's languages set and different. "
-            "Use the Doctor speaking / Patient speaking buttons."
+            "Hands-free mode needs the patient's language set to Auto-detect, or to a language different "
+            "from the doctor's. Use the Doctor speaking / Patient speaking buttons."
         )
 
 
 def _attribute_speaker(
     ts: TranslationSession, language: str, confidence: float | None
 ) -> Literal["doctor", "patient"]:
-    """Doctor's language -> doctor, patient's language -> patient. Anything else is refused, never guessed."""
+    """Doctor's language -> doctor; the patient's language (with auto-detect: any other language) -> patient.
+    An unclear language is refused, never guessed."""
     if confidence is not None and confidence < HANDS_FREE_MIN_LANGUAGE_CONFIDENCE:
         raise AppError(
             "The language was unclear, so the speaker is unknown. Use the speaker buttons for this turn."
         )
     if language == ts.doctor_language:
         return "doctor"
-    if language == ts.patient_language:
+    if language == ts.patient_language or ts.auto_detect:
         return "patient"
     raise AppError(
         f"Speech in {language_name(language)} matches neither the doctor's nor the patient's language. "
         "Use the speaker buttons for this turn."
     )
+
+
+@dataclass
+class StreamedTranscript:
+    """Text recognised by streaming speech recognition while the person spoke (live captions)."""
+
+    text: str
+    language: str | None
+    language_confidence: float | None
+    meta: ProviderMeta
 
 
 @dataclass
@@ -167,6 +190,8 @@ class TurnInput:
     text: str | None = None
     language: str | None = None  # explicit override for this turn
     mock_transcript: str | None = None  # dev/test only, honoured by mock ASR
+    # Voice turn already transcribed by the live stream: the audio is kept for its length, not re-recognised
+    streamed: StreamedTranscript | None = None
 
 
 @dataclass
@@ -248,7 +273,11 @@ async def process_turn(
     # 1. Speech -> text (or typed text), with language detection where needed
     language_confidence: float | None = None
     asr_meta = None
-    if turn.audio is not None:
+    if turn.streamed is not None:
+        source_text, asr_meta, asr_confidence = turn.streamed.text.strip(), turn.streamed.meta, None
+        source = source or turn.streamed.language
+        language_confidence = turn.streamed.language_confidence
+    elif turn.audio is not None:
         try:
             asr = await timer.run(
                 "asr",
@@ -271,19 +300,19 @@ async def process_turn(
         asr_confidence = asr.confidence
     else:
         source_text, asr_confidence = (turn.text or "").strip(), None
-        if source is None:
-            try:
-                lid = await timer.run(
-                    "langid",
-                    ai.call(
-                        Capability.LANGID,
-                        lambda p: p.detect_text(source_text, get_settings().languages),
-                        ctx=_ctx(session, ts, user_id, "translation_langid", None),
-                    ),
-                )
-            except ProviderError as exc:
-                raise _provider_error(exc, "language detection") from exc
-            source, language_confidence = lid.language, lid.confidence
+    if source is None and source_text:  # typed text, or a live stream that reported no language
+        try:
+            lid = await timer.run(
+                "langid",
+                ai.call(
+                    Capability.LANGID,
+                    lambda p: p.detect_text(source_text, get_settings().languages),
+                    ctx=_ctx(session, ts, user_id, "translation_langid", None),
+                ),
+            )
+        except ProviderError as exc:
+            raise _provider_error(exc, "language detection") from exc
+        source, language_confidence = lid.language, lid.confidence
     if not source_text:
         raise AppError("No speech was recognised. Please speak again, closer to the microphone.")
     if source not in get_settings().languages:
@@ -619,3 +648,36 @@ async def correct_transcript(
     transcript.corrected_by = user_id if corrected else None
     transcript.corrected_at = utcnow() if corrected else None
     return transcript
+
+
+async def live_captions(
+    session: AsyncSession,
+    ts: TranslationSession,
+    user_id: uuid.UUID,
+    frames: AsyncIterator[bytes],
+    *,
+    language: str | None,
+    mock_transcript: str | None = None,
+) -> AsyncIterator[ASRPartial]:
+    """Streaming speech recognition for one turn: partial text while the person speaks, then the final.
+
+    Raises ProviderError when the provider cannot stream; the caller then processes the same audio as a normal
+    turn, so nothing the person said is lost.
+    """
+    ctx = _ctx(session, ts, user_id, "translation_asr_stream", language)
+    async for event in ai.stream(
+        Capability.ASR,
+        lambda p: p.stream(frames, language, ASRHints(phrases=ASR_KEYTERMS, mock_transcript=mock_transcript)),
+        ctx=ctx,
+        key=language,
+    ):
+        yield event
+
+
+async def live_captions_available(session: AsyncSession, ts: TranslationSession, user_id: uuid.UUID) -> bool:
+    try:
+        return await ai.can_stream(
+            Capability.ASR, ctx=_ctx(session, ts, user_id, "translation_asr_stream", None)
+        )
+    except (KeyError, ProviderError):
+        return False
