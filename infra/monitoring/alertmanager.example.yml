@@ -1,0 +1,27 @@
+# Copy to ../env/alertmanager.yml on the server and fill in real addresses (never commit them).
+# "page" alerts go to the on-call phone and email; "ticket" alerts to email only (docs/runbooks/on-call.md).
+route:
+  receiver: email
+  group_by: [alertname]
+  group_wait: 30s
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="page"]
+      receiver: oncall
+
+receivers:
+  - name: email
+    email_configs:
+      - to: ops-team@example.com
+        from: alerts@example.com
+        smarthost: smtp.example.com:587
+        auth_username: alerts@example.com
+        auth_password_file: /etc/alertmanager/smtp_password
+  - name: oncall
+    email_configs:
+      - to: oncall@example.com
+        from: alerts@example.com
+        smarthost: smtp.example.com:587
+        auth_username: alerts@example.com
+        auth_password_file: /etc/alertmanager/smtp_password
+    # Add a paging integration (e.g. webhook to the on-call tool) here.

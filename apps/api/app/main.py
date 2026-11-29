@@ -15,6 +15,7 @@ from app.ai.registry import get_routing
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
+from app.core.metrics import metrics_endpoint, metrics_middleware
 from app.core.security import get_jwt_keys
 from app.integrations import outbox
 from app.integrations.router import router as integrations_router
@@ -39,6 +40,7 @@ from app.modules.prescriptions.router import router as prescriptions_router
 from app.modules.privacy.router import router as privacy_router
 from app.modules.reports.router import router as reports_router
 from app.modules.scribe.router import router as scribe_router
+from app.modules.translation.glossary import router as glossary_router
 from app.modules.translation.router import router as translation_router
 from app.modules.users.router import router as users_router
 from app.realtime.translation_ws import router as translation_ws_router
@@ -117,7 +119,9 @@ def create_app() -> FastAPI:
         redoc_url=f"{API_PREFIX}/redoc" if docs else None,
         openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
     )
+    app.middleware("http")(metrics_middleware)
     app.middleware("http")(_request_context)
+    app.add_api_route("/metrics", metrics_endpoint, include_in_schema=False)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,
@@ -142,6 +146,7 @@ def create_app() -> FastAPI:
         patients_router,
         dashboard_router,
         ai_router,
+        glossary_router,
         translation_router,
         translation_ws_router,
         consultations_router,

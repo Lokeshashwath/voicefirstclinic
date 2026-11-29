@@ -101,6 +101,18 @@ async def _org_a_resources(a: Account) -> dict[str, str]:
             json={"name": "Partner", "scopes": ["patient:read"]},
         )
     ).json()
+    glossary = (
+        await a.client.post(
+            f"{API}/translation/glossary",
+            headers=a.headers,
+            json={
+                "term": "sore throat",
+                "source_language": "en",
+                "target_language": "kn",
+                "preferred_translation": "ಗಂಟಲು ನೋವು",
+            },
+        )
+    ).json()
     item = rx["content"]["items"][0]
     return {
         "patient_id": patient_id,
@@ -133,6 +145,7 @@ async def _org_a_resources(a: Account) -> dict[str, str]:
         "org_id": a.org_id,
         "plan_id": str(uuid.uuid4()),
         "medicine_id": str(uuid.uuid4()),
+        "entry_id": glossary["id"],
     }
 
 

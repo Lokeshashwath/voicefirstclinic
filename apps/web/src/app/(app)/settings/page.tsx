@@ -20,6 +20,7 @@ import { DoctorProfileCard } from "@/features/prescriptions/doctor-profile-card"
 import { api, errorMessage, refreshSession, type Schemas, unwrap } from "@/lib/api/client";
 import { PlanCard } from "@/features/settings/plan-card";
 import { SecurityCard } from "@/features/settings/security-card";
+import { UiLanguageCard } from "@/features/settings/ui-language-card";
 import { useAuth } from "@/lib/auth/auth-provider";
 
 const ROLE_OPTIONS = [
@@ -229,6 +230,7 @@ export default function SettingsPage() {
   return (
     <div className="grid max-w-5xl gap-4">
       <PageHeader title="Settings" />
+      <UiLanguageCard />
       <SecurityCard />
       {inOrg && can("rx:sign") ? <DoctorProfileCard /> : null}
       {inOrg ? <OrganizationSettings canEdit={can("org:manage")} /> : null}

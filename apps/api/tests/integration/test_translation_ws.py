@@ -154,3 +154,19 @@ def test_ticket_is_required_single_use_and_origin_checked(client: TestClient) ->
         assert ws.receive_json()["type"] == "session.ready"
     with pytest.raises(WebSocketDisconnect), client.websocket_connect(url):  # replayed ticket
         pass
+
+
+def test_a_ticket_opens_only_its_own_session(client: TestClient) -> None:
+    """Tenant isolation over the socket: B's valid ticket cannot open A's session."""
+    a = _login(client)
+    a_sid = _ready_session(client, a, patient_language="kn")
+    b = _login(client)  # a second clinic
+    b_sid = _ready_session(client, b, patient_language="kn")
+    assert client.post(f"{API}/translation/sessions/{a_sid}/ws-ticket", headers=b).status_code == 404
+    b_ticket = _ticket_url(client, b, b_sid).split("ticket=")[1]
+    with (
+        pytest.raises(WebSocketDisconnect) as exc,
+        client.websocket_connect(f"{API}/ws/translation/{a_sid}?ticket={b_ticket}"),
+    ):
+        pass
+    assert exc.value.code == 4401

@@ -7,7 +7,7 @@ import hashlib
 import hmac
 import secrets
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -75,6 +75,7 @@ class JwtKeys:
     private: Ed25519PrivateKey
     public: Ed25519PublicKey
     kid: str
+    previous: dict[str, Ed25519PublicKey] = field(default_factory=dict)  # kid -> key, during rotation
 
 
 @lru_cache
@@ -91,7 +92,25 @@ def get_jwt_keys() -> JwtKeys:
         raise RuntimeError("JWT private key must be Ed25519")
     public = private.public_key()
     raw = public.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
-    return JwtKeys(private=private, public=public, kid=hashlib.sha256(raw).hexdigest()[:16])
+    previous: dict[str, Ed25519PublicKey] = {}
+    for path in filter(None, (p.strip() for p in settings.jwt_previous_public_key_files.split(","))):
+        key = serialization.load_pem_public_key(Path(path).read_bytes())
+        if not isinstance(key, Ed25519PublicKey):
+            raise RuntimeError("Previous JWT public keys must be Ed25519")
+        kraw = key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        previous[hashlib.sha256(kraw).hexdigest()[:16]] = key
+    return JwtKeys(
+        private=private, public=public, kid=hashlib.sha256(raw).hexdigest()[:16], previous=previous
+    )
+
+
+def _verification_key(token: str) -> Ed25519PublicKey:
+    """The current key, or a previous one named by the token's kid (tokens signed before a rotation)."""
+    keys = get_jwt_keys()
+    kid = jwt.get_unverified_header(token).get("kid")
+    if kid and kid != keys.kid and kid in keys.previous:
+        return keys.previous[kid]
+    return keys.public
 
 
 @dataclass(frozen=True)
@@ -122,10 +141,9 @@ def create_access_token(user_id: uuid.UUID, organization_id: uuid.UUID | None, s
 
 def decode_access_token(token: str) -> AccessClaims:
     """Raises jwt.PyJWTError on any problem (signature, expiry, audience, algorithm)."""
-    keys = get_jwt_keys()
     data = jwt.decode(
         token,
-        keys.public,
+        _verification_key(token),
         algorithms=[JWT_ALGORITHM],
         audience=JWT_AUDIENCE,
         issuer=JWT_ISSUER,
@@ -170,10 +188,9 @@ def create_client_token(client_id: uuid.UUID, organization_id: uuid.UUID, scopes
 
 
 def decode_client_token(token: str) -> ClientClaims:
-    keys = get_jwt_keys()
     data = jwt.decode(
         token,
-        keys.public,
+        _verification_key(token),
         algorithms=[JWT_ALGORITHM],
         audience=PARTNER_AUDIENCE,
         issuer=JWT_ISSUER,

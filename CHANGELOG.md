@@ -5,6 +5,68 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added (follow-ups across phases)
+- Patient merge: `POST /patients/{id}/merge` (new `patient:merge` permission for org admins, step-up) re-points every
+  record of the duplicate. It keeps the duplicate's MRN as an identifier and carries a legal hold across. The
+  duplicate is hidden and answers 410 with the kept id. Includes a merge dialog with a side-by-side check.
+- Translation glossary: propose and approve terms per language direction (`/translation/glossary`). Approved
+  terms are applied through machine translation by masking, the same way medicine names are protected. Glossary
+  page added.
+- Hands-free translation: browser voice activity detection opens and closes turns. The server infers the speaker
+  from the detected language, refuses unclear turns, and records `speaker_attribution` (ADR-0018). Detection is
+  held while the app plays a translation.
+- Note version compare: added, removed and changed items per section between any two versions.
+- Department filters on consultation, prescription and discharge lists. A consultation's encounter records the
+  doctor's department.
+- Screen language (next-intl): English, Kannada and Hindi for the shell, sign-in, translator controls and
+  settings. Kannada and Hindi are machine drafts and marked unreviewed.
+- Platform console runs as a narrower database role with no access to clinical tables (ADR-0017).
+- Isolation tests for background jobs, stored objects and WebSocket tickets across organizations.
+
+### Fixed
+- Two Playwright voice tests raced the microphone start with a fixed 1.5 s sleep (failed about one run in
+  three). They now wait for the recording timer.
+
+### Added (Phase 6.7: production readiness, not deployed)
+- `/metrics` (Prometheus text format, internal network or `METRICS_TOKEN` only, no PHI in labels); Prometheus,
+  Alertmanager and node-exporter in the production stack; 9 alert rules, each naming its runbook.
+- Production compose file, production Nginx (TLS, HSTS, `/metrics` blocked), approval-gated deploy workflow
+  (GitHub `production` environment plus `PRODUCTION_DEPLOY_ENABLED`), `deploy.sh` that backs up before migrating.
+- Encrypted off-site backups (`age`, 7 daily / 4 weekly / 12 monthly) recording row counts; `restore.sh` restores
+  into staging by default, compares row counts before switching, and needs two confirmations for production.
+- Key rotation: several encryption keys by key id, plus `python -m app.cli.rotate_encryption_key` (resumable,
+  dry run) to re-encrypt columns and re-wrap object keys; JWT verification with previous public keys by `kid`.
+- `python -m app.cli.migrate`: upgrades the database, but skips when it is newer than the code (rollback).
+- Runbooks (deploy, rollback, backup/restore and drills, key rotation, incident response, on-call, monitoring)
+  and compliance documents (regulatory assessment for advisers, DPIA, processor tracker, pen-test plan,
+  go-live checklist).
+
+### Security (Phase 6.7)
+- Nginx now overwrites `X-Forwarded-For` instead of appending. Uvicorn trusts the first entry, so a client could
+  set its own IP and dodge per-IP rate limits (dev and prod configs and the custom-domain template).
+
+### Fixed (Phase 6.7)
+- The production database container now gets the application role's credentials (first start failed) and no
+  longer creates a test database.
+- The `BackupMissing` alert also fires when no backup has ever succeeded.
+
+### Added (Phase 6: Enterprise SaaS)
+- Plans with features and limits as data (no hardcoded prices), subscriptions with trials, entitlement checks,
+  usage counters, manual-invoicing billing adapter, platform admin API and console, `create_super_admin` CLI.
+- Departments, custom roles (permission picker, only permissions the admin holds), sessions and force logout,
+  audit log viewer, shared note phrase templates.
+- TOTP two-factor authentication with recovery codes, step-up on approvals, MFA policy for approvers.
+- Data deletion with a second approver, legal hold, crypto-shredding and a hashed certificate; DPDP data export,
+  correction requests and grievance contact; retention settings and purge runs; organization suspension.
+- ClamAV upload scanning (fail-closed, required in production), CSP and HSTS, container image scan in CI.
+- Per-organization AI provider settings limited to evaluated providers; reports (counts only).
+- White-label branding with accessible colours and PDF letterhead, custom-domain Nginx template; partner API
+  (OAuth client credentials, scopes, per-client rate limits; docs/PARTNER_API.md).
+- Isolation test over every HTTP operation with a path id; load test driver and report (docs/load-test).
+
+### Changed (Phase 6)
+- The sync worker sends the PDF stored at approval instead of re-rendering it (17 times faster, exact artifact).
+
 ### Added (Phase 5: EHR integration)
 - Integration engine (ADR-0007, ADR-0016): canonical model, connectors for FHIR R4, declarative REST, webhooks
   and HL7 v2; transactional outbox written in the approval transaction; worker with backoff, leases and

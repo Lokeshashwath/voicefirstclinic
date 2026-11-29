@@ -9,12 +9,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 import { hasVoice, shortLanguage, textDir } from "@/lib/languages";
 import { cn } from "@/lib/utils";
-import type { SpeakerRole, Transcript, Translation } from "@/lib/ws/translation-socket";
+import type { TurnSpeaker, Transcript, Translation } from "@/lib/ws/translation-socket";
 
 
 export interface TurnView {
   key: string;
-  speaker: SpeakerRole;
+  speaker: TurnSpeaker;
   status: "recording" | "processing" | "done" | "error";
   transcript?: Transcript;
   translation?: Translation;
@@ -56,6 +56,8 @@ export function TurnBubble({
   const isPatient = turn.speaker === "patient";
   const tr = turn.translation;
   const t = turn.transcript;
+  const who = turn.speaker === "auto" ? "Speaker" : isPatient ? "Patient" : "Doctor";
+  const inferred = t?.speaker_attribution === "language";
   const drugsAndDoses = (tr?.protected_terms ?? []).filter((p) => p.kind === "drug" || p.kind === "dose");
 
   async function save() {
@@ -81,7 +83,7 @@ export function TurnBubble({
   return (
     <li className={cn("flex", isPatient ? "justify-start" : "justify-end")} data-testid={`turn-${turn.speaker}`}>
       <article
-        aria-label={`${isPatient ? "Patient" : "Doctor"} turn`}
+        aria-label={`${who} turn`}
         className={cn(
           "w-full max-w-2xl rounded-xl border p-3 shadow-xs",
           isPatient ? "bg-background" : "border-primary/20 bg-secondary",
@@ -91,7 +93,12 @@ export function TurnBubble({
         data-highlighted={highlighted || undefined}
       >
         <header className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="font-semibold text-foreground">{isPatient ? "Patient" : "Doctor"}</span>
+          <span className="font-semibold text-foreground">{who}</span>
+          {inferred ? (
+            <Badge variant="outline" title="Hands-free mode: the speaker was inferred from the language. Check it.">
+              speaker from language
+            </Badge>
+          ) : null}
           {t ? <span>{shortLanguage(t.language)}{t.input_mode === "text" ? " · typed" : ""}</span> : null}
           {t?.is_mock || tr?.is_mock ? <Badge variant="outline">mock</Badge> : null}
           {turn.status === "processing" || turn.status === "recording" ? (

@@ -1,7 +1,8 @@
 """WebSocket gateway for live translation (ADR-0008, protocol in API_DOCUMENTATION.md).
 
 Client -> server: binary PCM16LE mono 16 kHz frames for the current turn, plus JSON control messages
-  {"type":"turn.start","speaker_role":"patient","language":"kn"|null}, {"type":"turn.end"},
+  {"type":"turn.start","speaker_role":"patient"|"doctor"|"auto","language":"kn"|null}, {"type":"turn.end"},
+  ("auto" = hands-free: the speaker is inferred from the detected language; see service.hands_free_check)
   {"type":"turn.cancel"}, {"type":"text","speaker_role":..,"text":..},
   {"type":"session.pause"|"session.resume"},
   {"type":"ping"}
@@ -93,7 +94,8 @@ class _Connection:
                         patient_id=ts.patient_id,
                         metadata={
                             "mode": "voice_ws" if turn.audio else "text_ws",
-                            "speaker": turn.speaker_role,
+                            "speaker": out.transcript.speaker_role,
+                            "speaker_attribution": out.transcript.speaker_attribution,
                         },
                     )
                     await db.commit()
@@ -134,7 +136,7 @@ class _Connection:
                         "turn_id": turn_id,
                         "translation_id": str(out.translation.id),
                         "audio_url": out.audio_url,
-                        "speaker_role": turn.speaker_role,
+                        "speaker_role": out.transcript.speaker_role,
                     }
                 )
             elif out.tts_error:
@@ -221,10 +223,10 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                     await conn.error("session_paused", "The session is paused. Resume to continue.")
                     continue
                 role = msg.get("speaker_role")
-                if role not in ("doctor", "patient"):
-                    await conn.error("bad_message", "speaker_role must be 'doctor' or 'patient'.")
+                if role not in ("doctor", "patient", "auto"):
+                    await conn.error("bad_message", "speaker_role must be 'doctor', 'patient' or 'auto'.")
                     continue
-                language = msg.get("language")
+                language = None if role == "auto" else msg.get("language")  # auto: the language decides
                 if language is not None and language not in get_settings().languages:
                     await conn.error("unsupported_language", f"Language '{language}' is not enabled.")
                     continue
@@ -264,14 +266,18 @@ async def translation_socket(ws: WebSocket, session_id: uuid.UUID, ticket: str =
                 )
             elif kind == "text":
                 role, content = msg.get("speaker_role"), (msg.get("text") or "").strip()
-                if role not in ("doctor", "patient") or not content or len(content) > 2000:
+                if role not in ("doctor", "patient", "auto") or not content or len(content) > 2000:
                     await conn.error("bad_message", "Send speaker_role and 1-2000 characters of text.")
                     continue
                 conn.turn_id += 1
                 conn.spawn(
                     conn.run_turn(
                         conn.turn_id,
-                        service.TurnInput(speaker_role=role, text=content, language=msg.get("language")),
+                        service.TurnInput(
+                            speaker_role=role,
+                            text=content,
+                            language=None if role == "auto" else msg.get("language"),
+                        ),
                     )
                 )
             elif kind in ("session.pause", "session.resume"):

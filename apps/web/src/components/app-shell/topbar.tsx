@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/i18n";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { ORG_ICON } from "@/lib/navigation";
 
@@ -17,6 +18,7 @@ const MODE_LABEL: Record<string, string> = {
 };
 
 export function Topbar() {
+  const t = useT("shell");
   const { user, logout, can } = useAuth();
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -67,7 +69,7 @@ export function Topbar() {
               ref={searchRef}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search patients  ( / )"
+              placeholder={t("searchPatients")}
               className="pl-8"
             />
           </div>
@@ -83,8 +85,8 @@ export function Topbar() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Sign out"
-          title="Sign out"
+          aria-label={t("signOut")}
+          title={t("signOut")}
           onClick={async () => {
             await logout();
             router.replace("/login");

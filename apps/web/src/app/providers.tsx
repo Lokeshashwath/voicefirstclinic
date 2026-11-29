@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api/client";
+import { UiLanguageSync } from "@/i18n";
 import { AuthProvider } from "@/lib/auth/auth-provider";
 
 let browserQueryClient: QueryClient | undefined;
@@ -33,6 +34,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={getQueryClient()}>
       <AuthProvider>
+        <UiLanguageSync />
         <TooltipProvider>{children}</TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>

@@ -13,6 +13,7 @@ from app.modules.consultations import service
 from app.modules.consultations.models import Consultation
 from app.modules.consultations.schemas import ConsentIn, ConsultationCreate, ConsultationOut, StopRequest
 from app.modules.scribe import service as scribe
+from app.modules.users.departments import member_of
 
 router = APIRouter(prefix="/consultations", tags=["consultations"])
 Conductor = Annotated[CurrentUser, Depends(require("consultation:conduct"))]
@@ -51,9 +52,12 @@ async def list_consultations(
         Literal["scheduled", "in_progress", "paused", "completed", "cancelled"] | None, Query(alias="status")
     ] = None,
     today: bool = False,
+    department_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[ConsultationOut]:
     stmt = service.ConsultationRepository(session, user.org_id).query()
+    if department_id:
+        stmt = stmt.where(member_of(Consultation.doctor_user_id, department_id))
     if patient_id:
         stmt = stmt.where(Consultation.patient_id == patient_id)
     if status_filter:

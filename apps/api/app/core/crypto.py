@@ -7,6 +7,7 @@ per-object data keys wrapped by the same master key (ADR-0012, Phase 2+).
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -21,7 +22,6 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from app.core.config import get_settings
 
 _VERSION = b"v1"
-_KEY_ID = 1
 
 
 class CryptoError(Exception):
@@ -29,8 +29,26 @@ class CryptoError(Exception):
 
 
 @lru_cache
-def _aead() -> AESGCM:
-    return AESGCM(get_settings().master_key_bytes)
+def _keys() -> dict[int, AESGCM]:
+    """Current key plus earlier keys still accepted for decryption during a rotation."""
+    s = get_settings()
+    keys = {s.encryption_key_id: AESGCM(s.master_key_bytes)}
+    for item in filter(None, (p.strip() for p in s.encryption_previous_keys.split(","))):
+        kid, _, b64 = item.partition(":")
+        raw = base64.b64decode(b64)
+        if not kid.isdigit() or len(raw) != 32:
+            raise CryptoError("ENCRYPTION_PREVIOUS_KEYS must be id:base64 of 32-byte keys")
+        if int(kid) != s.encryption_key_id:
+            keys.setdefault(int(kid), AESGCM(raw))
+    return keys
+
+
+def current_key_id() -> int:
+    return get_settings().encryption_key_id
+
+
+def key_id_of(blob: bytes) -> int:
+    return int(blob[2])
 
 
 @lru_cache
@@ -40,16 +58,18 @@ def _blind_key() -> bytes:
 
 def encrypt_bytes(plaintext: bytes, associated_data: bytes | None = None) -> bytes:
     nonce = os.urandom(12)
-    return _VERSION + bytes([_KEY_ID]) + nonce + _aead().encrypt(nonce, plaintext, associated_data)
+    kid = current_key_id()
+    return _VERSION + bytes([kid]) + nonce + _keys()[kid].encrypt(nonce, plaintext, associated_data)
 
 
 def decrypt_bytes(blob: bytes, associated_data: bytes | None = None) -> bytes:
     if len(blob) < 3 + 12 + 16 or blob[:2] != _VERSION:
         raise CryptoError("Unsupported ciphertext format")
-    if blob[2] != _KEY_ID:
+    key = _keys().get(blob[2])
+    if key is None:
         raise CryptoError("Unknown encryption key id")
     nonce, body = blob[3:15], blob[15:]
-    return _aead().decrypt(nonce, body, associated_data)
+    return key.decrypt(nonce, body, associated_data)
 
 
 def encrypt_str(value: str | None) -> bytes | None:

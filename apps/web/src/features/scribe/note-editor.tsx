@@ -37,6 +37,7 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import { downloadFile } from "@/lib/download";
 import { cn } from "@/lib/utils";
 import { SyncBadge } from "@/features/integrations/sync-badge";
+import { diffDrafts } from "@/features/scribe/version-diff";
 
 type Note = Schemas["NoteOut"];
 type Draft = Schemas["ScribeDraft"];
@@ -444,7 +445,81 @@ function Versions({ noteId }: { noteId: string }) {
             ))}
           </ol>
         ) : <p className="text-xs text-muted-foreground">Loading…</p>}
+        {q.data && q.data.length > 1 ? <VersionCompare noteId={noteId} versions={q.data.map((v) => v.version)} /> : null}
       </CardContent>
     </Card>
+  );
+}
+
+function VersionCompare({ noteId, versions }: { noteId: string; versions: number[] }) {
+  const latest = versions[versions.length - 1] ?? 1;
+  const [from, setFrom] = useState(versions[versions.length - 2] ?? 1);
+  const [to, setTo] = useState(latest);
+  const [open, setOpen] = useState(false);
+  const q = useQuery({
+    queryKey: ["note-versions", noteId, "content"],
+    enabled: open,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/scribe/{note_id}/versions", {
+          params: { path: { note_id: noteId }, query: { include_content: true } },
+        }),
+      ),
+  });
+  const diff = useMemo(() => {
+    const a = q.data?.find((v) => v.version === from)?.content;
+    const b = q.data?.find((v) => v.version === to)?.content;
+    return a && b ? diffDrafts(a, b, SECTIONS.map((s) => s.key)) : null;
+  }, [q.data, from, to]);
+
+  if (!open) {
+    return (
+      <Button variant="outline" size="sm" className="mt-2" onClick={() => setOpen(true)}>
+        <History aria-hidden="true" /> Compare versions
+      </Button>
+    );
+  }
+  return (
+    <div className="mt-3 grid gap-2 border-t pt-3 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="diff-from">From</label>
+        <NativeSelect id="diff-from" value={String(from)} onChange={(e) => setFrom(Number(e.target.value))}>
+          {versions.map((v) => <option key={v} value={v}>v{v}</option>)}
+        </NativeSelect>
+        <label htmlFor="diff-to">to</label>
+        <NativeSelect id="diff-to" value={String(to)} onChange={(e) => setTo(Number(e.target.value))}>
+          {versions.map((v) => <option key={v} value={v}>v{v}</option>)}
+        </NativeSelect>
+      </div>
+      {q.isPending ? <p className="text-muted-foreground">Loading…</p> : null}
+      {q.isError ? <p role="alert" className="text-destructive">{errorMessage(q.error)}</p> : null}
+      {diff && diff.length === 0 ? <p className="text-muted-foreground">No differences between v{from} and v{to}.</p> : null}
+      {diff?.map((d) => (
+        <section key={d.section} aria-label={`Changes in ${SECTION_LABEL[d.section] ?? d.section}`}>
+          <h4 className="font-medium">{SECTION_LABEL[d.section] ?? d.section}</h4>
+          <ul className="grid gap-1">
+            {d.changes.map((c) =>
+              c.kind === "added" ? (
+                <li key={`a-${c.after.id ?? c.after.text}`} className="rounded bg-emerald-50 px-2 py-1 text-emerald-900">
+                  <span className="font-medium">Added: </span>{c.after.text}
+                </li>
+              ) : c.kind === "removed" ? (
+                <li key={`r-${c.before.id ?? c.before.text}`} className="rounded bg-red-50 px-2 py-1 text-red-900">
+                  <span className="font-medium">Removed: </span><del>{c.before.text}</del>
+                </li>
+              ) : (
+                <li key={`c-${c.after.id ?? c.after.text}`} className="rounded bg-amber-50 px-2 py-1 text-amber-950">
+                  <span className="font-medium">Changed: </span><del>{c.before.text}</del> → {c.after.text}
+                  {c.before.provenance !== c.after.provenance
+                    ? ` (${PROVENANCE[c.before.provenance]?.label ?? c.before.provenance} → ${PROVENANCE[c.after.provenance]?.label ?? c.after.provenance})`
+                    : ""}
+                </li>
+              ),
+            )}
+          </ul>
+          {d.unchanged ? <p className="text-muted-foreground">{d.unchanged} unchanged</p> : null}
+        </section>
+      ))}
+    </div>
   );
 }

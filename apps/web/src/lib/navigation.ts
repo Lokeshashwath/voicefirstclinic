@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Building2,
   ClipboardList,
   FileHeart,
@@ -44,6 +45,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "patients", label: "Patients", href: "/patients", icon: Users, phase: 1, permission: "patient:read" },
   { key: "consultations", label: "Consultations", href: "/consultations", icon: ClipboardList, phase: 3 },
   { key: "translator", label: "Live Translator", href: "/translator", icon: Languages, phase: 2 },
+  { key: "glossary", label: "Glossary", href: "/glossary", icon: BookOpen, phase: 2, permission: "translation:use" },
   { key: "scribe", label: "Medical Scribe", href: "/scribe", icon: Mic, phase: 3 },
   { key: "prescriptions", label: "Prescriptions", href: "/prescriptions", icon: Pill, phase: 4 },
   { key: "discharge", label: "Discharge Summaries", href: "/discharge", icon: FileHeart, phase: 4, feature: "discharge_summaries" },

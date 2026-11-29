@@ -67,7 +67,7 @@ class ConsentNotice(BaseModel):
 
 
 class TextTurnRequest(Strict):
-    speaker_role: SpeakerRole
+    speaker_role: SpeakerRole | Literal["auto"]
     text: str = Field(min_length=1, max_length=2000)
     language: Language | None = None
 
@@ -88,6 +88,7 @@ class TranscriptOut(BaseModel):
     id: uuid.UUID
     sequence: int
     speaker_role: str
+    speaker_attribution: str = "selected"
     input_mode: str
     language: str
     language_confidence: float | None

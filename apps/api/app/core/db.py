@@ -85,6 +85,32 @@ async def set_tenant(session: AsyncSession, organization_id: uuid.UUID | None) -
     )
 
 
+def platform_role_name() -> str:
+    """The narrower role of the platform console (migration 0013): ``<application role>_platform``."""
+    from sqlalchemy.engine import make_url
+
+    user = make_url(get_settings().database_url).username or "app_user"
+    if not user.replace("_", "").isalnum():
+        raise ValueError("Unexpected database user name")
+    return f"{user}_platform"
+
+
+async def use_platform_role(session: AsyncSession) -> None:
+    """Run the rest of this request as the platform role: tenant-lifecycle tables only, no clinical data.
+
+    ``SET LOCAL`` ends with the transaction, so the role is set again whenever the session begins a new one.
+    """
+    from sqlalchemy import event
+
+    statement = f'SET LOCAL ROLE "{platform_role_name()}"'
+
+    def _reapply(_session: object, _transaction: object, connection: object) -> None:
+        connection.exec_driver_sql(statement)  # type: ignore[attr-defined]
+
+    event.listen(session.sync_session, "after_begin", _reapply)
+    await session.execute(text(statement))
+
+
 async def get_session() -> AsyncIterator[AsyncSession]:
     """Request-scoped session: commit on success, roll back on error.
 

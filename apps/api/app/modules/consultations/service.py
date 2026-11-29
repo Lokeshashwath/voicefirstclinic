@@ -23,6 +23,7 @@ from app.modules.patients.models import Patient, PatientAllergy
 from app.modules.patients.service import PatientRepository, age_years, full_name
 from app.modules.scribe.models import ClinicalNote
 from app.modules.translation.models import TranslationSession
+from app.modules.users.departments import department_of
 
 CAPTURE_CONSENT: list[consent.Purpose] = ["audio_recording", "ai_processing"]
 
@@ -52,6 +53,7 @@ async def create(
         encounter_type="outpatient",
         status="in_progress",
         attending_user_id=user_id,
+        department_id=await department_of(session, user_id),
     )
     session.add(encounter)
     await session.flush()

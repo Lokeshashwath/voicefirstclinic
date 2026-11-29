@@ -31,6 +31,7 @@ from app.modules.prescriptions.schemas import (
     TemplateIn,
     TemplateOut,
 )
+from app.modules.users.departments import member_of
 
 router = APIRouter(prefix="/prescriptions", tags=["prescriptions"])
 Reader = Annotated[CurrentUser, Depends(require("patient:read"))]
@@ -125,9 +126,12 @@ async def list_prescriptions(
     session: TenantSession,
     patient_id: uuid.UUID | None = None,
     consultation_id: uuid.UUID | None = None,
+    department_id: uuid.UUID | None = None,
     limit: int = 50,
 ) -> list[RxOut]:
     stmt = select(Prescription).where(Prescription.organization_id == user.org_id)
+    if department_id:
+        stmt = stmt.where(member_of(Prescription.author_user_id, department_id))
     if patient_id:
         stmt = stmt.where(Prescription.patient_id == patient_id)
     if consultation_id:

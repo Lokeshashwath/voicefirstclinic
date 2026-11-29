@@ -27,6 +27,7 @@ from app.core.model_helpers import TenantMixin, UUIDPrimaryKey, enum_check
 SESSION_STATUSES = ("active", "paused", "ended")
 SESSION_MODES = ("translate", "transcribe")
 SPEAKER_ROLES = ("doctor", "patient", "attendant", "unknown")
+SPEAKER_ATTRIBUTIONS = ("selected", "language")
 INPUT_MODES = ("voice", "text")
 CONFIDENCE_BANDS = ("high", "medium", "low")
 GLOSSARY_CATEGORIES = ("drug", "unit", "anatomy", "procedure", "phrase", "other")
@@ -85,6 +86,7 @@ class Transcript(UUIDPrimaryKey, TenantMixin, Base):
         UniqueConstraint("translation_session_id", "sequence", name="uq_transcripts_session_sequence"),
         enum_check("speaker_role", SPEAKER_ROLES),
         enum_check("input_mode", INPUT_MODES),
+        enum_check("speaker_attribution", SPEAKER_ATTRIBUTIONS),
     )
 
     translation_session_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -94,6 +96,9 @@ class Transcript(UUIDPrimaryKey, TenantMixin, Base):
     audio_session_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("audio_sessions.id"))
     sequence: Mapped[int] = mapped_column(Integer, nullable=False)
     speaker_role: Mapped[str] = mapped_column(String(10), nullable=False)
+    # "selected": a person pressed Doctor/Patient speaking. "language": hands-free mode inferred the speaker
+    # from the detected language (doctor's language -> doctor). Shown in the transcript; review it.
+    speaker_attribution: Mapped[str] = mapped_column(String(10), nullable=False, server_default="selected")
     input_mode: Mapped[str] = mapped_column(String(5), nullable=False, server_default="voice")
     language: Mapped[str] = mapped_column(String(16), nullable=False)
     language_confidence: Mapped[float | None] = mapped_column(Float)

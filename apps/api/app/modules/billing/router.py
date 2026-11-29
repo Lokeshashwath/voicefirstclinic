@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
@@ -12,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_session, set_tenant, utcnow
+from app.core.db import get_session, set_tenant, use_platform_role, utcnow
 from app.core.deps import CurrentUser, CurrentUserDep, TenantSession, require
 from app.core.errors import AppError, Forbidden, NotFound
 from app.modules.audit.service import audit
@@ -23,7 +24,6 @@ from app.modules.billing.providers import InvoiceDraft, InvoiceLine, provider_fo
 from app.modules.organizations.models import Organization
 
 router = APIRouter(prefix="/billing", tags=["billing"])
-DbSession = Annotated[AsyncSession, Depends(get_session, scope="function")]  # platform admin: no tenant bound
 admin = APIRouter(prefix="/admin", tags=["platform admin"])
 BillingManager = Annotated[CurrentUser, Depends(require("billing:manage"))]
 
@@ -154,6 +154,21 @@ async def require_super_admin(user: CurrentUserDep) -> CurrentUser:
 
 
 SuperAdmin = Annotated[CurrentUser, Depends(require_super_admin)]
+
+
+async def get_platform_session(
+    _user: SuperAdmin, session: Annotated[AsyncSession, Depends(get_session, scope="function")]
+) -> AsyncIterator[AsyncSession]:
+    """The request session, switched to the platform DB role once the caller is known to be a super admin.
+
+    That role reaches plans, subscriptions, organizations, usage, sessions and the audit log only (migration
+    0013); any query on a clinical table fails with "permission denied" instead of returning data.
+    """
+    await use_platform_role(session)
+    yield session
+
+
+DbSession = Annotated[AsyncSession, Depends(get_platform_session, scope="function")]  # no tenant bound
 
 
 class PlanIn(Strict):

@@ -1,0 +1,63 @@
+{
+  "_meta": { "reviewed": true, "note": "Source language." },
+  "nav": {
+    "dashboard": "Dashboard",
+    "patients": "Patients",
+    "consultations": "Consultations",
+    "translator": "Live Translator",
+    "glossary": "Glossary",
+    "scribe": "Medical Scribe",
+    "prescriptions": "Prescriptions",
+    "discharge": "Discharge Summaries",
+    "documents": "Medical Documents",
+    "integrations": "EHR Integrations",
+    "reports": "Reports",
+    "admin": "Administration",
+    "platform": "Platform",
+    "settings": "Settings",
+    "soon": "Soon",
+    "main": "Main navigation"
+  },
+  "shell": {
+    "searchPatients": "Search patients  ( / )",
+    "searchLabel": "Search patients",
+    "signOut": "Sign out"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "signInHint": "Use the email address you registered with.",
+    "email": "Email",
+    "password": "Password",
+    "mfaTitle": "Two-factor authentication",
+    "mfaHint": "Enter the 6-digit code from your authenticator app, or one of your recovery codes.",
+    "code": "Code",
+    "verify": "Verify",
+    "checking": "Checking…"
+  },
+  "translator": {
+    "patientSpeaking": "Patient speaking ({shortcut})",
+    "doctorSpeaking": "Doctor speaking ({shortcut})",
+    "stopAndTranslate": "Stop & translate ({shortcut})",
+    "paused": "PAUSED",
+    "rec": "REC {time}",
+    "handsFree": "Hands-free",
+    "handsFreeOn": "Hands-free on",
+    "hearing": "Hearing speech…",
+    "playingHeld": "Playing the translation: listening is held",
+    "listening": "Microphone on: listening for the next speaker",
+    "speakerFromLanguage": "The speaker is detected from the language ({doctor} doctor, {patient} patient)",
+    "typePlaceholder": "Or type a message to translate",
+    "translate": "Translate",
+    "speakingAloud": "Speaking aloud",
+    "muted": "Muted",
+    "pause": "Pause",
+    "resume": "Resume",
+    "end": "End"
+  },
+  "settings": {
+    "uiLanguage": "Screen language",
+    "uiLanguageHint": "Only the screens change. Clinical documents use the language chosen for each document.",
+    "draftNotice": "Kannada and Hindi screen text is a machine draft awaiting review by a native speaker."
+  }
+}

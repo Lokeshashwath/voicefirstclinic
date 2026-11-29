@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, ApiError, errorMessage } from "@/lib/api/client";
+import { useT } from "@/i18n";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { loginSchema } from "@/lib/validation";
 
@@ -25,6 +26,7 @@ function safeNext(): string {
 }
 
 export default function LoginPage() {
+  const t = useT("auth");
   const router = useRouter();
   const { login, completeMfa } = useAuth();
   const [challenge, setChallenge] = useState<string | null>(null);
@@ -77,18 +79,18 @@ export default function LoginPage() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Two-factor authentication</CardTitle>
-          <CardDescription>Enter the 6-digit code from your authenticator app, or one of your recovery codes.</CardDescription>
+          <CardTitle className="text-xl">{t("mfaTitle")}</CardTitle>
+          <CardDescription>{t("mfaHint")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onCode} className="grid gap-4">
             {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
-            <Field id="mfa-code" label="Code">
+            <Field id="mfa-code" label={t("code")}>
               <Input id="mfa-code" inputMode="text" autoComplete="one-time-code" autoFocus value={code}
                 onChange={(e) => setCode(e.target.value)} maxLength={20} />
             </Field>
             <Button type="submit" size="lg" disabled={verifying || code.trim().length < 6}>
-              {verifying ? "Checking…" : "Verify"}
+              {verifying ? t("checking") : t("verify")}
             </Button>
             <Button type="button" variant="link" className="h-auto px-0" onClick={() => { setChallenge(null); setCode(""); setError(null); }}>
               Use a different account
@@ -102,8 +104,8 @@ export default function LoginPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Sign in</CardTitle>
-        <CardDescription>Use the email address you registered with.</CardDescription>
+        <CardTitle className="text-xl">{t("signIn")}</CardTitle>
+        <CardDescription>{t("signInHint")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4" noValidate>
@@ -119,18 +121,18 @@ export default function LoginPage() {
               </AlertDescription>
             </Alert>
           ) : null}
-          <Field id="email" label="Email" error={errors.email?.message}>
+          <Field id="email" label={t("email")} error={errors.email?.message}>
             <Input id="email" type="email" autoComplete="username" autoFocus
               aria-invalid={!!errors.email} aria-describedby={describedBy("email", errors.email?.message)}
               {...form.register("email")} />
           </Field>
-          <Field id="password" label="Password" error={errors.password?.message}>
+          <Field id="password" label={t("password")} error={errors.password?.message}>
             <Input id="password" type="password" autoComplete="current-password"
               aria-invalid={!!errors.password} aria-describedby={describedBy("password", errors.password?.message)}
               {...form.register("password")} />
           </Field>
           <Button type="submit" size="lg" disabled={isSubmitting}>
-            {isSubmitting ? "Signing in…" : "Sign in"}
+            {isSubmitting ? t("signingIn") : t("signIn")}
           </Button>
           <div className="flex justify-between text-sm">
             <Link href="/forgot-password" className="text-primary hover:underline">

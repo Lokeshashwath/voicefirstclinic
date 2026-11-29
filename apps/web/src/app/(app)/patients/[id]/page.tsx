@@ -17,10 +17,11 @@ import { Admissions } from "@/features/discharge/admissions";
 import { DocumentList } from "@/features/documents/document-list";
 import { HistoryPanel } from "@/features/history/history-panel";
 import { PatientPrivacy } from "@/features/privacy/patient-privacy";
+import { MergePatientButton } from "@/features/patients/merge-patient";
 import { AllergyList, ConditionList, MedicationList } from "@/features/patients/clinical-lists";
 import { NewPrescriptionButton, PrescriptionList } from "@/features/prescriptions/rx-list";
 import { ageSex, LANGUAGE_LABEL } from "@/features/patients/mapping";
-import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { api, ApiError, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -172,7 +173,22 @@ export default function PatientProfilePage() {
   });
 
   if (q.isPending) return <Skeleton className="h-40" />;
-  if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
+  if (q.isError) {
+    const kept = q.error instanceof ApiError && q.error.status === 410 ? q.error.problem.extra?.merged_into_patient_id : null;
+    if (typeof kept === "string") {
+      return (
+        <Card>
+          <CardContent className="grid gap-2">
+            <p className="font-medium">This record was merged into another patient.</p>
+            <Link href={`/patients/${kept}`} className={buttonVariants({ className: "justify-self-start" })}>
+              Open the patient record
+            </Link>
+          </CardContent>
+        </Card>
+      );
+    }
+    return <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
+  }
   const p = q.data;
   const canWrite = can("patient:write");
 
@@ -201,6 +217,7 @@ export default function PatientProfilePage() {
                 <Pencil aria-hidden="true" /> Edit
               </Link>
             ) : null}
+            {can("patient:merge") && canWrite ? <MergePatientButton patient={p} /> : null}
           </div>
         </CardContent>
       </Card>

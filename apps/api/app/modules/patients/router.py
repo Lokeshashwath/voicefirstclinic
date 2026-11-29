@@ -11,6 +11,8 @@ from app.core.deps import CurrentUser, TenantSession, require
 from app.core.errors import NotFound
 from app.modules.audit.models import AuditLog
 from app.modules.audit.service import audit
+from app.modules.auth.mfa import StepUp
+from app.modules.patients import merge as merging
 from app.modules.patients import service
 from app.modules.patients.models import Patient, PatientAllergy, PatientCondition, PatientMedication
 from app.modules.patients.schemas import (
@@ -23,6 +25,8 @@ from app.modules.patients.schemas import (
     DuplicateCheckResult,
     MedicationIn,
     MedicationOut,
+    MergeIn,
+    MergeOut,
     PatientCreate,
     PatientOut,
     PatientPage,
@@ -36,6 +40,7 @@ router = APIRouter(prefix="/patients", tags=["patients"])
 Reader = Annotated[CurrentUser, Depends(require("patient:read"))]
 Writer = Annotated[CurrentUser, Depends(require("patient:write"))]
 Auditor = Annotated[CurrentUser, Depends(require("audit:read"))]
+Merger = Annotated[CurrentUser, Depends(require("patient:merge", "patient:write"))]
 
 
 async def _get_patient(
@@ -43,8 +48,41 @@ async def _get_patient(
 ) -> Patient:
     patient = await service.PatientRepository(session, user.org_id).get(patient_id, for_update=for_update)
     if patient is None:
+        kept = await merging.merged_target(session, user.org_id, patient_id)
+        if kept is not None:
+            raise merging.PatientMerged(
+                "This record was merged into another patient. Open that record instead.",
+                extra={"merged_into_patient_id": str(kept)},
+            )
         raise NotFound("Patient not found")
     return patient
+
+
+@router.post("/{patient_id}/merge", response_model=MergeOut, dependencies=[StepUp])
+async def merge_patient(
+    patient_id: uuid.UUID, data: MergeIn, request: Request, user: Merger, session: TenantSession
+) -> MergeOut:
+    """Fold a duplicate record into this one. Everything moves; the duplicate stays, marked as merged."""
+    result = await merging.merge(session, user.org_id, patient_id, data.duplicate_patient_id, user.id)
+    for pid, role in ((patient_id, "kept"), (data.duplicate_patient_id, "merged_away")):
+        await audit(
+            session,
+            request=request,
+            action="patient.merge",
+            organization_id=user.org_id,
+            actor_user_id=user.id,
+            resource_type="patient",
+            resource_id=pid,
+            patient_id=pid,
+            metadata={
+                "role": role,
+                "kept_patient_id": str(patient_id),
+                "merged_patient_id": str(data.duplicate_patient_id),
+                "moved": result.moved,
+                "reason": data.reason,
+            },
+        )
+    return MergeOut(patient=await service.to_out(session, result.kept), moved=result.moved)
 
 
 @router.get("", response_model=PatientPage)

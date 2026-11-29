@@ -29,7 +29,8 @@ test("doctor records a consultation, edits and approves the AI-drafted note, and
   const patientButton = page.getByRole("button", { name: /Patient speaking/ });
   await expect(patientButton).toBeEnabled();
   await patientButton.click();
-  await page.waitForTimeout(1500);
+  // Wait until the recorder has run for 2 s (a fixed sleep raced the microphone start under load).
+  await expect(page.getByRole("status").filter({ hasText: /REC 00:0[2-9]/ })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: /Stop & translate/ }).click();
   await expect(page.getByTestId("turn-patient").getByTestId("original-text")).toContainText("[MOCK ASR en]");
   await page.getByLabel("Typed message from").selectOption("doctor");

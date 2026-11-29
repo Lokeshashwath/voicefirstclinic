@@ -270,7 +270,7 @@ async def text_turn(
         resource_type="translation_session",
         resource_id=ts.id,
         patient_id=ts.patient_id,
-        metadata={"mode": "text", "speaker": data.speaker_role},
+        metadata={"mode": "text", "speaker": out.transcript.speaker_role},
     )
     return out
 

@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     # Secrets
     secret_key: str = "dev-only-change-me"
     encryption_master_key: str = ""
+    # Key rotation (docs/runbooks/key-rotation.md): the current key's id (1-255) and earlier keys still
+    # needed until `python -m app.cli.rotate_encryption_key` re-encrypted everything: "id:base64,id:base64".
+    encryption_key_id: int = Field(default=1, ge=1, le=255)
+    encryption_previous_keys: str = ""
+    # JWT verification keys kept during a signing-key rotation (comma-separated public key files).
+    jwt_previous_public_key_files: str = ""
     blind_index_key: str = ""
     jwt_private_key_file: Path = Path("./secrets/jwt_ed25519_private.pem")
     jwt_public_key_file: Path = Path("./secrets/jwt_ed25519_public.pem")
@@ -85,6 +91,8 @@ class Settings(BaseSettings):
     ai_override_approved: str = (
         "asr:sarvam,mt:sarvam,tts:sarvam,langid:sarvam,llm:anthropic,extraction:anthropic"
     )
+    # /metrics: answered on loopback/private networks, or with this bearer token (Prometheus scrapes).
+    metrics_token: str = ""
     # Upload scanning (Phase 6.3): clamav in staging/production; none only for development.
     upload_scanner: Literal["none", "clamav"] = "none"
     clamav_host: str = "127.0.0.1"

@@ -1,0 +1,80 @@
+# Alert rules (DEPLOYMENT.md § 6). Each alert names the runbook to follow.
+groups:
+  - name: availability
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: The API is not answering scrapes.
+          runbook: docs/runbooks/incident-response.md#api-down
+
+      - alert: DatabaseUnavailable
+        expr: cc_database_up == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: The API cannot reach PostgreSQL.
+          runbook: docs/runbooks/incident-response.md#database
+
+      - alert: High5xxRate
+        expr: sum(rate(cc_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(cc_http_requests_total[5m])), 0.001) > 0.02
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: More than 2% of API requests fail with a server error.
+          runbook: docs/runbooks/incident-response.md#errors
+
+      - alert: SlowApi
+        expr: histogram_quantile(0.95, sum by (le) (rate(cc_http_request_duration_seconds_bucket[10m]))) > 2
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: API p95 latency above 2 s for 15 minutes.
+          runbook: docs/runbooks/incident-response.md#slow
+
+  - name: clinical-integrations
+    rules:
+      - alert: SyncJobsNeedAction
+        expr: cc_sync_jobs{status="failed_permanent"} > 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: EHR sync jobs failed permanently and need an administrator.
+          runbook: docs/runbooks/incident-response.md#ehr-sync
+
+      - alert: SyncBacklogGrowing
+        expr: cc_sync_jobs{status=~"pending|failed_retryable"} > 100
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: More than 100 EHR sync jobs are waiting.
+          runbook: docs/runbooks/incident-response.md#ehr-sync
+
+      - alert: AiProviderErrors
+        expr: sum by (capability) (cc_ai_calls_15m{outcome="error"}) / clamp_min(sum by (capability) (cc_ai_calls_15m), 1) > 0.1
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 10% of {{ $labels.capability }} AI calls fail."
+          runbook: docs/runbooks/incident-response.md#ai-provider
+
+  - name: host
+    rules:
+      - alert: DiskAlmostFull
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/host"} / node_filesystem_size_bytes{mountpoint="/host"}) > 0.8
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: Disk usage above 80%.
+          runbook: docs/runbooks/incident-response.md#disk
+
+      - alert: BackupMissing
+        # absent(): also fires when no backup has ever succeeded (the metric does not exist yet).
+        expr: (time() - node_textfile_backup_last_success_timestamp_seconds > 26 * 3600) or absent(node_textfile_backup_last_success_timestamp_seconds)
+        for: 15m
+        labels: { severity: page }
+        annotations:
+          summary: No successful backup in the last 26 hours.
+          runbook: docs/runbooks/backup-restore.md

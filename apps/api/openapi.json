@@ -1257,6 +1257,65 @@
     ]
    }
   },
+  "/api/v1/patients/{patient_id}/merge": {
+   "post": {
+    "tags": [
+     "patients"
+    ],
+    "summary": "Merge Patient",
+    "description": "Fold a duplicate record into this one. Everything moves; the duplicate stays, marked as merged.",
+    "operationId": "merge_patient_api_v1_patients__patient_id__merge_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MergeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MergeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/patients": {
    "get": {
     "tags": [
@@ -2397,6 +2456,341 @@
     ]
    }
   },
+  "/api/v1/translation/glossary": {
+   "get": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "List Entries",
+    "operationId": "list_entries_api_v1_translation_glossary_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "proposed",
+          "approved"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "source_language",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "en",
+          "hi",
+          "bn",
+          "gu",
+          "kn",
+          "ml",
+          "mr",
+          "or",
+          "pa",
+          "ta",
+          "te",
+          "as",
+          "brx",
+          "doi",
+          "kok",
+          "ks",
+          "mai",
+          "mni",
+          "ne",
+          "sa",
+          "sat",
+          "sd",
+          "ur"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Source Language"
+      }
+     },
+     {
+      "name": "target_language",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "en",
+          "hi",
+          "bn",
+          "gu",
+          "kn",
+          "ml",
+          "mr",
+          "or",
+          "pa",
+          "ta",
+          "te",
+          "as",
+          "brx",
+          "doi",
+          "kok",
+          "ks",
+          "mai",
+          "mni",
+          "ne",
+          "sa",
+          "sat",
+          "sd",
+          "ur"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Target Language"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/GlossaryOut"
+         },
+         "title": "Response List Entries Api V1 Translation Glossary Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Propose",
+    "description": "Anyone who translates can propose; an administrator approves before it is used.",
+    "operationId": "propose_api_v1_translation_glossary_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GlossaryIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GlossaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/glossary/{entry_id}": {
+   "put": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Edit",
+    "description": "Editing an approved entry needs an administrator, and puts it back to proposed unless they made it.",
+    "operationId": "edit_api_v1_translation_glossary__entry_id__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GlossaryIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GlossaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Delete",
+    "operationId": "delete_api_v1_translation_glossary__entry_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/translation/glossary/{entry_id}/approve": {
+   "post": {
+    "tags": [
+     "translation"
+    ],
+    "summary": "Approve",
+    "operationId": "approve_api_v1_translation_glossary__entry_id__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GlossaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/translation/languages": {
    "get": {
     "tags": [
@@ -3342,6 +3736,23 @@
        "type": "boolean",
        "default": false,
        "title": "Today"
+      }
+     },
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
       }
      },
      {
@@ -4757,6 +5168,23 @@
       }
      },
      {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     },
+     {
       "name": "limit",
       "in": "query",
       "required": false,
@@ -6095,6 +6523,23 @@
         }
        ],
        "title": "Encounter Id"
+      }
+     },
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
       }
      }
     ],
@@ -13326,7 +13771,7 @@
        "type": "string"
       },
       "type": "array",
-      "maxItems": 17,
+      "maxItems": 18,
       "minItems": 1,
       "title": "Permissions"
      }
@@ -14951,6 +15396,172 @@
      "consultation_id"
     ],
     "title": "GenerateRequest"
+   },
+   "GlossaryIn": {
+    "properties": {
+     "term": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Term"
+     },
+     "source_language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi",
+       "bn",
+       "gu",
+       "kn",
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
+      ],
+      "title": "Source Language"
+     },
+     "target_language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi",
+       "bn",
+       "gu",
+       "kn",
+       "ml",
+       "mr",
+       "or",
+       "pa",
+       "ta",
+       "te",
+       "as",
+       "brx",
+       "doi",
+       "kok",
+       "ks",
+       "mai",
+       "mni",
+       "ne",
+       "sa",
+       "sat",
+       "sd",
+       "ur"
+      ],
+      "title": "Target Language"
+     },
+     "preferred_translation": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Preferred Translation"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "drug",
+       "unit",
+       "anatomy",
+       "procedure",
+       "phrase",
+       "other"
+      ],
+      "title": "Category",
+      "default": "other"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "term",
+     "source_language",
+     "target_language",
+     "preferred_translation"
+    ],
+    "title": "GlossaryIn"
+   },
+   "GlossaryOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "term": {
+      "type": "string",
+      "title": "Term"
+     },
+     "source_language": {
+      "type": "string",
+      "title": "Source Language"
+     },
+     "target_language": {
+      "type": "string",
+      "title": "Target Language"
+     },
+     "preferred_translation": {
+      "type": "string",
+      "title": "Preferred Translation"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "proposed_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed By"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "term",
+     "source_language",
+     "target_language",
+     "preferred_translation",
+     "category",
+     "status",
+     "proposed_by",
+     "approved_by"
+    ],
+    "title": "GlossaryOut"
    },
    "GrievanceContact": {
     "properties": {
@@ -16938,6 +17549,49 @@
      "source"
     ],
     "title": "MedicineOut"
+   },
+   "MergeIn": {
+    "properties": {
+     "duplicate_patient_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Duplicate Patient Id"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 5,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "duplicate_patient_id",
+     "reason"
+    ],
+    "title": "MergeIn",
+    "description": "Merge ``duplicate_patient_id`` into the patient in the path (the record to keep)."
+   },
+   "MergeOut": {
+    "properties": {
+     "patient": {
+      "$ref": "#/components/schemas/PatientOut"
+     },
+     "moved": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Moved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "patient",
+     "moved"
+    ],
+    "title": "MergeOut"
    },
    "MessageResponse": {
     "properties": {
@@ -21021,10 +21675,18 @@
    "TextTurnRequest": {
     "properties": {
      "speaker_role": {
-      "type": "string",
-      "enum": [
-       "doctor",
-       "patient"
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "doctor",
+         "patient"
+        ]
+       },
+       {
+        "type": "string",
+        "const": "auto"
+       }
       ],
       "title": "Speaker Role"
      },
@@ -21200,6 +21862,11 @@
      "speaker_role": {
       "type": "string",
       "title": "Speaker Role"
+     },
+     "speaker_attribution": {
+      "type": "string",
+      "title": "Speaker Attribution",
+      "default": "selected"
      },
      "input_mode": {
       "type": "string",

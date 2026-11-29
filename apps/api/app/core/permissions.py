@@ -5,6 +5,7 @@ from __future__ import annotations
 PERMISSIONS: dict[str, str] = {
     "patient:read": "View patient records",
     "patient:write": "Create and edit patient records",
+    "patient:merge": "Merge duplicate patient records",
     "consultation:conduct": "Run consultations and record audio (with consent)",
     "translation:use": "Use the live translator",
     "note:edit": "Edit clinical note drafts",
@@ -29,6 +30,7 @@ SYSTEM_ROLES: dict[str, tuple[str, list[str]]] = {
         [
             "patient:read",
             "patient:write",
+            "patient:merge",
             "translation:use",
             "document:read",
             "integration:manage",

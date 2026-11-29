@@ -6,6 +6,144 @@ The newest report goes at the top.
 
 ---
 
+## Phase 6 report: Enterprise SaaS and production readiness (2026-11-29)
+
+Branch: `phase-6-enterprise`. 6.1–6.6 are built; 6.7 is **prepared, not done**: its remaining items need
+advisers, vendors, a server and the owner's approval. Nothing has been deployed. All AI in test runs is the
+labelled development mock; all data is synthetic.
+
+### 1. Features completed
+- **6.1 Plans and usage:** plans hold features and limits as data, with no hardcoded prices (individual, clinic,
+  hospital, enterprise). Subscriptions with trials. Entitlements (`can`, `within_limit`) are enforced on EHR
+  integrations, admissions/discharge, prescriptions, scribe, translator, history, seats, EHR connection count,
+  AI audio minutes and AI text tokens. A lapsed subscription keeps every record readable and refuses only new
+  billable work. Usage counters, a manual-invoicing `BillingProvider`, and a platform admin API.
+- **6.2 Administration:** departments, custom roles (`roles` now has global-read RLS), sessions with force
+  logout, an audit viewer with filters, and shared note phrase templates.
+- **6.3 Security:** TOTP MFA with recovery codes and step-up on approval, plus an organization MFA policy for
+  approvers. Two-administrator deletion workflow (legal hold, crypto-shred, hashed certificate). DPDP export,
+  correction requests and grievance contact. Retention and purge runs, organization suspension, ClamAV scanning
+  (fail-closed), CSP/HSTS, and a Trivy image scan in CI.
+- **6.4:** per-organization AI provider settings, limited to evaluated providers (`AI_OVERRIDE_APPROVED`).
+  Reports (counts only, audited).
+- **6.5:** white-label branding (WCAG AA colour check, PDF letterhead, custom-domain Nginx template). Partner
+  API: OAuth client credentials, scopes, per-client rate limits.
+- **6.6:** a generated isolation test over every HTTP operation with a resource id. Load test and report; the
+  load test found the sync worker re-rendering PDFs, and the fix made it 17 times faster.
+- **6.7 (prepared):**
+  - Monitoring: `/metrics` (internal only, no PHI), Prometheus, Alertmanager, node-exporter, and 9 alert rules
+    (checked with `promtool`).
+  - Deployment: production compose and Nginx; a deploy workflow gated twice (a required reviewer on the
+    `production` environment and `PRODUCTION_DEPLOY_ENABLED`); `deploy.sh`, which backs up before migrating.
+  - Rollback: `app.cli.migrate` skips the upgrade when the database is newer than the code, so rolling back
+    after a release with a migration works.
+  - Backups: `age`-encrypted off-site backups with row counts. `restore.sh` restores into staging by default,
+    compares row counts before switching, and needs a flag plus the typed domain for production.
+  - Key rotation: encryption keys by id, a resumable re-encryption CLI, and previous JWT keys accepted by `kid`.
+  - Documents: runbooks in `docs/runbooks/`, and compliance documents in `docs/compliance/` (regulatory
+    assessment prepared for advisers, DPIA, processor tracker, pen-test plan, go-live checklist).
+
+**Follow-ups completed in a second pass (all phases, 2026-11-29):**
+- **Platform database role (6.3):** the platform console runs as `<app role>_platform` (migration 0013,
+  ADR-0017), entered with `SET LOCAL ROLE`. It has grants on tenant-lifecycle tables only. Clinical tables,
+  secret columns and deleting audit rows are refused with "permission denied" (tested).
+- **Department filters (6.2):** consultation, prescription and discharge lists filter by the doctor's or
+  author's department. New encounters record the doctor's department.
+- **Isolation channels (6.6):** a background job naming another organization finds nothing; object keys are
+  tenant-prefixed and each data key only opens its own object; another organization's WebSocket ticket cannot
+  open a session.
+- **Patient merge (Phase 1):** `POST /patients/{id}/merge` with a new `patient:merge` permission (org admins)
+  and step-up. Every referencing row moves to the kept record, the old MRN is kept as an identifier, and a legal
+  hold carries over. The duplicate is hidden and answers 410. Demographics are not combined; signed documents
+  and the audit log are not rewritten. Merge dialog with a side-by-side check and a confirmation box.
+- **Glossary (Phase 2):** propose, approve and apply per language direction, by masking through MT (Sarvam takes
+  no glossary). Proposals are never applied. Glossary page.
+- **Hands-free mode (Phase 2):** browser voice activity detection, with the speaker inferred from the language
+  on the server and refused when unclear (ADR-0018). Turns are labelled "speaker from language"
+  (`transcripts.speaker_attribution`, migration 0015).
+- **Version compare (Phase 3):** added, removed and changed items per section between two note versions.
+- **Screen language (Phase 1):** next-intl, with English, Kannada and Hindi for the shell, sign-in, translator
+  controls and settings. Kannada and Hindi are machine drafts marked unreviewed; other screens are still
+  English.
+
+**Found and fixed during the 6.7 review:**
+- **Spoofable client IP.** Nginx appended to `X-Forwarded-For` while uvicorn (trusting all proxies) reads the
+  first entry, so a client could choose its own IP and get around per-IP rate limits, for example on sign-in.
+  Nginx now overwrites the header (dev, prod, custom-domain template).
+- The production Postgres container lacked the app-role variables, so its first start would have failed, and
+  it would have created a test database.
+- The compose file did not pass the key-rotation settings to the containers.
+- `BackupMissing` never fired when no backup had ever run.
+- The database swap in `restore.sh` could race with reconnecting clients, and MinIO data was replaced while
+  MinIO was running.
+
+### 2. Key files
+`apps/api/app/modules/{billing,admin,privacy,reports,organizations/branding.py}`, `app/core/{totp,scanning,
+metrics,crypto,security}.py`, `app/cli/{create_super_admin,rotate_encryption_key,migrate}.py`, migrations
+`0008`–`0012`, `apps/web/src/features/{admin,privacy,settings}/`, `apps/web/src/app/(app)/{admin,reports,
+platform}/`, `infra/compose/docker-compose.prod.yml`, `infra/nginx/nginx.prod.conf`, `infra/monitoring/`,
+`infra/scripts/{deploy,backup,restore}.sh`, `infra/scripts/row-counts.sql`, `.github/workflows/deploy.yml`,
+`docs/runbooks/`, `docs/compliance/`, `docs/load-test/`, `docs/PARTNER_API.md`.
+
+### 3. Database changes
+Migrations `0008` (plans, subscriptions, usage counters), `0009` (departments, phrase templates, roles RLS),
+`0010` (MFA, deletion, DPDP, retention), `0011` (AI provider settings) and `0012` (API clients). All are
+additive and use RLS. Follow-ups: `0013` (platform role: grants only), `0014` (`patient:merge` permission) and
+`0015` (`transcripts.speaker_attribution`, defaulting to `selected`). All are additive. `alembic check`: no
+drift.
+
+### 4. APIs implemented
+See API_DOCUMENTATION.md § Phase 6 and docs/PARTNER_API.md. New in 6.7: `GET /metrics` (not in the OpenAPI
+schema; internal or token only). Follow-ups: `POST /patients/{id}/merge`, `/translation/glossary` (list,
+propose, edit, approve, delete), `department_id` on the consultation, prescription and discharge lists, and
+`speaker_role: "auto"` on WebSocket and text turns.
+
+### 5. Tests executed and results
+| Suite | Result |
+|---|---|
+| Backend pytest | **338 passed**, 2 skipped (HAPI contract and load benchmark: opt-in) |
+| ruff, ruff format, mypy --strict, import-linter (4 contracts), `alembic check` | clean |
+| promtool (alert rules), `docker compose config` (prod), `bash -n` (scripts) | pass |
+| Frontend: ESLint, tsc, Vitest, `next build` | clean; **34 passed**; build OK |
+| Playwright E2E | **8 passed** (Workflows A–F, Phase 6 enterprise, follow-ups: merge, glossary, screen language) |
+
+New in 6.7: `/metrics` exposure and hiding; old ciphertext and old JWTs still verify during a rotation; the
+re-encryption CLI on the real test database (dry run changes nothing, everything moves to the new key and
+stays readable after the old key is removed, then it rotates back); the migrate decision (known revision vs one
+from a newer release).
+
+Not tested: the shell scripts against a real server (`deploy.sh`, `backup.sh` with `age`/`mc`, `restore.sh`). The
+first restore drill on a staging VPS is the test for them.
+
+### 6. External credentials required
+- `ANTHROPIC_API_KEY` (scribe, prescriptions, discharge, history): still missing. These features run on mocks.
+- `SARVAM_API_KEY`: present in `.env`. Workspace settings (0-day retention, training off) and the DPA are still
+  open.
+- For production: the VPS, SMTP provider, off-site bucket, `age` key pair with two custodians, TLS domain,
+  Alertmanager receivers, and GitHub environment reviewers.
+
+### 7. Outstanding issues and known limitations
+- **Owner and adviser actions (6.7 exit criteria):** regulatory assessment, vendor DPAs, external pen test,
+  VPS and region choice, first restore drill, alert-routing test, live acceptance of Phases 2–5, and
+  **explicit approval** of the production deployment of `v1.0.0`. Tracked in
+  docs/compliance/GO_LIVE_CHECKLIST.md.
+- Kannada and Hindi screen text needs a native-speaker review; most screens are still English only.
+- Hands-free thresholds are tuned on synthetic audio and need a check in a real clinic room. Inferred speakers
+  should be reviewed with a clinician (ADR-0018).
+- Rotating the blind-index key needs a re-hash job (not built). `/metrics` counters are per process; Prometheus
+  sums them.
+- The load test was run on the dev laptop only. It must be re-run on the target VPS.
+
+### 8. Recommended next tasks
+1. Owner review of this report; decide VPS provider and region; start the DPA requests (Sarvam, Anthropic, host).
+2. Provide `ANTHROPIC_API_KEY`; run the live acceptance of Phases 2–5 with a clinician; tag `v0.2.0`–`v0.5.0`.
+3. Stand up a staging VPS from the runbooks; run the first restore drill, the alert test and the load test there.
+4. Commission the external pen test on staging.
+5. Native-speaker review of the screen text and consent drafts; translate the remaining screens.
+6. Only after the go-live checklist is complete and the owner approves in writing: deploy `v1.0.0`.
+
+---
+
 ## Phase 5 report: EHR integration engine (2026-11-28)
 
 Branch: `phase-5-ehr` (built on `phase-4-prescription`). Started at the owner's request while Phases 2–4 wait

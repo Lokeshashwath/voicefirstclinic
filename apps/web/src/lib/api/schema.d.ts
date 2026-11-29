@@ -444,6 +444,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{patient_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Patient
+         * @description Fold a duplicate record into this one. Everything moves; the duplicate stays, marked as merged.
+         */
+        post: operations["merge_patient_api_v1_patients__patient_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients": {
         parameters: {
             query?: never;
@@ -667,6 +687,65 @@ export interface paths {
         get: operations["capabilities_api_v1_ai_capabilities_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/glossary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entries */
+        get: operations["list_entries_api_v1_translation_glossary_get"];
+        put?: never;
+        /**
+         * Propose
+         * @description Anyone who translates can propose; an administrator approves before it is used.
+         */
+        post: operations["propose_api_v1_translation_glossary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/glossary/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit
+         * @description Editing an approved entry needs an administrator, and puts it back to proposed unless they made it.
+         */
+        put: operations["edit_api_v1_translation_glossary__entry_id__put"];
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_v1_translation_glossary__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translation/glossary/{entry_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_translation_glossary__entry_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4435,6 +4514,53 @@ export interface components {
              */
             consultation_id: string;
         };
+        /** GlossaryIn */
+        GlossaryIn: {
+            /** Term */
+            term: string;
+            /**
+             * Source Language
+             * @enum {string}
+             */
+            source_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur";
+            /**
+             * Target Language
+             * @enum {string}
+             */
+            target_language: "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur";
+            /** Preferred Translation */
+            preferred_translation: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "drug" | "unit" | "anatomy" | "procedure" | "phrase" | "other";
+        };
+        /** GlossaryOut */
+        GlossaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Term */
+            term: string;
+            /** Source Language */
+            source_language: string;
+            /** Target Language */
+            target_language: string;
+            /** Preferred Translation */
+            preferred_translation: string;
+            /** Category */
+            category: string;
+            /** Status */
+            status: string;
+            /** Proposed By */
+            proposed_by: string | null;
+            /** Approved By */
+            approved_by: string | null;
+        };
         /** GrievanceContact */
         GrievanceContact: {
             /** Name */
@@ -5129,6 +5255,27 @@ export interface components {
              * @default false
              */
             unverified_source: boolean;
+        };
+        /**
+         * MergeIn
+         * @description Merge ``duplicate_patient_id`` into the patient in the path (the record to keep).
+         */
+        MergeIn: {
+            /**
+             * Duplicate Patient Id
+             * Format: uuid
+             */
+            duplicate_patient_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /** MergeOut */
+        MergeOut: {
+            patient: components["schemas"]["PatientOut"];
+            /** Moved */
+            moved: {
+                [key: string]: number;
+            };
         };
         /** MessageResponse */
         MessageResponse: {
@@ -6479,11 +6626,8 @@ export interface components {
         };
         /** TextTurnRequest */
         TextTurnRequest: {
-            /**
-             * Speaker Role
-             * @enum {string}
-             */
-            speaker_role: "doctor" | "patient";
+            /** Speaker Role */
+            speaker_role: ("doctor" | "patient") | "auto";
             /** Text */
             text: string;
             /** Language */
@@ -6552,6 +6696,11 @@ export interface components {
             sequence: number;
             /** Speaker Role */
             speaker_role: string;
+            /**
+             * Speaker Attribution
+             * @default selected
+             */
+            speaker_attribution: string;
             /** Input Mode */
             input_mode: string;
             /** Language */
@@ -7702,6 +7851,41 @@ export interface operations {
             };
         };
     };
+    merge_patient_api_v1_patients__patient_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_patients_api_v1_patients_get: {
         parameters: {
             query?: {
@@ -8369,6 +8553,167 @@ export interface operations {
             };
         };
     };
+    list_entries_api_v1_translation_glossary_get: {
+        parameters: {
+            query?: {
+                status?: ("proposed" | "approved") | null;
+                source_language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur") | null;
+                target_language?: ("en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "or" | "pa" | "ta" | "te" | "as" | "brx" | "doi" | "kok" | "ks" | "mai" | "mni" | "ne" | "sa" | "sat" | "sd" | "ur") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlossaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_api_v1_translation_glossary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlossaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlossaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_v1_translation_glossary__entry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlossaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlossaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_v1_translation_glossary__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_translation_glossary__entry_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlossaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     languages_api_v1_translation_languages_get: {
         parameters: {
             query?: never;
@@ -8907,6 +9252,7 @@ export interface operations {
                 patient_id?: string | null;
                 status?: ("scheduled" | "in_progress" | "paused" | "completed" | "cancelled") | null;
                 today?: boolean;
+                department_id?: string | null;
                 limit?: number;
             };
             header?: never;
@@ -9713,6 +10059,7 @@ export interface operations {
             query?: {
                 patient_id?: string | null;
                 consultation_id?: string | null;
+                department_id?: string | null;
                 limit?: number;
             };
             header?: never;
@@ -10448,6 +10795,7 @@ export interface operations {
             query?: {
                 patient_id?: string | null;
                 encounter_id?: string | null;
+                department_id?: string | null;
             };
             header?: never;
             path?: never;

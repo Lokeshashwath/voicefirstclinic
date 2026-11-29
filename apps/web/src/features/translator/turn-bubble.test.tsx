@@ -6,7 +6,7 @@ import { wsUrl } from "@/lib/ws/translation-socket";
 import { type TurnView, TurnBubble } from "./turn-bubble";
 
 const transcript = {
-  id: "t1", sequence: 1, speaker_role: "doctor", input_mode: "voice", language: "en", language_confidence: null,
+  id: "t1", sequence: 1, speaker_role: "doctor", speaker_attribution: "selected", input_mode: "voice", language: "en", language_confidence: null,
   text: "Take Paracetamol 650 mg twice daily", corrected_text: null, asr_confidence: null, duration_ms: 1800,
   provider: "sarvam", is_mock: false, created_at: "2026-11-27T10:00:00Z",
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, MicOff, Pause, Play, Send, Square, Volume2, VolumeX } from "lucide-react";
+import { Ear, Mic, MicOff, Pause, Play, Send, Square, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -15,8 +15,10 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { listMicrophones, MicCapture } from "@/lib/audio/mic-capture";
+import { useT } from "@/i18n";
+import { VoiceActivityDetector } from "@/lib/audio/vad";
 import { cn } from "@/lib/utils";
-import { type ServerMessage, type SpeakerRole, TranslationSocket } from "@/lib/ws/translation-socket";
+import { type ServerMessage, type SpeakerRole, type TurnSpeaker, TranslationSocket } from "@/lib/ws/translation-socket";
 
 import { ConsentPanel } from "./consent-panel";
 import { type LanguageCode } from "./languages";
@@ -101,10 +103,12 @@ export function Conversation({
   /** Transcript ids to highlight (sources of a selected note item). */
   highlightIds?: string[];
 }) {
+  const t = useT("translator");
   const [turns, setTurns] = useState<TurnView[]>(initialTurns);
   const [connected, setConnected] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [active, setActive] = useState<SpeakerRole | null>(null);
+  const [active, setActive] = useState<TurnSpeaker | null>(null);
+  const [handsFree, setHandsFree] = useState(false);
   const [ownStatus, setStatus] = useState(session.status);
   const status = statusOverride ?? ownStatus;
   const [speak, setSpeak] = useState(true);
@@ -116,14 +120,22 @@ export function Conversation({
   const socket = useRef<TranslationSocket | null>(null);
   const mic = useRef<MicCapture | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  const { enqueue: playAudio, stop: stopAudio, error: audioError } = useAudioQueue();
+  const { enqueue: playAudio, stop: stopAudio, error: audioError, playing } = useAudioQueue();
+  // Hands-free (Phase 2 follow-up): the detector opens and closes turns; the server infers the speaker.
+  const vad = useRef(new VoiceActivityDetector());
+  const lastLevel = useRef(0);
+  const playingRef = useRef<string | null>(null);
+  const onFrameRef = useRef<(pcm: ArrayBuffer) => void>((pcm) => socket.current?.sendAudio(pcm));
+  useEffect(() => {
+    playingRef.current = playing;
+  }, [playing]);
   const elapsed = useElapsed(active !== null);
   const speakRef = useRef(speak);
   useEffect(() => {
     speakRef.current = speak;
   }, [speak]);
 
-  const upsert = useCallback((key: string, patch: Partial<TurnView> & { speaker?: SpeakerRole }) => {
+  const upsert = useCallback((key: string, patch: Partial<TurnView> & { speaker?: TurnSpeaker }) => {
     setTurns((prev) => {
       const i = prev.findIndex((t) => t.key === key);
       if (i === -1) return [...prev, { key, speaker: patch.speaker ?? "doctor", status: "processing", ...patch }];
@@ -207,8 +219,11 @@ export function Conversation({
   useEffect(() => {
     const capture = new MicCapture({
       deviceId: micId || undefined,
-      onFrame: (pcm) => socket.current?.sendAudio(pcm),
-      onLevel: setLevel,
+      onFrame: (pcm) => onFrameRef.current(pcm),
+      onLevel: (l) => {
+        lastLevel.current = l;
+        setLevel(l);
+      },
     });
     mic.current = capture;
     return () => {
@@ -241,10 +256,66 @@ export function Conversation({
     setActive(null);
   }, []);
 
+  const handsFreeAvailable =
+    !session.auto_detect && !!session.patient_language && session.patient_language !== session.doctor_language;
+  const live = connected && status !== "ended" && status !== "paused";
+  const handsFreeOn = handsFree && handsFreeAvailable && live;
+
   const toggle = useCallback((role: SpeakerRole) => {
+    if (handsFreeOn) return; // the buttons are replaced by the detector while hands-free is on
     if (active === role) endTurn();
     else if (active === null) void startTurn(role);
-  }, [active, endTurn, startTurn]);
+  }, [active, endTurn, startTurn, handsFreeOn]);
+
+
+  // Hands-free: the microphone stays open; only detected speech is sent, as "auto" turns. While translated
+  // speech is playing the detector is held, so the app never records its own voice.
+  useEffect(() => {
+    if (!handsFreeOn) return;
+    const detector = vad.current;
+    detector.reset();
+    onFrameRef.current = (pcm) => {
+      const ws = socket.current;
+      if (!ws?.open) return;
+      if (playingRef.current && !detector.speaking) {
+        detector.reset();
+        return;
+      }
+      for (const ev of detector.push(pcm, lastLevel.current)) {
+        if (ev.type === "speech.start") {
+          ws.send({ type: "turn.start", speaker_role: "auto" });
+          ev.preRoll.forEach((frame) => ws.sendAudio(frame));
+          setActive("auto");
+        } else if (ev.type === "frame") {
+          ws.sendAudio(ev.pcm);
+        } else {
+          ws.send({ type: "turn.end" });
+          setActive(null);
+        }
+      }
+    };
+    let stopped = false;
+    void (async () => {
+      try {
+        await mic.current?.start();
+        if (mics.length === 0 && !stopped) setMics(await listMicrophones());
+      } catch {
+        setNotice("Microphone access was blocked. Allow the microphone in the browser and try again.");
+        setHandsFree(false);
+      }
+    })();
+    return () => {
+      stopped = true;
+      if (detector.speaking) socket.current?.send({ type: "turn.end" });
+      detector.reset();
+      mic.current?.stop();
+      setActive(null);
+      onFrameRef.current = (pcm) => socket.current?.sendAudio(pcm);
+    };
+    // micId: a new microphone recreates the capture, so restart on it too
+  }, [handsFreeOn, micId, mics.length]);
+
+  // Leaving the conditions (languages changed, paused, ended, disconnected) switches hands-free off.
 
   // Keyboard: D = doctor, P = patient (toggle), unless typing in a field.
   useEffect(() => {
@@ -320,17 +391,23 @@ export function Conversation({
           ) : null}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <RecordingIndicator active={active !== null} paused={paused} elapsed={elapsed} level={level} />
+            {handsFreeAvailable && !ended ? (
+              <Button variant={handsFreeOn ? "default" : "outline"} size="sm" aria-pressed={handsFreeOn}
+                disabled={!canSpeak} onClick={() => setHandsFree(!handsFreeOn)}>
+                <Ear aria-hidden="true" /> {handsFreeOn ? t("handsFreeOn") : t("handsFree")}
+              </Button>
+            ) : null}
             <Button variant="outline" size="sm" onClick={() => setSpeak((v) => !v)} aria-pressed={speak}>
               {speak ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-              {speak ? "Speaking aloud" : "Muted"}
+              {speak ? t("speakingAloud") : t("muted")}
             </Button>
             {!ended && !embedded ? (
               <>
                 <Button variant="outline" size="sm" onClick={() => void setSessionStatus(paused ? "resume" : "pause")}>
-                  {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />} {paused ? "Resume" : "Pause"}
+                  {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />} {paused ? t("resume") : t("pause")}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => void setSessionStatus("end")}>
-                  <Square aria-hidden="true" /> End
+                  <Square aria-hidden="true" /> {t("end")}
                 </Button>
               </>
             ) : null}
@@ -367,11 +444,21 @@ export function Conversation({
         </p>
       ) : (
         <>
-          {/* Speaker turn buttons */}
-          <div className="grid grid-cols-2 gap-3">
-            <SpeakerButton role="patient" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="P" />
-            <SpeakerButton role="doctor" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="D" />
-          </div>
+          {/* Speaker turn buttons, or the hands-free status */}
+          {handsFreeOn ? (
+            <div role="status" className="flex items-center justify-center gap-2 rounded-xl border-2 border-recording/60 bg-recording/5 p-4 text-sm font-medium">
+              <Mic className="size-4 text-recording" aria-hidden="true" />
+              {active ? t("hearing") : playing ? t("playingHeld") : t("listening")}
+              <span className="font-normal text-muted-foreground">
+                · {t("speakerFromLanguage", { doctor: session.doctor_language, patient: session.patient_language ?? "" })}
+              </span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <SpeakerButton role="patient" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="P" />
+              <SpeakerButton role="doctor" active={active} disabled={!canSpeak} onToggle={toggle} shortcut="D" />
+            </div>
+          )}
           {/* Typed fallback */}
           <form className="flex gap-2" onSubmit={(e) => {
             e.preventDefault();
@@ -387,9 +474,9 @@ export function Conversation({
             </NativeSelect>
             <label htmlFor="typed-text" className="sr-only">Type a message to translate</label>
             <Input id="typed-text" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={2000}
-              placeholder="Or type a message to translate" disabled={!canSpeak} />
+              placeholder={t("typePlaceholder")} disabled={!canSpeak} />
             <Button type="submit" variant="secondary" disabled={!canSpeak || !typed.trim()}>
-              <Send aria-hidden="true" /> Translate
+              <Send aria-hidden="true" /> {t("translate")}
             </Button>
           </form>
         </>
@@ -399,11 +486,11 @@ export function Conversation({
 }
 
 function SpeakerButton({ role, active, disabled, onToggle, shortcut }: {
-  role: SpeakerRole; active: SpeakerRole | null; disabled: boolean; onToggle: (r: SpeakerRole) => void;
+  role: SpeakerRole; active: TurnSpeaker | null; disabled: boolean; onToggle: (r: SpeakerRole) => void;
   shortcut: string;
 }) {
+  const t = useT("translator");
   const recording = active === role;
-  const label = role === "patient" ? "Patient speaking" : "Doctor speaking";
   return (
     <Button
       size="lg"
@@ -415,7 +502,7 @@ function SpeakerButton({ role, active, disabled, onToggle, shortcut }: {
       onClick={() => onToggle(role)}
     >
       {recording ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-      {recording ? `Stop & translate (${shortcut})` : `${label} (${shortcut})`}
+      {recording ? t("stopAndTranslate", { shortcut }) : t(role === "patient" ? "patientSpeaking" : "doctorSpeaking", { shortcut })}
     </Button>
   );
 }
@@ -423,8 +510,9 @@ function SpeakerButton({ role, active, disabled, onToggle, shortcut }: {
 function RecordingIndicator({ active, paused, elapsed, level }: {
   active: boolean; paused: boolean; elapsed: number; level: number;
 }) {
+  const t = useT("translator");
   if (paused) {
-    return <span role="status" className="rounded-md bg-warning/20 px-2 py-1 text-xs font-semibold">PAUSED</span>;
+    return <span role="status" className="rounded-md bg-warning/20 px-2 py-1 text-xs font-semibold">{t("paused")}</span>;
   }
   if (!active) return null;
   const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
@@ -433,7 +521,7 @@ function RecordingIndicator({ active, paused, elapsed, level }: {
     <span role="status" aria-live="assertive"
       className="inline-flex items-center gap-2 rounded-md bg-recording/10 px-2 py-1 text-xs font-semibold text-recording">
       <span className="size-2.5 rounded-full bg-recording" aria-hidden="true" />
-      REC {mm}:{ss}
+      {t("rec", { time: `${mm}:${ss}` })}
       <span className="h-2 w-12 overflow-hidden rounded bg-recording/20" aria-hidden="true">
         <span className="block h-full bg-recording" style={{ width: `${Math.min(100, level * 140)}%` }} />
       </span>

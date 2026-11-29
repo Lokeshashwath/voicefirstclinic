@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import service as ai
 from app.ai.interfaces import ASRHints, AudioInput, Capability, ProviderError, VoiceSpec
+from app.ai.interfaces.text import Glossary, GlossaryEntry
 from app.ai.safety.protect import translate_protecting_drugs
 from app.ai.safety.quality import assess
 from app.ai.safety.terms import DRUG_LEXICON, check_translation
@@ -35,7 +36,13 @@ from app.core.redis import get_redis
 from app.core.tenancy import TenantRepository
 from app.modules.consent import service as consent
 from app.modules.consent.service import ConsentRequired
-from app.modules.translation.models import AudioSession, Transcript, Translation, TranslationSession
+from app.modules.translation.models import (
+    AudioSession,
+    Transcript,
+    Translation,
+    TranslationGlossary,
+    TranslationSession,
+)
 from app.modules.translation.schemas import (
     ProtectedTerm,
     SessionCreate,
@@ -122,10 +129,40 @@ async def set_status(
 
 # --- the pipeline ----------------------------------------------------------------------------------
 
+HANDS_FREE_MIN_LANGUAGE_CONFIDENCE = 0.6
+
+
+def hands_free_check(ts: TranslationSession) -> None:
+    """Hands-free mode tells speakers apart by language, so it needs two different, known languages."""
+    if ts.mode == "transcribe" or not ts.patient_language or ts.patient_language == ts.doctor_language:
+        raise AppError(
+            "Hands-free mode needs the doctor's and the patient's languages set and different. "
+            "Use the Doctor speaking / Patient speaking buttons."
+        )
+
+
+def _attribute_speaker(
+    ts: TranslationSession, language: str, confidence: float | None
+) -> Literal["doctor", "patient"]:
+    """Doctor's language -> doctor, patient's language -> patient. Anything else is refused, never guessed."""
+    if confidence is not None and confidence < HANDS_FREE_MIN_LANGUAGE_CONFIDENCE:
+        raise AppError(
+            "The language was unclear, so the speaker is unknown. Use the speaker buttons for this turn."
+        )
+    if language == ts.doctor_language:
+        return "doctor"
+    if language == ts.patient_language:
+        return "patient"
+    raise AppError(
+        f"Speech in {language_name(language)} matches neither the doctor's nor the patient's language. "
+        "Use the speaker buttons for this turn."
+    )
+
 
 @dataclass
 class TurnInput:
-    speaker_role: Literal["doctor", "patient"]
+    # "auto" (hands-free): the speaker is inferred from the detected language; see _attribute_speaker
+    speaker_role: Literal["doctor", "patient", "auto"]
     audio: AudioInput | None = None
     text: str | None = None
     language: str | None = None  # explicit override for this turn
@@ -196,10 +233,16 @@ async def process_turn(
         raise AppError("This turn is longer than 60 seconds. Pause between sentences and try again.")
 
     timer = _Timer()
+    auto = turn.speaker_role == "auto"
+    if auto:
+        hands_free_check(ts)
     patient_side = turn.speaker_role == "patient"
-    detect = patient_side and ts.auto_detect and turn.language is None
-    source: str | None = turn.language or (
-        None if detect else (ts.patient_language if patient_side else ts.doctor_language)
+    detect = auto or (patient_side and ts.auto_detect and turn.language is None)
+    source: str | None = (
+        None
+        if auto
+        else turn.language
+        or (None if detect else (ts.patient_language if patient_side else ts.doctor_language))
     )
 
     # 1. Speech -> text (or typed text), with language detection where needed
@@ -247,6 +290,10 @@ async def process_turn(
         raise AppError(
             f"The detected language ({source}) is not enabled. Select the patient's language manually."
         )
+    speaker: Literal["doctor", "patient"] = "patient" if patient_side else "doctor"
+    if auto:
+        speaker = _attribute_speaker(ts, source, language_confidence)
+        patient_side = speaker == "patient"
 
     # 2. Target language (scribe-only capture keeps the speaker's language)
     target: str | None
@@ -284,7 +331,8 @@ async def process_turn(
         translation_session_id=ts.id,
         audio_session_id=audio_row.id if audio_row else None,
         sequence=locked.turn_count,
-        speaker_role=turn.speaker_role,
+        speaker_role=speaker,
+        speaker_attribution="language" if auto else "selected",
         input_mode="voice" if turn.audio is not None else "text",
         language=source,
         language_confidence=language_confidence,
@@ -309,12 +357,14 @@ async def process_turn(
     if source == target:
         translated_text, mt_meta, back = source_text, None, source_text
     else:
+        forward_glossary = await approved_glossary(session, ts.organization_id, source, target)
+        reverse_glossary = await approved_glossary(session, ts.organization_id, target, source)
         try:
             mt = await timer.run(
                 "mt",
                 ai.call(
                     Capability.MT,
-                    lambda p: translate_protecting_drugs(p, source_text, source, target),
+                    lambda p: translate_protecting_drugs(p, source_text, source, target, forward_glossary),
                     ctx=_ctx(session, ts, user_id, "translation_mt", f"{source}-{target}"),
                     key=f"{source}-{target}",
                 ),
@@ -329,7 +379,9 @@ async def process_turn(
                     "back_translation",
                     ai.call(
                         Capability.MT,
-                        lambda p: translate_protecting_drugs(p, translated_text, target, source),
+                        lambda p: translate_protecting_drugs(
+                            p, translated_text, target, source, reverse_glossary
+                        ),
                         ctx=_ctx(session, ts, user_id, "translation_back", f"{target}-{source}"),
                         key=f"{target}-{source}",
                     ),
@@ -391,6 +443,23 @@ def audio_url_for(translation_id: uuid.UUID) -> str:
 
 def _tts_key(org_id: uuid.UUID, translation_id: uuid.UUID) -> str:
     return f"tts:{org_id}:{translation_id}"
+
+
+async def approved_glossary(
+    session: AsyncSession, org_id: uuid.UUID, source: str, target: str
+) -> Glossary | None:
+    """The organization's approved terms for one language direction (proposed terms are never applied)."""
+    rows = (
+        await session.execute(
+            select(TranslationGlossary.term, TranslationGlossary.preferred_translation).where(
+                TranslationGlossary.organization_id == org_id,
+                TranslationGlossary.source_language == source,
+                TranslationGlossary.target_language == target,
+                TranslationGlossary.status == "approved",
+            )
+        )
+    ).all()
+    return Glossary(entries=[GlossaryEntry(term=t, translation=tr) for t, tr in rows]) if rows else None
 
 
 async def synthesize_and_cache(
@@ -488,6 +557,7 @@ def transcript_out(t: Transcript) -> TranscriptOut:
         id=t.id,
         sequence=t.sequence,
         speaker_role=t.speaker_role,
+        speaker_attribution=t.speaker_attribution,
         input_mode=t.input_mode,
         language=t.language,
         language_confidence=t.language_confidence,

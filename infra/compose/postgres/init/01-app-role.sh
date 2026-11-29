@@ -14,7 +14,12 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
   END
   \$\$;
   GRANT CONNECT ON DATABASE ${POSTGRES_DB} TO ${POSTGRES_APP_USER};
-  -- test database used by the backend test-suite
+EOSQL
+
+# Test database for the backend test-suite (development only; production sets SKIP_TEST_DATABASE=1).
+if [ "${SKIP_TEST_DATABASE:-0}" != "1" ]; then
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
   CREATE DATABASE ${POSTGRES_DB}_test OWNER ${POSTGRES_USER};
   GRANT CONNECT ON DATABASE ${POSTGRES_DB}_test TO ${POSTGRES_APP_USER};
 EOSQL
+fi

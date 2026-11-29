@@ -1,0 +1,207 @@
+# Production stack (single VPS). Deployed only after explicit approval: see docs/runbooks/deploy.md.
+#
+#   docker compose -f infra/compose/docker-compose.prod.yml --env-file ../env/.env.production up -d
+#
+# Images are built by CI and pulled from the registry (IMAGE_TAG = the release tag, e.g. v1.0.0).
+# Only Nginx is reachable from the internet (80/443). Postgres, Redis, MinIO, ClamAV and monitoring listen on
+# the internal network only. APP_ENV=production refuses to start with mock AI, unscanned uploads or weak secrets.
+name: clinicalcopilot
+
+x-api-env: &api-env
+  APP_ENV: production
+  APP_BASE_URL: ${APP_BASE_URL:?set APP_BASE_URL}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  EXPOSE_API_DOCS: "false"
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS}
+  COOKIE_SECURE: "true"
+  SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+  ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY:?set ENCRYPTION_MASTER_KEY}
+  # Key rotation (docs/runbooks/key-rotation.md). Previous keys only while a rotation is in progress.
+  ENCRYPTION_KEY_ID: ${ENCRYPTION_KEY_ID:-1}
+  ENCRYPTION_PREVIOUS_KEYS: ${ENCRYPTION_PREVIOUS_KEYS:-}
+  JWT_PREVIOUS_PUBLIC_KEY_FILES: ${JWT_PREVIOUS_PUBLIC_KEY_FILES:-}
+  BLIND_INDEX_KEY: ${BLIND_INDEX_KEY:?set BLIND_INDEX_KEY}
+  JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
+  JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  DATABASE_OWNER_URL: postgresql+asyncpg://${POSTGRES_OWNER_USER}:${POSTGRES_OWNER_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  STORAGE_BACKEND: s3
+  S3_ENDPOINT: http://minio:9000
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+  S3_BUCKET: ${S3_BUCKET:-clinicalcopilot}
+  EMAIL_BACKEND: smtp
+  SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_USE_TLS: "true"
+  SMTP_FROM: ${SMTP_FROM:?set SMTP_FROM}
+  UPLOAD_SCANNER: clamav
+  CLAMAV_HOST: clamav
+  CLAMAV_PORT: "3310"
+  METRICS_TOKEN: ${METRICS_TOKEN:?set METRICS_TOKEN}
+  JOB_RUNNER: celery
+  SIGNUP_PLAN: ${SIGNUP_PLAN:-clinic}
+  TRIAL_DAYS: ${TRIAL_DAYS:-30}
+  SUPPORTED_LANGUAGES: ${SUPPORTED_LANGUAGES:-en,hi,bn,gu,kn,ml,mr,or,pa,ta,te}
+  AI_ALLOW_MOCK: "false"
+  AI_ASR_PROVIDER: ${AI_ASR_PROVIDER:?set AI_ASR_PROVIDER}
+  AI_LANGID_PROVIDER: ${AI_LANGID_PROVIDER:?set AI_LANGID_PROVIDER}
+  AI_MT_PROVIDER: ${AI_MT_PROVIDER:?set AI_MT_PROVIDER}
+  AI_TTS_PROVIDER: ${AI_TTS_PROVIDER:?set AI_TTS_PROVIDER}
+  AI_LLM_PROVIDER: ${AI_LLM_PROVIDER:?set AI_LLM_PROVIDER}
+  AI_EXTRACTION_PROVIDER: ${AI_EXTRACTION_PROVIDER:?set AI_EXTRACTION_PROVIDER}
+  AI_LLM_MODEL: ${AI_LLM_MODEL:-claude-opus-5-5}
+  SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+x-api-image: &api-image ${REGISTRY:-ghcr.io/lokeshashwath}/clinicalcopilot-api:${IMAGE_TAG:?set IMAGE_TAG}
+
+x-logging: &logging
+  driver: local
+  options: { max-size: "20m", max-file: "10" }
+
+secrets:
+  jwt_private: { file: ../../../env/jwt_ed25519_private.pem }
+  jwt_public: { file: ../../../env/jwt_ed25519_public.pem }
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_OWNER_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      # Read by postgres/init/01-app-role.sh on first start: the RLS-bound application role.
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:?set POSTGRES_APP_USER}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+      SKIP_TEST_DATABASE: "1"
+    volumes: [pgdata:/var/lib/postgresql/data, ./postgres/init:/docker-entrypoint-initdb.d:ro]
+    command: ["postgres", "-c", "shared_buffers=4GB", "-c", "max_connections=200", "-c", "log_min_duration_statement=1000"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_OWNER_USER}"], interval: 10s, retries: 10 }
+    restart: unless-stopped
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes", "--maxmemory", "1gb", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"], interval: 10s, retries: 10 }
+    restart: unless-stopped
+    logging: *logging
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: ["server", "/data"]
+    environment: { MINIO_ROOT_USER: "${MINIO_ROOT_USER}", MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD}" }
+    volumes: [miniodata:/data]
+    restart: unless-stopped
+    logging: *logging
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    logging: *logging
+
+  migrate:
+    image: *api-image
+    # alembic upgrade head, except after a rollback to older code (database ahead): then it skips.
+    command: ["python", "-m", "app.cli.migrate"]
+    environment: *api-env
+    secrets: [jwt_private, jwt_public]
+    volumes: [../../../env/jwt_previous:/run/jwt_previous:ro]
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  api:
+    image: *api-image
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "${API_WORKERS:-8}", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    environment: *api-env
+    secrets: [jwt_private, jwt_public]
+    volumes: [../../../env/jwt_previous:/run/jwt_previous:ro]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+
+  worker:
+    image: *api-image
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "ai,pdf,sync,maintenance", "-l", "INFO", "--concurrency", "${WORKER_CONCURRENCY:-4}"]
+    environment: *api-env
+    secrets: [jwt_private, jwt_public]
+    volumes: [../../../env/jwt_previous:/run/jwt_previous:ro]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+
+  beat:
+    image: *api-image
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "-l", "INFO", "-s", "/tmp/celerybeat-schedule"]
+    environment: *api-env
+    secrets: [jwt_private, jwt_public]
+    volumes: [../../../env/jwt_previous:/run/jwt_previous:ro]
+    depends_on: { redis: { condition: service_healthy } }
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    image: ${REGISTRY:-ghcr.io/lokeshashwath}/clinicalcopilot-web:${IMAGE_TAG:?set IMAGE_TAG}
+    environment: { API_INTERNAL_URL: "http://api:8000" }
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+    logging: *logging
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      - ../nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ../nginx/tenants:/etc/nginx/tenants:ro
+    ports: ["80:80", "443:443"]
+    depends_on: [web, api]
+    restart: unless-stopped
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    environment: { METRICS_TOKEN: "${METRICS_TOKEN}" }
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ../../../env/metrics_token:/etc/prometheus/metrics_token:ro
+      - promdata:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+    logging: *logging
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    volumes: [../../../env/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro]
+    restart: unless-stopped
+    logging: *logging
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    command: ["--path.rootfs=/host", "--collector.textfile.directory=/host/var/lib/node_exporter"]
+    volumes: ["/:/host:ro,rslave"]
+    pid: host
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
+  promdata:

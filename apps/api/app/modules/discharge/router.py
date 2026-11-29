@@ -26,6 +26,7 @@ from app.modules.discharge.schemas import (
 from app.modules.documents import lifecycle
 from app.modules.patients.models import Patient
 from app.modules.patients.service import full_name
+from app.modules.users.departments import member_of
 
 router = APIRouter(prefix="/discharge", tags=["discharge"])
 Reader = Annotated[CurrentUser, Depends(require("patient:read"))]
@@ -119,8 +120,11 @@ async def list_summaries(
     session: TenantSession,
     patient_id: uuid.UUID | None = None,
     encounter_id: uuid.UUID | None = None,
+    department_id: uuid.UUID | None = None,
 ) -> list[DischargeOut]:
     stmt = select(DischargeSummary).where(DischargeSummary.organization_id == user.org_id)
+    if department_id:
+        stmt = stmt.where(member_of(DischargeSummary.author_user_id, department_id))
     if patient_id:
         stmt = stmt.where(DischargeSummary.patient_id == patient_id)
     if encounter_id:

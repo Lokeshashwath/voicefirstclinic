@@ -67,7 +67,8 @@ Standard codes: `validation_error` (422), `unauthorized` (401), `forbidden` (403
 | GET | `/roles` | `user:manage` | Roles + permissions |
 | GET | `/patients` | `patient:read` | `?q=` (name, MRN like `P000123`, or phone), `?dob=`. Plain listing uses cursor pagination. Name searches return the 50 best matches ranked by similarity, with no cursor. |
 | POST | `/patients` | `patient:write` | Duplicate check. `?confirm_not_duplicate=true` overrides (audited). |
-| GET | `/patients/{id}` | `patient:read` | Profile + allergies, conditions, medications (audited read) |
+| GET | `/patients/{id}` | `patient:read` | Profile + allergies, conditions, medications (audited read). A merged-away record answers **410** `patient_merged` with `extra.merged_into_patient_id`. |
+| POST | `/patients/{id}/merge` | `patient:merge` + `patient:write`, step-up | `{duplicate_patient_id, reason}`: moves every row that references the duplicate to `{id}` (the record kept), adds the duplicate's MRN as an identifier, keeps a legal hold, hides the duplicate (kept, marked `merged_into_patient_id`). Demographics are not combined; signed documents and the audit log are not rewritten. Refused while a deletion request is open. Returns `{patient, moved: {table: rows}}`; audited on both records. |
 | PUT | `/patients/{id}` | `patient:write` | |
 | POST | `/patients/duplicates/check` | `patient:write` | Pre-check while typing |
 | GET/POST | `/patients/{id}/allergies` · `/conditions` · `/medications` | read/write | Sub-resources (+ PUT/DELETE on `/{sub_id}`) |
@@ -83,9 +84,9 @@ Standard codes: `validation_error` (422), `unauthorized` (401), `forbidden` (403
 As built (differences from the original plan): consent is recorded per session at
 `POST /translation/sessions/{id}/consent` (a generic `/consents` API arrives with patients' consultations in
 Phase 3). `PATCH /translation/sessions/{id}` changes languages. `GET /translation/consent-notice` returns the
-notice text per language (Kannada/Hindi flagged `reviewed: false` until reviewed). The glossary endpoints are
-not built yet: the `translation_glossary` table exists, but Sarvam's API has no glossary input, so glossary
-use waits for the eval results.
+notice text per language (Kannada/Hindi flagged `reviewed: false` until reviewed). Glossary: Sarvam's API takes
+no glossary, so approved terms are applied by masking (like medicine names): the term becomes a placeholder
+before machine translation and the approved translation replaces it afterwards, in that language direction only.
 
 
 | Method | Path | Permission | Description |
@@ -96,13 +97,17 @@ use waits for the eval results.
 | POST | `/translation/sessions/{id}/pause` · `/resume` · `/end` | `translation:use` | |
 | POST | `/translation/sessions/{id}/ws-ticket` | `translation:use` | One-time, 60-second ticket for the WebSocket |
 | POST | `/translation/sessions/{id}/process` | `translation:use` | Non-streaming fallback: multipart audio `{speaker_role, language?}` → transcript + translation + TTS URL |
-| POST | `/translation/sessions/{id}/text` | `translation:use` | Typed text → translation (+ TTS) |
+| POST | `/translation/sessions/{id}/text` | `translation:use` | Typed text → translation (+ TTS). `speaker_role` `doctor`, `patient` or `auto` (hands-free, below) |
 | GET | `/translation/sessions/{id}/transcript` | `translation:use` | Full bilingual transcript with confidences and warnings |
 | PATCH | `/translation/transcripts/{segment_id}` | `translation:use` | Correct the ASR text (original kept) |
-| PATCH | `/translation/translations/{id}` | `translation:use` | Correct a translation (original kept), optional `propose_glossary: true` |
+| PATCH | `/translation/translations/{id}` | `translation:use` | Correct a translation (original kept) |
 | GET | `/translation/translations/{id}/audio` | `translation:use` | Short-lived signed URL to replay TTS (regenerated if expired) |
 | GET | `/translation/languages` | auth | Supported languages + per-capability coverage |
-| GET/POST/PUT | `/translation/glossary` | `org:manage` to approve | Organization glossary |
+| GET | `/translation/glossary` | `translation:use` | `?status=proposed\|approved&source_language=&target_language=` |
+| POST | `/translation/glossary` | `translation:use` | Propose `{term, source_language, target_language, preferred_translation, category}` (status `proposed`; never applied until approved). Square brackets are refused (they delimit placeholders). |
+| PUT | `/translation/glossary/{entry_id}` | proposer (while proposed) or `org:manage` | Change the translation or category; an administrator's edit stays approved, anyone else's goes back to proposed |
+| POST | `/translation/glossary/{entry_id}/approve` | `translation:use` + `org:manage` | Approve: used from the next turn |
+| DELETE | `/translation/glossary/{entry_id}` | proposer (while proposed) or `org:manage` | |
 | POST | `/consents` | `consultation:conduct` | Record consent (purpose, method, text version) |
 | POST | `/consents/{id}/withdraw` | `consultation:conduct` | |
 
@@ -112,7 +117,7 @@ Client → server:
 | Frame | Payload |
 |---|---|
 | binary | PCM16LE mono 16 kHz audio frame (20–40 ms) for the current turn |
-| `{"type":"turn.start","speaker_role":"patient","language":"kn"\|null}` | Starts an utterance (push-to-talk or VAD-triggered) |
+| `{"type":"turn.start","speaker_role":"patient"\|"doctor"\|"auto","language":"kn"\|null}` | Starts an utterance (push-to-talk, or opened by the browser's voice activity detector in hands-free mode). `auto`: the speaker is inferred from the detected language: the doctor's language → doctor, the patient's → patient. Only when both languages are set and differ; a turn in any other language, or with language confidence below 0.6, is refused with an error and nothing is stored. The transcript records `speaker_attribution: "language"` (otherwise `"selected"`). |
 | `{"type":"turn.end"}` | Ends the utterance and triggers final ASR → MT → TTS |
 | `{"type":"session.pause"}` / `{"type":"session.resume"}` | |
 | `{"type":"ping"}` | keepalive |
@@ -121,7 +126,6 @@ Server → client:
 | Message | Payload |
 |---|---|
 | `session.ready` | `{session_id, languages, capabilities, is_mock}` |
-| `vad.speech_start` / `vad.speech_end` | when server-side VAD is enabled |
 | `transcript.partial` | `{turn_id, text, language}` (if the provider streams) |
 | `transcript.final` | `{segment_id, turn_id, speaker_role, language, language_confidence, text, asr_confidence, unclear_spans[]}` |
 | `translation.final` | `{translation_id, segment_id, target_language, text, confidence, confidence_band, warnings[], protected_terms[]}` |
@@ -138,7 +142,7 @@ endpoints with that id: `POST /translation/sessions/{translation_session_id}/ws-
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | POST | `/consultations` | `consultation:conduct` | `{patient_id, doctor_language, patient_language, reason?}`. Creates the encounter, the consultation and its paused capture session. |
-| GET | `/consultations` | `patient:read` | Filters: `patient_id`, `status`, `today`, `limit` |
+| GET | `/consultations` | `patient:read` | Filters: `patient_id`, `status`, `today`, `department_id` (the doctor's department, via the doctor profile or a department-scoped role), `limit` |
 | GET | `/consultations/{id}` | `patient:read` | Includes `consent_missing`, a patient brief with active allergies, and the notes |
 | POST | `/consultations/{id}/consent` | `consultation:conduct` | `{granted, language_presented, method, witness_name?}`. Scoped to this consultation only. |
 | POST | `/consultations/{id}/start` | `consultation:conduct` | `409 consent_required` until `audio_recording` and `ai_processing` are granted |
@@ -192,7 +196,7 @@ reasons in `extra.blockers`.
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | POST | `/prescriptions` | `rx:draft` | `{patient_id, consultation_id?, encounter_id?}` → empty draft |
-| GET | `/prescriptions?patient_id=&consultation_id=` | `patient:read` | With patient name/MRN and a `summary` (open questions, unverified items, unacknowledged warnings, blockers, `can_approve`) |
+| GET | `/prescriptions?patient_id=&consultation_id=&department_id=` | `patient:read` | `department_id`: the author's department. With patient name/MRN and a `summary` (open questions, unverified items, unacknowledged warnings, blockers, `can_approve`) |
 | GET | `/prescriptions/{id}` | `patient:read` | |
 | POST | `/prescriptions/{id}/dictation` | `rx:draft` | `{text, language}` → items parsed from the doctor's words (prompt `rx_parse/v1`), clarifications, checks |
 | POST | `/prescriptions/{id}/dictation/audio` | `rx:draft` | Multipart audio (≤ 60 s): transcribed (not stored), then parsed |
@@ -215,7 +219,7 @@ reasons in `extra.blockers`.
 | GET · PATCH | `/encounters/{id}` | `patient:read` · `patient:write` | PATCH refused after discharge |
 | POST | `/encounters/{id}/discharge` | `patient:write` | `{discharged_at, discharge_condition}`; not before admission, not in the future |
 | POST | `/discharge` | `discharge:draft` | `{encounter_id}` → draft (`409` if a draft exists for the admission) |
-| GET | `/discharge?patient_id=&encounter_id=` · `/discharge/{id}` | `patient:read` | Drafts show the record as it is now; `blockers` |
+| GET | `/discharge?patient_id=&encounter_id=&department_id=` · `/discharge/{id}` | `patient:read` | Drafts show the record as it is now; `blockers`. `department_id`: the author's department |
 | POST | `/discharge/{id}/dictation` · `/dictation/audio` | `discharge:draft` | Discharge instructions (a citable source) |
 | POST | `/discharge/{id}/generate` | `discharge:draft` | `202`; background draft (prompt `discharge_draft/v1`); doctor items survive a redraft |
 | PUT | `/discharge/{id}` | `discharge:draft` | `{sections: {key: [{id?, text}]}}`; record sections refused |
@@ -306,4 +310,10 @@ through the MLLP listener process (`python -m app.integrations.hl7_listener`), n
 | POST | `/data-deletion-requests` · `/{id}/approve` · `/{id}/execute` | `org:manage` + second approver | |
 | POST | `/auth/mfa/setup` · `/mfa/verify` · `/mfa/disable` | auth | TOTP |
 | GET | `/reports/{report_key}` | `audit:read` / `org:manage` | Consultations, approvals turnaround, AI usage, sync health |
-| `/admin/*` | | `super_admin` | Platform tenant management (separate router, separate DB role) |
+| `/admin/*` | | `super_admin` | Platform tenant management (separate router; the separate DB role is a follow-up) |
+
+**Monitoring (Phase 6.7), outside `/api/v1` and outside the OpenAPI schema:** `GET /metrics` returns Prometheus
+text format (`cc_up`, `cc_http_requests_total`, `cc_http_request_duration_seconds`, `cc_sync_jobs`,
+`cc_ai_calls_15m`, `cc_database_up`). It answers only to loopback/private-network clients or with
+`Authorization: Bearer <METRICS_TOKEN>`, and returns 404 otherwise; production Nginx also returns 404 for it.
+Labels hold methods, route paths with ids replaced by `{id}`, status codes, capabilities and outcomes: no PHI.

@@ -37,13 +37,13 @@ export function NewPrescriptionButton({ patientId, consultationId, onCreated }: 
   );
 }
 
-export function PrescriptionList({ patientId, consultationId, showPatient = true }: {
-  patientId?: string; consultationId?: string; showPatient?: boolean;
+export function PrescriptionList({ patientId, consultationId, departmentId, showPatient = true }: {
+  patientId?: string; consultationId?: string; departmentId?: string; showPatient?: boolean;
 }) {
   const q = useQuery({
-    queryKey: ["prescriptions", { patientId, consultationId }],
+    queryKey: ["prescriptions", { patientId, consultationId, departmentId }],
     queryFn: () => unwrap(api.GET("/api/v1/prescriptions", {
-      params: { query: { patient_id: patientId ?? null, consultation_id: consultationId ?? null } },
+      params: { query: { patient_id: patientId ?? null, consultation_id: consultationId ?? null, department_id: departmentId || null } },
     })),
   });
   if (q.isPending) return <Skeleton className="h-24" />;

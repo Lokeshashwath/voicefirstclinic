@@ -34,7 +34,11 @@ CREATE POLICY tenant_isolation ON patients
 - **Identity-layer tables without RLS:** `organizations`, `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `auth_sessions`, `auth_tokens`, `org_sequences`. These must be read before a tenant is known (login, token refresh, email links). The service layer always filters them by `organization_id` explicitly, and the tenant-isolation test suite covers them. `audit_logs` is also not RLS-scoped, because failed logins have no tenant. It is append-only, and reads are always filtered by organization.
 - The app connects as role `app_user` (no ownership, no `BYPASSRLS`). Migrations run as `app_owner`.
 - Each request transaction runs `SET LOCAL app.current_org_id = '<org uuid>'`.
-- Super-admin cross-tenant operations use a separate `app_admin` role and code path, and are fully audited.
+- Super-admin (platform console) operations use a separate code path (`/api/v1/admin/*`) and run as the NOLOGIN role
+  `<app role>_platform` (migration 0013, ADR-0017), entered with `SET LOCAL ROLE` once the caller is verified as a super
+  admin. It holds only plans, subscriptions, usage_counters, organizations (read/update), roles, user_roles, selected
+  columns of users, auth_sessions, ehr_connections and ai_usage_records, and audit_logs (read/insert). No clinical table,
+  no encrypted or secret column. RLS still applies. Every action is audited.
 - `audit_logs`: `app_user` has `INSERT, SELECT` only (no `UPDATE/DELETE`).
 
 ## 3. Entity overview
@@ -234,6 +238,7 @@ Index `(organization_id, doctor_id, started_at DESC)`, `(organization_id, patien
 | audio_session_id | uuid NULL | |
 | sequence | int | ordering within the session |
 | speaker_role | text | `doctor`, `patient`, `attendant`, `unknown` |
+| speaker_attribution | text | `selected` (a person chose the speaker) or `language` (hands-free: inferred from the detected language; migration 0015) |
 | language | text | detected or selected |
 | language_confidence | real NULL | |
 | text | text NOT NULL | original ASR output, **never overwritten** |
@@ -450,6 +455,7 @@ AI suggestions are kept in a separate list and only move into a section when the
 | 4 | medicine_catalogue (seeded by a script, not a migration), prescriptions (items in JSONB), prescription_templates, dose_rules, discharge_summaries, encounters.discharge_condition, doctor signature columns (built) |
 | 5 | ehr_connections, ehr_field_mappings, synchronization_jobs, synchronization_logs, external_records |
 | 6 | plans, subscriptions, usage_counters, ai_provider_settings, data_deletion_requests, MFA columns |
+| 6 follow-ups | `0013` platform admin role `<app role>_platform` (grants only, ADR-0017); `0014` `patient:merge` permission for org admins; `0015` `transcripts.speaker_attribution` (hands-free, ADR-0018) |
 
 Every migration must be reversible (`downgrade`) and reviewed by hand. Migrations that
 destroy data in an existing database need explicit approval.

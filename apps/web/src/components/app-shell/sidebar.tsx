@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
+import { useT } from "@/i18n";
 import { isAvailable, type NavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -14,8 +15,10 @@ export function isActive(pathname: string, href: string): boolean {
 
 export function Sidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const t = useT("nav");
+  const label = (item: NavItem) => t(item.key as "dashboard") || item.label;
   return (
-    <aside className="hidden w-60 shrink-0 border-r bg-sidebar md:flex md:flex-col" aria-label="Main navigation">
+    <aside className="hidden w-60 shrink-0 border-r bg-sidebar md:flex md:flex-col" aria-label={t("main")}>
       <div className="flex h-14 items-center gap-2 border-b px-4">
         <Stethoscope className="size-5 text-primary" aria-hidden="true" />
         <span className="font-semibold tracking-tight">Clinical Copilot</span>
@@ -34,9 +37,9 @@ export function Sidebar({ items }: { items: NavItem[] }) {
                     className="flex h-9 cursor-not-allowed items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground/70"
                   >
                     <Icon className="size-4" aria-hidden="true" />
-                    <span className="flex-1">{item.label}</span>
+                    <span className="flex-1">{label(item)}</span>
                     <Badge variant="outline" className="text-[10px] font-normal">
-                      Soon
+                      {t("soon")}
                     </Badge>
                     <span className="sr-only">(available from phase {item.phase})</span>
                   </span>
@@ -55,7 +58,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
                   )}
                 >
                   <Icon className={cn("size-4", active && "text-primary")} aria-hidden="true" />
-                  {item.label}
+                  {label(item)}
                 </Link>
               </li>
             );

@@ -4,6 +4,8 @@ import type { Schemas } from "@/lib/api/client";
 export type Transcript = Schemas["TranscriptOut"];
 export type Translation = Schemas["TranslationOut"];
 export type SpeakerRole = "doctor" | "patient";
+/** Hands-free: the server infers the speaker from the detected language. */
+export type TurnSpeaker = SpeakerRole | "auto";
 
 export type ServerMessage =
   | {
@@ -16,7 +18,7 @@ export type ServerMessage =
       consent_missing: string[];
       is_mock: boolean;
     }
-  | { type: "turn.started"; turn_id: number; speaker_role: SpeakerRole }
+  | { type: "turn.started"; turn_id: number; speaker_role: TurnSpeaker }
   | { type: "turn.processing"; turn_id: number }
   | { type: "transcript.final"; turn_id: number; transcript: Transcript }
   | { type: "translation.final"; turn_id: number; translation: Translation; latency_ms: Record<string, number> }
@@ -26,7 +28,7 @@ export type ServerMessage =
   | { type: "pong" };
 
 export type ClientMessage =
-  | { type: "turn.start"; speaker_role: SpeakerRole; language?: string | null }
+  | { type: "turn.start"; speaker_role: TurnSpeaker; language?: string | null }
   | { type: "turn.end" }
   | { type: "turn.cancel" }
   | { type: "text"; speaker_role: SpeakerRole; text: string }

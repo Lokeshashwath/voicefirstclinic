@@ -1,0 +1,72 @@
+name: Deploy
+
+# Production deploys need explicit approval: the "production" environment must be configured in the GitHub
+# repository settings with required reviewers (Settings -> Environments). Nothing here runs on push to a branch.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy (e.g. v1.0.0)
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Build and push images
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        run: echo "tag=${{ github.event.inputs.tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push API image
+        run: |
+          IMAGE=ghcr.io/${{ github.repository_owner }}/clinicalcopilot-api:${{ steps.tag.outputs.tag }}
+          docker build -f infra/docker/api.Dockerfile -t "${IMAGE,,}" apps/api
+          docker push "${IMAGE,,}"
+      - name: Build and push web image
+        run: |
+          IMAGE=ghcr.io/${{ github.repository_owner }}/clinicalcopilot-web:${{ steps.tag.outputs.tag }}
+          docker build -f infra/docker/web.Dockerfile -t "${IMAGE,,}" apps/web
+          docker push "${IMAGE,,}"
+
+  production:
+    name: Deploy to production (approval required)
+    needs: images
+    # Off until the owner enables it (repository variable) AND the environment has required reviewers.
+    if: vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TAG: ${{ needs.images.outputs.tag }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy "deploy@$SSH_HOST" "cd /srv/clinicalcopilot/app && ./infra/scripts/deploy.sh $TAG"
+      - name: Smoke test
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: curl -fsS --retry 10 --retry-delay 6 "$APP_URL/api/v1/health/ready"

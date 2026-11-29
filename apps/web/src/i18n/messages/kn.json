@@ -1,0 +1,63 @@
+{
+  "_meta": { "reviewed": false, "note": "Machine-drafted. Needs review by a native Kannada speaker before go-live." },
+  "nav": {
+    "dashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    "patients": "ರೋಗಿಗಳು",
+    "consultations": "ಸಮಾಲೋಚನೆಗಳು",
+    "translator": "ನೇರ ಅನುವಾದಕ",
+    "glossary": "ಪದಕೋಶ",
+    "scribe": "ವೈದ್ಯಕೀಯ ಲಿಪಿಕಾರ",
+    "prescriptions": "ಔಷಧ ಚೀಟಿಗಳು",
+    "discharge": "ಡಿಸ್ಚಾರ್ಜ್ ಸಾರಾಂಶಗಳು",
+    "documents": "ವೈದ್ಯಕೀಯ ದಾಖಲೆಗಳು",
+    "integrations": "EHR ಸಂಯೋಜನೆಗಳು",
+    "reports": "ವರದಿಗಳು",
+    "admin": "ಆಡಳಿತ",
+    "platform": "ವೇದಿಕೆ",
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "soon": "ಶೀಘ್ರದಲ್ಲೇ",
+    "main": "ಮುಖ್ಯ ಸಂಚರಣೆ"
+  },
+  "shell": {
+    "searchPatients": "ರೋಗಿಗಳನ್ನು ಹುಡುಕಿ  ( / )",
+    "searchLabel": "ರೋಗಿಗಳನ್ನು ಹುಡುಕಿ",
+    "signOut": "ಸೈನ್ ಔಟ್"
+  },
+  "auth": {
+    "signIn": "ಸೈನ್ ಇನ್",
+    "signingIn": "ಸೈನ್ ಇನ್ ಆಗುತ್ತಿದೆ…",
+    "signInHint": "ನೀವು ನೋಂದಾಯಿಸಿದ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ಬಳಸಿ.",
+    "email": "ಇಮೇಲ್",
+    "password": "ಪಾಸ್‌ವರ್ಡ್",
+    "mfaTitle": "ಎರಡು ಹಂತದ ದೃಢೀಕರಣ",
+    "mfaHint": "ನಿಮ್ಮ ದೃಢೀಕರಣ ಆಪ್‌ನ 6 ಅಂಕಿಯ ಕೋಡ್ ಅಥವಾ ಒಂದು ಮರುಪಡೆಯುವಿಕೆ ಕೋಡ್ ನಮೂದಿಸಿ.",
+    "code": "ಕೋಡ್",
+    "verify": "ಪರಿಶೀಲಿಸಿ",
+    "checking": "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…"
+  },
+  "translator": {
+    "patientSpeaking": "ರೋಗಿ ಮಾತನಾಡುತ್ತಿದ್ದಾರೆ ({shortcut})",
+    "doctorSpeaking": "ವೈದ್ಯರು ಮಾತನಾಡುತ್ತಿದ್ದಾರೆ ({shortcut})",
+    "stopAndTranslate": "ನಿಲ್ಲಿಸಿ ಮತ್ತು ಅನುವಾದಿಸಿ ({shortcut})",
+    "paused": "ವಿರಾಮ",
+    "rec": "ರೆಕಾರ್ಡಿಂಗ್ {time}",
+    "handsFree": "ಕೈ-ಮುಕ್ತ",
+    "handsFreeOn": "ಕೈ-ಮುಕ್ತ ಆನ್",
+    "hearing": "ಮಾತು ಕೇಳುತ್ತಿದೆ…",
+    "playingHeld": "ಅನುವಾದ ಪ್ಲೇ ಆಗುತ್ತಿದೆ: ಕೇಳುವಿಕೆ ತಡೆಹಿಡಿಯಲಾಗಿದೆ",
+    "listening": "ಮೈಕ್ರೊಫೋನ್ ಆನ್: ಮುಂದಿನ ಮಾತನಾಡುವವರಿಗಾಗಿ ಕೇಳುತ್ತಿದೆ",
+    "speakerFromLanguage": "ಮಾತನಾಡುವವರನ್ನು ಭಾಷೆಯಿಂದ ಗುರುತಿಸಲಾಗುತ್ತದೆ ({doctor} ವೈದ್ಯರು, {patient} ರೋಗಿ)",
+    "typePlaceholder": "ಅಥವಾ ಅನುವಾದಿಸಲು ಸಂದೇಶ ಟೈಪ್ ಮಾಡಿ",
+    "translate": "ಅನುವಾದಿಸಿ",
+    "speakingAloud": "ಧ್ವನಿಯಲ್ಲಿ ಹೇಳುತ್ತಿದೆ",
+    "muted": "ಮ್ಯೂಟ್",
+    "pause": "ವಿರಾಮ",
+    "resume": "ಮುಂದುವರಿಸಿ",
+    "end": "ಮುಗಿಸಿ"
+  },
+  "settings": {
+    "uiLanguage": "ಪರದೆಯ ಭಾಷೆ",
+    "uiLanguageHint": "ಪರದೆಗಳು ಮಾತ್ರ ಬದಲಾಗುತ್ತವೆ. ವೈದ್ಯಕೀಯ ದಾಖಲೆಗಳು ಪ್ರತಿ ದಾಖಲೆಗೆ ಆಯ್ಕೆ ಮಾಡಿದ ಭಾಷೆಯನ್ನು ಬಳಸುತ್ತವೆ.",
+    "draftNotice": "ಕನ್ನಡ ಮತ್ತು ಹಿಂದಿ ಪರದೆಯ ಪಠ್ಯವು ಯಂತ್ರದ ಕರಡು; ಸ್ಥಳೀಯ ಭಾಷಿಕರ ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ."
+  }
+}

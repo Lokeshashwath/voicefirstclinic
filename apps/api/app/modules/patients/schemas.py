@@ -233,3 +233,15 @@ class AccessHistoryEntry(BaseModel):
     outcome: str
     actor_user_id: uuid.UUID | None
     actor_name: str | None
+
+
+class MergeIn(Strict):
+    """Merge ``duplicate_patient_id`` into the patient in the path (the record to keep)."""
+
+    duplicate_patient_id: uuid.UUID
+    reason: str = Field(min_length=5, max_length=300)
+
+
+class MergeOut(BaseModel):
+    patient: PatientOut
+    moved: dict[str, int]  # table name -> rows re-pointed to the kept record

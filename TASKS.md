@@ -3,7 +3,7 @@
 Update this file as work progresses. Detailed sub-tasks live in each phase build file.
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the reason)
 
-**Current phase:** Phase 2: Voice translator, implemented on branch `phase-2-translator` (built on `phase-1-foundation`). It runs on mocks until `SARVAM_API_KEY` is set. Workflow A acceptance with real Sarvam audio is pending the key.
+**Current phase:** Phase 6.7 (compliance and production readiness) on branch `phase-6-enterprise`. Phases 1–6.6 are built and tested on mocks; acceptance with real providers (Phases 2–5) and every 6.7 item that needs people or approvals are open (see the Phase 6 report). **No production deployment without the owner's explicit approval.**
 
 ## Phase 0: Planning
 - [x] Master specification reviewed
@@ -23,7 +23,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [x] 1.8 Frontend shell, auth, patients, settings, dashboard
 - [~] 1.9 Tests: unit, integration, tenant isolation, E2E (all passing locally); CI workflow written, not yet run on GitHub
 - [~] 1.10 Docs + phase report done; tag `v0.1.0` after owner review and a green CI run
-- [ ] Phase 1 follow-ups: wire `next-intl` (Kannada/Hindi UI strings), role-editing UI for staff (API exists), patient merge workflow (column exists)
+- [x] Phase 1 follow-ups: screen language with next-intl (English, Kannada, Hindi; shell, sign-in, translator controls, settings; other screens still English; kn/hi machine-drafted, flagged unreviewed), role editing for staff (Administration, Phase 6 UI), patient merge (`POST /patients/{id}/merge`, UI, 410 for merged records)
+- [ ] Native-speaker review of the Kannada and Hindi screen text; translate the remaining screens
 
 ## Phase 2: Standalone Voice Translator (Priority 1) → [build file](docs/phases/PHASE_2_VOICE_TRANSLATION.md)
 - [x] 2.0 Owner chose Sarvam AI (ADR-0013). Eval harness built and **run live on 2026-11-28** (results in the Phase 3 report). Pass thresholds still to be set with a clinician
@@ -35,13 +36,14 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [x] 2.6 Live Translator UI (consent, mic select, turn buttons + shortcuts, REC indicator, bubbles, warnings, replay, correction, pause/end, history)
 - [x] 2.7 Tests: 123 backend, 24 frontend, Playwright E2E with fake microphone. Eval thresholds to be set from the first live run
 - [ ] Workflow A accepted with real providers: key added and providers switched to Sarvam; still needs a live bilingual demo and the Sarvam data settings → tag `v0.2.0`
-- [ ] Phase 2 follow-ups: hands-free VAD mode, glossary, next-intl UI strings, native-speaker review of all 22 consent drafts and the golden set, golden-set items for the 20 new languages, number words in the numeric check (owner decision), confidence-band calibration with a clinician
+- [x] Phase 2 follow-ups built: hands-free mode (browser voice activity detection; speaker inferred from the language and labelled, refused when unclear; ADR-0018), organization glossary (propose/approve, applied by masking through MT)
+- [ ] Phase 2 follow-ups open: native-speaker review of all 22 consent drafts and the golden set, golden-set items for the 20 new languages, number words in the numeric check (owner decision), confidence-band calibration with a clinician, hands-free thresholds checked in a real clinic room
 
 ## Phase 3: AI Medical Scribe (Priority 2) → [build file](docs/phases/PHASE_3_MEDICAL_SCRIBE.md)
 - [x] 3.1 Encounter/consultation/note/version/document tables (migration 0003, RLS, append-only versions) + document lifecycle service. Participants and observations deferred
 - [x] 3.2 Consultations + consent gate (scoped per consultation) + recording through the Phase 2 pipeline (transcribe or translate mode)
 - [x] 3.3 Anthropic LLM adapter (ADR-0015) + extraction prompt + code-enforced validator + background job + section regenerate
-- [x] 3.4 Review, suggestions, approve/reject/amend, immutable hashed versions, If-Match on every edit. Version diff view not built (history list only)
+- [x] 3.4 Review, suggestions, approve/reject/amend, immutable hashed versions, If-Match on every edit, version compare (added/removed/changed items per section)
 - [x] 3.5 PDF with fonts for all 23 languages (fpdf2 + HarfBuzz, ADR-0010 amended) + encrypted documents API
 - [x] 3.6 Consultation workspace, note editor (provenance chips, click-to-source), queue, documents, patient tabs
 - [x] 3.7 Tests: 162 backend (incl. fabricated items, number mismatch, prompt injection), 26 frontend, 3 E2E incl. Workflow B
@@ -72,13 +74,13 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (add the 
 - [ ] MVP complete → tag `v0.5.0` after the owner reviews the Phase 5 report (and Phases 2–4 are accepted live)
 
 ## Phase 6: Enterprise SaaS → [build file](docs/phases/PHASE_6_ENTERPRISE_SAAS.md)
-- [ ] 6.1 Plans, subscriptions, entitlements, usage
-- [ ] 6.2 Departments, admin console, shared templates. Custom roles: give `roles` global-read RLS like `medicine_catalogue` (the RLS coverage test exempts it until then)
-- [ ] 6.3 MFA, deletion workflow, retention admin, DPDP requests, scanning, super admin
-- [ ] 6.4 Per-org AI overrides, reports
-- [ ] 6.5 White-label, partner API access
-- [ ] 6.6 Extended isolation suite, load test
-- [ ] 6.7 Compliance assessment, DPAs, runbooks, monitoring, **approved** production deploy → `v1.0.0`
+- [x] 6.1 Plans (features and limits as data, no prices), subscriptions, entitlements, usage, manual-invoicing billing adapter, platform admin API (migration 0008)
+- [x] 6.2 Departments, custom roles (roles now global-read RLS), sessions and force logout, audit viewer, shared phrase templates (migration 0009); department filters on consultation, prescription and discharge lists
+- [x] 6.3 TOTP MFA + recovery codes, step-up on approve, two-admin deletion workflow with crypto-shred and certificate, DPDP export/correction/grievance, retention + purge, suspension, ClamAV scanning, CSP/HSTS, Trivy in CI (migration 0010). Platform console runs as a separate, narrower DB role (`<app role>_platform`, migration 0013, ADR-0017)
+- [x] 6.4 Per-org AI provider settings (approved list only), reports (migration 0011)
+- [x] 6.5 White-label branding + letterhead + custom-domain template; partner API (OAuth client credentials, scopes, per-client limits) (migration 0012)
+- [x] 6.6 Isolation suite over every HTTP operation with a path id; load test on the dev machine (report in docs/load-test). plus channel tests: background jobs naming another organization, object keys and key wrapping, WebSocket tickets across organizations
+- [~] 6.7 Prepared: runbooks, monitoring (/metrics, Prometheus, alerts), prod compose and Nginx, backup/restore scripts with row-count check, key rotation (encryption + JWT) with re-encryption CLI, rollback-safe migrate, compliance documents. **Open (owner/advisers):** regulatory assessment, vendor DPAs, external pen test, VPS choice, first restore drill, alert routing test, **approved** production deploy → `v1.0.0`
 
 ## Decisions for the owner to confirm
 - [ ] Product/brand name and domain (working name: "AI Clinical Copilot")
