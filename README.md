@@ -34,7 +34,9 @@ translation, OpenAI for drafting). Anyone may sign in with these shared accounts
 
 **Try this:** sign in as `doctor@example.com` → **Patients** → *Meenakshi Demo* (speaks Kannada) → **Start
 conversation** → *Translate live* → **Patient agrees** → **Start conversation**. Type or speak a few lines in each
-language, then press **Finish & draft records** and open the draft note and prescription.
+language, then press **Finish & draft records** and open the draft note and prescription. Then try
+**New prescription → Dictate by voice** on *Ramesh Sample*, and **Admissions → Admit patient → Start discharge
+summary** on *Fatima Placeholder*.
 
 - **Demo only. Never enter real patient data**, real names or real phone numbers. The accounts are shared with
   everyone who reads this page, and anything you type can be seen by the next visitor.
@@ -71,6 +73,34 @@ right permission approves it. Unclear medicine names, strengths, doses, frequenc
 questions, never as guesses. Approved documents get a PDF, are versioned, and can sync to the hospital's EHR.
 
 <img src="docs/images/demo-prescription.png" alt="Draft prescription: drafted from the doctor's words, saved only when approved" width="560">
+
+### Prescriptions by voice
+
+From the patient's page, **New prescription** → **Dictate by voice** (or type). "Amlodipine 5 mg, one tablet once daily
+in the morning after breakfast for 30 days" becomes a structured item: medicine, strength, amount, frequency, timing,
+duration and quantity, with the doctor's own words kept beside it. Anything the doctor did not say comes back as a
+question. "Give him paracetamol twice daily" asks for the strength, the amount per dose and the duration, and the item
+cannot be verified until they are answered:
+
+<img src="docs/images/demo-rx-questions.png" alt="A vague dictation becomes questions: no strength, no amount per dose, no duration; Verify stays disabled" width="560">
+
+The doctor checks each item, verifies it and signs. Allergies on record are checked; drug interactions are reported
+as *unavailable* until a licensed source is connected, never as "no interactions". The signed prescription is a
+PDF with the doctor's signature, registration number and a content hash:
+[sample prescription PDF](https://github.com/Lokeshashwath/voicefirstclinic/blob/phase-6-enterprise/docs/samples/demo-prescription.pdf).
+
+<img src="docs/images/demo-rx-signed.png" alt="Signed prescription: Amlodipine 5 mg, 1 tablet once daily in the morning after food for 30 days, verified" width="560">
+
+### Discharge summaries
+
+From the patient's **Admissions** tab: admit the patient (ward, reason, admission diagnosis), then **Start discharge
+summary** and dictate how the stay went. The AI drafts a 13-section summary. Patient, admission and discharge details,
+dates and the doctor's registration come straight from the record; the AI writes only from the doctor's dictation,
+and every line says which one it came from. A section with no source (here *History* and *Investigations*) stays
+**Not documented**. The summary can be approved only after the discharge is recorded on the admission:
+[sample discharge summary PDF](https://github.com/Lokeshashwath/voicefirstclinic/blob/phase-6-enterprise/docs/samples/demo-discharge-summary.pdf).
+
+<img src="docs/images/demo-discharge.png" alt="Approved discharge summary: 13 sections, each line labelled Patient record, Admission record or Doctor's discharge dictation" width="460">
 
 ```mermaid
 flowchart LR
