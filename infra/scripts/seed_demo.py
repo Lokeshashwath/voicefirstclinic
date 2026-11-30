@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -23,17 +24,19 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-PASSWORD = "Demo-Clinic-Pass-2026"
+# The API asks for 12 characters at least. DEMO_PASSWORD overrides it, for example for the public demo
+# (clinic.wamigo.cloud, seeded through an SSH tunnel; its shared logins are listed in the README on purpose).
+PASSWORD = os.environ.get("DEMO_PASSWORD") or "demo12345678"
 CLINIC = "Demo Clinic (synthetic)"
-ADMIN = {"email": "admin@demo-clinic.example.com", "full_name": "Dr Asha Rao"}
+ADMIN = {"email": "admin@example.com", "full_name": "Dr Asha Rao"}
 STAFF = [
-    {"email": "doctor@demo-clinic.example.com", "full_name": "Dr Vikram Shetty", "roles": ["doctor"], "dept": "General Medicine", "registration_number": "DEMO-KMC-0002"},
-    {"email": "paediatrics@demo-clinic.example.com", "full_name": "Dr Nisha Kamath", "roles": ["doctor"], "dept": "Paediatrics", "registration_number": "DEMO-KMC-0003"},
-    {"email": "nurse@demo-clinic.example.com", "full_name": "Rekha Pai", "roles": ["nurse"], "dept": "General Medicine"},
-    {"email": "reception@demo-clinic.example.com", "full_name": "Suresh Gowda", "roles": ["receptionist"], "dept": None},
+    {"email": "doctor@example.com", "full_name": "Dr Vikram Shetty", "roles": ["doctor"], "dept": "General Medicine", "registration_number": "DEMO-KMC-0002"},
+    {"email": "paeds@example.com", "full_name": "Dr Nisha Kamath", "roles": ["doctor"], "dept": "Paediatrics", "registration_number": "DEMO-KMC-0003"},
+    {"email": "nurse@example.com", "full_name": "Rekha Pai", "roles": ["nurse"], "dept": "General Medicine"},
+    {"email": "reception@example.com", "full_name": "Suresh Gowda", "roles": ["receptionist"], "dept": None},
 ]  # fmt: skip
 DEPARTMENTS = [("General Medicine", "GM"), ("Paediatrics", "PAED")]
-SUPER_ADMIN = {"email": "platform@demo-clinic.example.com", "name": "Demo Platform Operator"}
+SUPER_ADMIN = {"email": "platform@example.com", "name": "Demo Platform Operator"}
 PATIENTS = [
     {"given_name": "Meenakshi", "family_name": "Demo", "date_of_birth": "1968-04-15", "gender": "female", "preferred_language": "kn",
      "phone": "+91 90000 00001", "allergies": [("Penicillin", "Rash")]},

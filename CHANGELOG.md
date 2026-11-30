@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added: demo deployment on a shared VPS (clinic.wamigo.cloud)
+- `docker-compose.shared-host.yml` overlay: the host's web server (OpenLiteSpeed) is the edge; web and API on
+  127.0.0.1 only; memory caps per container; sized for 2 vCPU / 8 GB. LiteSpeed vhost in `infra/litespeed/`.
+  DEPLOYMENT.md § 10. Synthetic data only.
+- Demo seed accounts are now `admin@example.com`, `doctor@example.com`, … with one easy password (local stack only).
+
+### Fixed: production compose
+- Migrations granted privileges to `app_user` whatever `POSTGRES_APP_USER` said (the variable was not passed to
+  the containers), so a differently named app role connected with no privileges. It is now passed to every service.
+- The OpenAI settings (`OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`) were not passed to the containers.
+- The worker and beat inherited the API's health check (port 8000) and always showed unhealthy; the worker now
+  answers a Celery ping and beat has none.
+- The pinned MinIO image can no longer be pulled; pinned to the release the dev stack runs, loaded onto the host.
+
 ### Added: faster live turns, measured speech accuracy, clean text (ADR-0022)
 - **Faster turns.** The transcript, the translation and the confidence are each sent as soon as they exist
   (`translation.final` with `checking`, then `translation.update`). The meaning check and the voice run side by

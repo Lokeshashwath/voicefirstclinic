@@ -23,6 +23,9 @@ x-api-env: &api-env
   BLIND_INDEX_KEY: ${BLIND_INDEX_KEY:?set BLIND_INDEX_KEY}
   JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
   JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+  # Migrations grant table privileges (and the <role>_platform role) to this role: it must be the role in
+  # DATABASE_URL, or the app connects as a role with no privileges (migrations/helpers.py app_role()).
+  POSTGRES_APP_USER: ${POSTGRES_APP_USER:?set POSTGRES_APP_USER}
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
   DATABASE_OWNER_URL: postgresql+asyncpg://${POSTGRES_OWNER_USER}:${POSTGRES_OWNER_PASSWORD}@postgres:5432/${POSTGRES_DB}
   REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
@@ -56,6 +59,10 @@ x-api-env: &api-env
   AI_LLM_MODEL: ${AI_LLM_MODEL:-claude-opus-5-5}
   SARVAM_API_KEY: ${SARVAM_API_KEY:-}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  # OpenAI drafting (AI_LLM_PROVIDER / AI_EXTRACTION_PROVIDER=openai, ADR-0021). Empty values = adapter defaults.
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-}
+  OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-}
 
 x-api-image: &api-image ${REGISTRY:-ghcr.io/lokeshashwath}/clinicalcopilot-api:${IMAGE_TAG:?set IMAGE_TAG}
 
@@ -93,7 +100,9 @@ services:
     logging: *logging
 
   minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    # MinIO no longer publishes community images publicly: this release is loaded onto the host
+    # (docker save | docker load) or mirrored into the private registry. It is the release the dev stack runs.
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     command: ["server", "/data"]
     environment: { MINIO_ROOT_USER: "${MINIO_ROOT_USER}", MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD}" }
     volumes: [miniodata:/data]
@@ -135,6 +144,13 @@ services:
   worker:
     image: *api-image
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "ai,pdf,sync,maintenance", "-l", "INFO", "--concurrency", "${WORKER_CONCURRENCY:-4}"]
+    # The image's HEALTHCHECK polls the API port, which only the api service listens on.
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 10 >/dev/null"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
     environment: *api-env
     secrets: [jwt_private, jwt_public]
     volumes: [../../../env/jwt_previous:/run/jwt_previous:ro]
@@ -147,6 +163,7 @@ services:
   beat:
     image: *api-image
     command: ["celery", "-A", "app.workers.celery_app", "beat", "-l", "INFO", "-s", "/tmp/celerybeat-schedule"]
+    healthcheck: { disable: true }  # no port to probe; a stopped beat shows as the container exiting
     environment: *api-env
     secrets: [jwt_private, jwt_public]
     volumes: [../../../env/jwt_previous:/run/jwt_previous:ro]

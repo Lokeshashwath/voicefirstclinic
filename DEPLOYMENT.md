@@ -153,3 +153,45 @@ A **monthly restore drill** restores into a staging stack, and the result goes i
 - JWT keys: add a new key with a new `kid`, publish both, switch signing, and retire the old key after the access-token lifetime.
 - Encryption master key: add a new key ID, re-wrap data keys in a background job, retire the old key after re-wrap completes and is verified.
 - Provider API keys: rotate in the vendor console, update `.env`, restart `api` and `worker`.
+
+## 10. Shared VPS behind OpenLiteSpeed (clinic.wamigo.cloud demo)
+
+A **synthetic-data demo** runs on a small Hostinger VPS (2 vCPU, 8 GB) that also hosts other sites behind
+OpenLiteSpeed. It is not the production topology above and must not hold real patient data until the go-live
+checklist is complete.
+
+- **Compose:** `docker-compose.prod.yml` plus the overlay `docker-compose.shared-host.yml`. Still
+  `APP_ENV=production` (no mock AI, consent required, ClamAV on). The overlay removes the Nginx and monitoring
+  containers, publishes only `web` on `127.0.0.1:3110` and `api` on `127.0.0.1:8110`, sizes Postgres, the API (2
+  workers) and Celery (1) for the box, and gives every container a hard memory cap (about 6.5 GB in total, about
+  3 GB used in practice) so the other sites keep their memory. Docker's `daemon.json` sets `"ip": "127.0.0.1"`, so a
+  port published without an address still stays off the internet (Docker bypasses ufw).
+- **Edge:** `infra/litespeed/clinic.wamigo.cloud.vhconf.conf` is the LiteSpeed virtual host (TLS, HTTP to HTTPS,
+  `/api/` and the `/api/v1/ws/` WebSocket to the API, the rest to the web app). It drops the client's
+  `X-Forwarded-For` so only LiteSpeed's value reaches the API, which uses it for rate limits and audit IPs. The
+  virtual host and its listener `map` lines are in `/usr/local/lsws/conf/httpd_config.conf` (backed up before each
+  change). The certificate comes from certbot (webroot `/var/www/acme`, renewed by `certbot.timer`).
+- **Images** are built on a workstation and copied over (`docker save | gzip | ssh … docker load`); there is no
+  registry pull. MinIO's image is copied the same way, because MinIO no longer publishes community images.
+- **Layout:** `/srv/clinicalcopilot/app/infra` (copied from the repo), `/srv/clinicalcopilot/env`
+  (`.env.production`, JWT keys; mode 700).
+
+```bash
+cd /srv/clinicalcopilot/app
+C="docker compose -f infra/compose/docker-compose.prod.yml -f infra/compose/docker-compose.shared-host.yml --env-file ../env/.env.production"
+$C up -d            # start or update (set IMAGE_TAG in the env file to the loaded tag first)
+$C ps; $C logs -f api
+$C restart api worker   # after editing the env file (for example SMTP_PASSWORD)
+```
+
+**Shared demo accounts** (listed in the README) are made with `infra/scripts/seed_demo.py` through the normal sign-up and
+invite flow, with no real mailbox. On the server: back up `.env.production`, set `SMTP_HOST=demo-mailpit`,
+`SMTP_PORT=1025` and an empty `SMTP_USERNAME`, then start `axllent/mailpit` on the `clinicalcopilot_default`
+network (published on `127.0.0.1:8036` only, with a throwaway self-signed cert in `MP_SMTP_TLS_CERT`/`_KEY`,
+because the app always uses STARTTLS) and run `up -d api worker`. On the workstation:
+`ssh -N -L 18110:127.0.0.1:8110 -L 18036:127.0.0.1:8036 assetflow-vps`, then
+`DEMO_PASSWORD=… python infra/scripts/seed_demo.py --api http://127.0.0.1:18110 --mailpit http://127.0.0.1:18036`.
+Afterwards restore the env file, remove the Mailpit container and run `up -d api worker` again.
+
+Not set up on this box yet: off-site backups (`backup.sh` needs the `offsite` mc alias and an age recipient),
+Prometheus alerts, and HSTS (add it once the subdomain is known to stay on HTTPS).

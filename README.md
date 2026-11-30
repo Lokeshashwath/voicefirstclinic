@@ -14,6 +14,25 @@ its own, with no EHR at all.
 > to review. It does not diagnose, prescribe, or sign anything by itself. No
 > regulatory certification is claimed. See [docs/CLINICAL_SAFETY.md](docs/CLINICAL_SAFETY.md).
 
+## Live demo
+
+**https://clinic.wamigo.cloud**: a demo clinic with made-up patients, running real AI (Sarvam for speech and
+translation, OpenAI for drafting). Anyone may sign in with these shared accounts:
+
+| Role | Email | Password |
+|---|---|---|
+| Clinic admin + doctor | `admin@example.com` | `WamigoDemo2026` |
+| Doctor (General Medicine) | `doctor@example.com` | `WamigoDemo2026` |
+| Doctor (Paediatrics) | `paeds@example.com` | `WamigoDemo2026` |
+| Nurse | `nurse@example.com` | `WamigoDemo2026` |
+| Receptionist | `reception@example.com` | `WamigoDemo2026` |
+
+- **Demo only. Never enter real patient data**, real names or real phone numbers. The accounts are shared with
+  everyone who reads this page, and anything you type can be seen by the next visitor.
+- Please don't change the shared passwords or turn on two-factor sign-in for these accounts.
+- Email is not connected: invitations and password resets are not delivered.
+- The demo may be reset at any time. How it is hosted: [DEPLOYMENT.md § 10](DEPLOYMENT.md).
+
 ---
 
 ## Operating modes (one product, one database)
